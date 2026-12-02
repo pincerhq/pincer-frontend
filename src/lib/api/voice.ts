@@ -311,6 +311,13 @@ export function failureCodeOf(call: Pick<CallSummary, "failure_code">): string |
   return code && code.toLowerCase() !== "none" ? code : null;
 }
 
+/** Nobody picked up: not a fault, whichever of status, failure code or outcome says so. */
+const NOT_REACHED = new Set(["no-answer", "no_answer", "busy", "voicemail", "canceled", "cancelled"]);
+
+export function isNotReached(code: string | null | undefined): boolean {
+  return NOT_REACHED.has((code ?? "").toLowerCase());
+}
+
 export type TranscriptLine = Wire<"TranscriptLine">;
 
 export type CallAction = Wire<"CallActionOut">;

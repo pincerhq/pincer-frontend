@@ -8,6 +8,7 @@
  * a divider and loses its text.
  */
 import { describe, it, expect } from 'vitest';
+import { resultGroupOf } from '@/lib/api/owner/calls';
 import type { CallSummary, TranscriptLine } from '@/lib/api/voice';
 import {
   languageNative,
@@ -86,9 +87,26 @@ describe('languageNative', () => {
 });
 
 describe('rowChip', () => {
-  it('prefers the failure code, always in red', () => {
-    const chip = rowChip({ ...CALL, failure_code: 'no_answer', outcome: { outcome: 'completed' } })!;
-    expect(chip).toMatchObject({ label: 'no answer', tone: 'red' });
+  it.each([
+    ['call_setup', 'call setup'],
+    ['stt_timeout', 'stt timeout'],
+    ['briefing_lost', 'briefing lost (system)'],
+  ])('prefers the failure code, in red when something went wrong (%s)', (failure_code, label) => {
+    const chip = rowChip({ ...CALL, failure_code, outcome: { outcome: 'completed' } })!;
+    expect(chip).toMatchObject({ label, tone: 'red' });
+  });
+
+  it.each([
+    ['no_answer', 'no answer'],
+    ['busy', 'busy'],
+    ['voicemail', 'voicemail'],
+    ['canceled', 'canceled'],
+  ])('is neutral when nobody was reached, as in the owner list (%s)', (code, label) => {
+    const call = { ...CALL, failure_code: code };
+    expect(rowChip(call)).toMatchObject({ label, tone: 'grey' });
+    expect(resultGroupOf(call)).toBe('not_reached');
+    // The same word as an outcome gets the same colour.
+    expect(rowChip({ ...CALL, outcome: { outcome: code } })!.tone).toBe('grey');
   });
 
   it("shows the outcome of a call whose failure code is 'none'", () => {
