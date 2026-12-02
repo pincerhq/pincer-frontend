@@ -7,7 +7,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('@/lib/api/voice', () => ({
+vi.mock('@/lib/api/voice', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/voice')>()),
   useVoiceStatus: () => ({
     data: {
       engine: 'conversation_relay',

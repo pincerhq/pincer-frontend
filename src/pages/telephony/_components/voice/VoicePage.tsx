@@ -43,6 +43,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  failureCodeOf,
   type ActiveCall,
   type Sentiment,
   CALL_HISTORY_CHUNK,
@@ -664,7 +665,8 @@ function HistorySection({
       // and `null` is a legitimate answer ("no reading"), not an absent feature.
       if ('sentiment' in c || 'talk_ratio' in c) hasSentiment = true;
       if (c.outcome?.outcome) outcomes.add(c.outcome.outcome);
-      if (c.failure_code) failures.add(c.failure_code);
+      const failure = failureCodeOf(c);
+      if (failure) failures.add(failure);
       const code = langCode(c.language);
       if (code) languages.add(code);
       if (c.inbound_intent) intents.add(String(c.inbound_intent));

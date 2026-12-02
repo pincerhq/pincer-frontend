@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
+  failureCodeOf,
   useCallHistoryAll,
   useContacts,
   useVoiceStatus,
@@ -63,7 +64,7 @@ export function resultGroupOf(call: Pick<CallSummary, "status" | "failure_code" 
 }): ResultGroup {
   const status = (call.status ?? "").toLowerCase();
   if (LIVE_STATUSES.has(status)) return "in_progress";
-  if (call.failure_code) return "failed";
+  if (failureCodeOf(call)) return "failed";
   const outcome = (call.outcome?.outcome ?? "").toLowerCase();
   if (outcome === "declined" || outcome === "rejected") return "declined";
   if (NOT_REACHED.has(status) || NOT_REACHED.has(outcome)) return "not_reached";

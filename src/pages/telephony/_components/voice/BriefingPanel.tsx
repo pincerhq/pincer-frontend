@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, ClipboardCopy, ClipboardList } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CHIP_TONE_CLASS } from '@/pages/telephony/_lib/voiceMeta';
-import type { CallDetail } from '@/lib/api/voice';
+import { failureCodeOf, type CallDetail } from '@/lib/api/voice';
 
 const SOURCE_LABEL: Record<string, { en: string; de: string }> = {
   dashboard: { en: 'from the dashboard', de: 'aus dem Dashboard' },
@@ -45,7 +45,7 @@ const pick = (entry: { en: string; de: string }, lang?: string) =>
  * a look; a failed call gets no judgement at all.
  */
 function AdherenceStrip({ call, lang }: { call: CallDetail; lang?: string }) {
-  const failed = !!call.failure_code && call.failure_code !== 'none';
+  const failed = failureCodeOf(call) !== null;
   const taskResult = call.outcome?.task_result?.trim();
   const completed = call.status === 'completed' || !!call.ended_at;
 

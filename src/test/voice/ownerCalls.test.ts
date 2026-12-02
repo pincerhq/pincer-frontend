@@ -45,6 +45,8 @@ describe("resultGroupOf — every backend state maps to exactly one chip", () =>
     [{ status: "completed", outcome: { outcome: "voicemail" } }, "not_reached"],
     [{ status: "completed", outcome: { outcome: "declined" } }, "declined"],
     [{ status: "completed", failure_code: "briefing_lost" }, "failed"],
+    [{ status: "completed", failure_code: "none" }, "done"],
+    [{ status: "completed", failure_code: "none", appointment: { status: "calendar_created" } }, "booked"],
     [{ status: "failed" }, "failed"],
     [{ status: "active" }, "in_progress"],
     [{ status: "in-progress" }, "in_progress"],

@@ -6,6 +6,7 @@
 import { useMemo } from 'react';
 import { PhoneCall } from 'lucide-react';
 import {
+  failureCodeOf,
   useLiveCalls,
   useCallHistoryAll,
   useContacts,
@@ -115,7 +116,7 @@ export function CallsWidget() {
   const inbound = inWindow.filter((c) => c.direction === 'inbound').length;
   const seconds = inWindow.reduce((n, c) => n + (c.duration_seconds ?? 0), 0);
   const cost = inWindow.reduce((n, c) => n + (c.cost_total_usd ?? 0), 0);
-  const failed = inWindow.filter((c) => c.failure_code && c.failure_code !== 'none').length;
+  const failed = inWindow.filter((c) => failureCodeOf(c)).length;
 
   return (
     <>

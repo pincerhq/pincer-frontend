@@ -302,6 +302,11 @@ export interface CallSummary {
   method?: AnalyticsMethod | string | null;
 }
 
+/** Why the call failed, or null when it did not: the backend stores "none" for a call that went well. */
+export function failureCodeOf(call: Pick<CallSummary, "failure_code">): string | null {
+  return call.failure_code && call.failure_code !== "none" ? call.failure_code : null;
+}
+
 export type TranscriptLine = Wire<"TranscriptLine">;
 
 export type CallAction = Wire<"CallActionOut">;

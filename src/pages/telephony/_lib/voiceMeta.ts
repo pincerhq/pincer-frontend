@@ -9,6 +9,7 @@
 import {
   LATENCY_TARGET_GOOD_MS,
   LATENCY_TARGET_OK_MS,
+  failureCodeOf,
   type CallSummary,
   type TranscriptLine,
 } from '@/lib/api/voice';
@@ -179,16 +180,17 @@ export function rowChip(
   call: CallSummary,
   lang?: string,
 ): { label: string; tone: ChipTone; title: string } | null {
-  if (call.failure_code) {
-    const explained = FAILURE_TOOLTIPS[call.failure_code.toLowerCase()];
+  const failure = failureCodeOf(call);
+  if (failure) {
+    const explained = FAILURE_TOOLTIPS[failure.toLowerCase()];
     return {
-      label: failureLabel(call.failure_code),
+      label: failureLabel(failure),
       tone: 'red',
       // Our own sentence where we have one (it says who is to blame), the
       // backend's where it does not, and the bare code only as a last resort.
       title: explained
-        ? failureTitle(call.failure_code, lang)
-        : call.failure_description || failureTitle(call.failure_code, lang),
+        ? failureTitle(failure, lang)
+        : call.failure_description || failureTitle(failure, lang),
     };
   }
   const outcome = call.outcome?.outcome;

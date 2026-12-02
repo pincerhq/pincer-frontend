@@ -11,7 +11,7 @@ Routes: `/telephony/calls` (history), `/telephony/calls/:sid` (detail), `/teleph
 | Backend | Chip |
 |---|---|
 | live status (`in-progress`, `ringing`, `queued`, …) | Läuft |
-| any `failure_code`, or `status=failed` | Fehlgeschlagen (tooltip; `briefing_lost` → "Systemfehler, nicht Ihr Fehler") |
+| any `failure_code` except `none`, or `status=failed` | Fehlgeschlagen (tooltip; `briefing_lost` → "Systemfehler, nicht Ihr Fehler") |
 | `outcome.outcome` declined/rejected | Abgelehnt |
 | `no-answer`, `busy`, `voicemail`, `canceled` (status or outcome) | Nicht erreicht |
 | appointment `calendar_created` / `invitations_sent` / `confirmed` | Termin gebucht |
