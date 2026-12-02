@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MaskedNumber } from "@/components/voice/MaskedNumber";
+import { failureCodeOf } from "@/lib/api/voice";
 import { purposePreview, useCallFilters, useOwnerCalls, type OwnerCall } from "@/lib/api/owner/calls";
 import { formatCallTime, formatClock } from "@/lib/format";
 import { useVoiceT } from "@/i18n/voice";
@@ -53,7 +54,7 @@ export default function CallsListView() {
     {
       key: "result",
       header: t("columns.result"),
-      cell: (c) => <ResultChip group={c.resultGroup} failureCode={c.failure_code} />,
+      cell: (c) => <ResultChip group={c.resultGroup} failureCode={failureCodeOf(c)} />,
       sort: (a, b) => a.resultGroup.localeCompare(b.resultGroup),
     },
     {

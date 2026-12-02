@@ -302,9 +302,13 @@ export interface CallSummary {
   method?: AnalyticsMethod | string | null;
 }
 
-/** Why the call failed, or null when it did not: the backend stores "none" for a call that went well. */
+/**
+ * Why the call failed, or null when it did not: the backend stores "none" for a
+ * call that went well. Read `failure_code` through this, never directly.
+ */
 export function failureCodeOf(call: Pick<CallSummary, "failure_code">): string | null {
-  return call.failure_code && call.failure_code !== "none" ? call.failure_code : null;
+  const code = call.failure_code?.trim();
+  return code && code.toLowerCase() !== "none" ? code : null;
 }
 
 export type TranscriptLine = Wire<"TranscriptLine">;

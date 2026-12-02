@@ -6,12 +6,13 @@ Routes: `/telephony/calls` (history), `/telephony/calls/:sid` (detail), `/teleph
 
 **History.** Desktop table / phone cards (`DataTable`), newest first: time (`Heute 14:32` / `Mo 01.09. 09:05`), direction, contact (name from `/api/voice/contacts` matched on the normalised number, else the masked number), **Ergebnis** chip, intent (inbound) or the briefing's first 60 characters (outbound), duration, appointment and attention marks. Filters are URL-synced and PII-free (period, direction, result, intent, language, with-appointment, needs-you, name query); a phone number typed into the search is matched exactly after normalisation and never written to the address. "CSV exportieren" writes the current filter with masked numbers and a date-only file name.
 
-**Ergebnis chip** (`resultGroupOf`, one chip per call, raw codes only under Details):
+**Ergebnis chip** (`resultGroupOf`, one chip per call, raw codes only under Details). The API's `status` is only `completed` or `active`, so why nobody was reached comes from `failure_code`:
 
 | Backend | Chip |
 |---|---|
 | live status (`in-progress`, `ringing`, `queued`, …) | Läuft |
-| any `failure_code` except `none`, or `status=failed` | Fehlgeschlagen (tooltip; `briefing_lost` → "Systemfehler, nicht Ihr Fehler") |
+| `failure_code` `no_answer`, `busy`, `voicemail`, `canceled` | Nicht erreicht |
+| any other `failure_code` except `none`, or `status=failed` | Fehlgeschlagen (tooltip; `briefing_lost` → "Systemfehler, nicht Ihr Fehler") |
 | `outcome.outcome` declined/rejected | Abgelehnt |
 | `no-answer`, `busy`, `voicemail`, `canceled` (status or outcome) | Nicht erreicht |
 | appointment `calendar_created` / `invitations_sent` / `confirmed` | Termin gebucht |

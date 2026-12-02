@@ -333,7 +333,7 @@ function toCsv(rows: CallSummary[], nameFor: (n: string) => string | undefined) 
     [
       c.call_sid, c.direction, c.status, nameFor(peerNumber(c)) ?? '',
       c.from_number, c.to_number, c.started_at, c.ended_at ?? '', c.duration_seconds,
-      c.language ?? '', c.outcome?.outcome ?? '', c.failure_code ?? '',
+      c.language ?? '', c.outcome?.outcome ?? '', failureCodeOf(c) ?? '',
       c.cost_total_usd ?? '', c.latency?.p50_ms ?? '',
       c.appointment?.status ?? '', c.appointment?.agreed_datetime ?? '',
       c.appointment?.retry_count ?? '',
@@ -700,7 +700,7 @@ function HistorySection({
       if (result !== 'all') {
         const [kind, value] = [result.slice(0, 1), result.slice(2)];
         if (kind === 'o' && c.outcome?.outcome !== value) return false;
-        if (kind === 'f' && c.failure_code !== value) return false;
+        if (kind === 'f' && failureCodeOf(c) !== value) return false;
       }
       if (language !== 'all' && langCode(c.language) !== language) return false;
       if (intent !== 'all' && String(c.inbound_intent ?? '') !== intent) return false;
@@ -712,7 +712,7 @@ function HistorySection({
         if (!sentiments.includes(key)) return false;
       }
       if (needle) {
-        const hay = `${c.from_number} ${c.to_number} ${c.call_sid} ${c.status} ${c.direction} ${nameFor(peerNumber(c)) ?? ''} ${c.failure_code ?? ''} ${c.outcome?.outcome ?? ''} ${c.language ?? ''}`.toLowerCase();
+        const hay = `${c.from_number} ${c.to_number} ${c.call_sid} ${c.status} ${c.direction} ${nameFor(peerNumber(c)) ?? ''} ${failureCodeOf(c) ?? ''} ${c.outcome?.outcome ?? ''} ${c.language ?? ''}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;

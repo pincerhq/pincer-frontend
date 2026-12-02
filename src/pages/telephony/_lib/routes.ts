@@ -24,6 +24,8 @@ export const ROUTES = {
   CALLS_PENDING: p("/calls/pending-approval"),
   CALL: (callSid: string) => p(`/calls/${encodeURIComponent(callSid)}`),
   THREAD: (threadId: string) => p(`/threads/${encodeURIComponent(threadId)}`),
+  /** Where call reports used to link: never a page, kept as a redirect to THREAD. */
+  LEGACY_THREAD: "/voice/threads/:threadId",
   MESSAGES: p("/messages"),
   PLANNED: p("/planned"),
   SETTINGS: p("/settings"),

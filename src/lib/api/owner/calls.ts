@@ -64,7 +64,9 @@ export function resultGroupOf(call: Pick<CallSummary, "status" | "failure_code" 
 }): ResultGroup {
   const status = (call.status ?? "").toLowerCase();
   if (LIVE_STATUSES.has(status)) return "in_progress";
-  if (failureCodeOf(call)) return "failed";
+  // The API's status only says "completed": that nobody was reached is in the code.
+  const failure = failureCodeOf(call)?.toLowerCase();
+  if (failure) return NOT_REACHED.has(failure) ? "not_reached" : "failed";
   const outcome = (call.outcome?.outcome ?? "").toLowerCase();
   if (outcome === "declined" || outcome === "rejected") return "declined";
   if (NOT_REACHED.has(status) || NOT_REACHED.has(outcome)) return "not_reached";

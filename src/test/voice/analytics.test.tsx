@@ -52,8 +52,8 @@ let receptionistStats: ReceptionistStats = stats();
 
 const HISTORY_CALLS: Record<string, unknown>[] = [
   { sid: 'CA-neg', sentiment: 'negative', talk_ratio: 0.4, method: 'estimated' },
-  { sid: 'CA-pos', sentiment: 'positive', talk_ratio: 0.7, method: 'exact' },
-  { sid: 'CA-legacy' },
+  { sid: 'CA-pos', sentiment: 'positive', talk_ratio: 0.7, method: 'exact', failure_code: 'none' },
+  { sid: 'CA-legacy', failure_code: 'busy' },
 ].map((c) => ({
   call_sid: c.sid,
   direction: 'inbound',
@@ -66,6 +66,7 @@ const HISTORY_CALLS: Record<string, unknown>[] = [
   sentiment: c.sentiment ?? null,
   talk_ratio: c.talk_ratio ?? null,
   method: c.method ?? null,
+  failure_code: c.failure_code ?? null,
 }));
 
 vi.mock('@/lib/api/voice', async (importOriginal) => {
@@ -376,6 +377,24 @@ describe('history chips and filter', () => {
       'title',
       expect.stringContaining('≈'),
     );
+  });
+
+  it("does not take the failure code 'none' for a failure", async () => {
+    const user = await showHistory();
+
+    const search = screen.getByPlaceholderText('Number, name, sid, status…');
+    await user.type(search, 'none');
+    expect(screen.queryByText('CA-pos')).toBeNull();
+    await user.clear(search);
+    expect(screen.getByText('CA-pos')).toBeInTheDocument();
+
+    // By keyboard: jsdom has no pointer capture, which Radix needs for the mouse.
+    screen.getByRole('combobox', { name: 'Filter by outcome or failure code' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Any result', 'busy']);
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(screen.getByText('CA-legacy')).toBeInTheDocument();
+    expect(screen.queryByText('CA-pos')).toBeNull();
   });
 
   it('filters by sentiment, counts nulls as "not assessed", and admits what it can see', async () => {

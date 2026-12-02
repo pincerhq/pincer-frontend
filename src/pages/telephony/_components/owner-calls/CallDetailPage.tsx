@@ -13,7 +13,7 @@ import { MaskedNumber } from "@/components/voice/MaskedNumber";
 import EndCallButton from "@/components/voice/EndCallButton";
 import CallActionsTimeline from "@/pages/telephony/_components/voice/CallActionsTimeline";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useCallDetail, useContacts, useLiveCallDetail, type CallDetail } from "@/lib/api/voice";
+import { failureCodeOf, useCallDetail, useContacts, useLiveCallDetail, type CallDetail } from "@/lib/api/voice";
 import { contactIndex, contactNameFor, counterpartNumber, isLive, resultGroupOf, useHandledCalls } from "@/lib/api/owner/calls";
 import { outcomeOf } from "@/pages/telephony/_lib/outcome";
 import { languageNative } from "@/pages/telephony/_lib/voiceMeta";
@@ -116,7 +116,7 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
                 <dt className="text-[var(--text-3)]">{t("details.status")}</dt>
                 <dd className="font-mono text-xs">{call.status}</dd>
                 <dt className="text-[var(--text-3)]">{t("details.failureCode")}</dt>
-                <dd className="font-mono text-xs">{call.failure_code || t("details.none")}</dd>
+                <dd className="font-mono text-xs">{failureCodeOf(call) ?? t("details.none")}</dd>
                 <dt className="text-[var(--text-3)]">{t("details.method")}</dt>
                 <dd className="font-mono text-xs">{call.method ?? t("details.none")}</dd>
                 <dt className="text-[var(--text-3)]">{t("details.sid")}</dt>
@@ -151,7 +151,7 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <ResultChip group={group} failureCode={call.failure_code} />
+              <ResultChip group={group} failureCode={failureCodeOf(call)} />
               {language && <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs text-[var(--text-2)]">{language}</span>}
             </div>
           </div>

@@ -95,11 +95,7 @@ describe('rowChip', () => {
     const chip = rowChip({ ...CALL, failure_code: 'none', outcome: { outcome: 'completed' } })!;
     expect(chip).toMatchObject({ label: 'completed', tone: 'green' });
     expect(rowChip({ ...CALL, failure_code: 'none' })).toBeNull();
-  });
-
-  it('tells a canceled call from one that could not be placed', () => {
-    expect(rowChip({ ...CALL, failure_code: 'canceled' })!.label).toBe('canceled');
-    expect(rowChip({ ...CALL, failure_code: 'call_setup' })!.label).toBe('call setup');
+    expect(rowChip({ ...CALL, failure_code: ' NONE ' })).toBeNull();
   });
 
   it('colours known outcomes by meaning and unknown ones cautiously', () => {

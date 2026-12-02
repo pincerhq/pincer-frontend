@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -41,10 +41,11 @@ function Protected({ children, label }: { children: React.ReactNode; label?: str
   );
 }
 
-/** Call reports already sent link to /voice/threads/:id; they land on the thread's page. */
+/** Call reports already sent link to LEGACY_THREAD; they land on the thread's page. */
 function OldThreadLink() {
   const { threadId = '' } = useParams();
-  return <Navigate to={VOICE_ROUTES.THREAD(threadId)} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: VOICE_ROUTES.THREAD(threadId), search, hash }} replace />;
 }
 
 function App() {
@@ -87,7 +88,7 @@ function App() {
             ))}
             <Route path="/telephony/calls/:callSid" element={<Protected label="Loading call…"><TelephonyHome /></Protected>} />
             <Route path="/telephony/threads/:threadId" element={<Protected label="Loading thread…"><TelephonyHome /></Protected>} />
-            <Route path="/voice/threads/:threadId" element={<OldThreadLink />} />
+            <Route path={VOICE_ROUTES.LEGACY_THREAD} element={<OldThreadLink />} />
 
             {/* 404 */}
             <Route path="*" element={<NotFound />} />
