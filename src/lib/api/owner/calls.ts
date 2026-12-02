@@ -17,6 +17,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
+  failureCodeOf,
+  isNotReached,
   useCallHistoryAll,
   useContacts,
   useVoiceStatus,
@@ -49,7 +51,6 @@ export type ResultGroup =
 export const RESULT_GROUPS: ResultGroup[] = ["booked", "message", "handoff", "done", "not_reached", "declined", "failed", "in_progress"];
 
 const LIVE_STATUSES = new Set(["active", "in-progress", "in_progress", "ringing", "queued", "initiated", "answered"]);
-const NOT_REACHED = new Set(["no-answer", "no_answer", "busy", "voicemail", "canceled", "cancelled"]);
 const BOOKED = new Set(["calendar_created", "invitations_sent", "confirmed", "booked"]);
 
 /**
@@ -63,10 +64,12 @@ export function resultGroupOf(call: Pick<CallSummary, "status" | "failure_code" 
 }): ResultGroup {
   const status = (call.status ?? "").toLowerCase();
   if (LIVE_STATUSES.has(status)) return "in_progress";
-  if (call.failure_code) return "failed";
+  // The API's status only says "completed": that nobody was reached is in the code.
+  const failure = failureCodeOf(call);
+  if (failure) return isNotReached(failure) ? "not_reached" : "failed";
   const outcome = (call.outcome?.outcome ?? "").toLowerCase();
   if (outcome === "declined" || outcome === "rejected") return "declined";
-  if (NOT_REACHED.has(status) || NOT_REACHED.has(outcome)) return "not_reached";
+  if (isNotReached(status) || isNotReached(outcome)) return "not_reached";
   if (status === "failed") return "failed";
   if (call.appointment?.status && BOOKED.has(String(call.appointment.status))) return "booked";
   if (call.inbound_intent === "message" || outcome === "message_taken") return "message";

@@ -234,6 +234,12 @@ describe('briefing panel', () => {
     expect(screen.getByText('No task result was extracted — check the transcript.')).toBeInTheDocument();
   });
 
+  it("judges a call whose failure code is 'none' like any completed call", () => {
+    renderAt(<CallDetailBody detail={{ ...base, failure_code: 'none' }} />);
+    expect(screen.getByText('No task result was extracted — check the transcript.')).toBeInTheDocument();
+    expect(screen.queryByText(/nothing to judge the briefing against/)).toBeNull();
+  });
+
   it('passes no judgement on a call that never happened', () => {
     renderAt(<CallDetailBody detail={{ ...base, failure_code: 'no_answer' }} />);
     expect(screen.queryByText(/No task result was extracted/)).toBeNull();

@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api/client";
 import {
+  failureCodeOf,
   useCallHistoryAll,
   useMessages,
   useReceptionistProfile,
@@ -181,7 +182,7 @@ export function computeAttention(calls: CallSummary[], messages: InboundMessage[
   for (const c of calls) {
     if (c.direction !== "inbound" || seen.has(c.call_sid)) continue;
     let kind: AttentionKind | null = null;
-    if (c.failure_code && HANDOFF_FAILURES.test(c.failure_code)) kind = "handoff_failed";
+    if (HANDOFF_FAILURES.test(failureCodeOf(c) ?? "")) kind = "handoff_failed";
     else if (c.inbound_intent === "human" && MISSED_STATUSES.has(c.status)) kind = "human";
     else if (c.outcome?.outcome === "unanswered") kind = "unanswered";
     if (!kind) continue;

@@ -7,7 +7,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('@/lib/api/voice', () => ({
+vi.mock('@/lib/api/voice', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/voice')>()),
   useVoiceStatus: () => ({
     data: {
       engine: 'conversation_relay',
@@ -33,6 +34,7 @@ vi.mock('@/lib/api/voice', () => ({
         ended_at: new Date().toISOString(),
         duration_seconds: 161,
         cost_total_usd: 0.37,
+        failure_code: 'none',
       },
     ],
     isLoading: false,
@@ -139,6 +141,8 @@ describe('dashboard board', () => {
     expect(within(calls).getByText('Calls · 14d')).toBeInTheDocument();
     expect(within(calls).getByText('2m 41s')).toBeInTheDocument();
     expect(within(calls).getByText('$0.37')).toBeInTheDocument();
+    // 'none' is how the backend stores a call that went well.
+    expect(within(calls).getByText('all completed')).toBeInTheDocument();
 
     const phones = document.querySelector('[data-widget="phones"]') as HTMLElement;
     expect(within(phones).getAllByText('+491725112541').length).toBeGreaterThan(0);

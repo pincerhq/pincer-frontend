@@ -9,6 +9,8 @@
 import {
   LATENCY_TARGET_GOOD_MS,
   LATENCY_TARGET_OK_MS,
+  failureCodeOf,
+  isNotReached,
   type CallSummary,
   type TranscriptLine,
 } from '@/lib/api/voice';
@@ -135,9 +137,10 @@ export function languageSwitchText(sw: LanguageSwitch): string {
 export type ChipTone = 'green' | 'grey' | 'amber' | 'red';
 
 /**
- * Colour for the outcome chip. Failure codes are always red — they are the
- * Sprint 9 taxonomy of things that went wrong, and a soft colour for
- * `stt_timeout` would read as "fine".
+ * Colour for the outcome chip. A failure code is red — a soft colour for
+ * `stt_timeout` would read as "fine" — unless it only says that nobody was
+ * reached: that is grey, as a code or as an outcome, like "Nicht erreicht" in
+ * the owner's call list.
  */
 const OUTCOME_TONE: Record<string, ChipTone> = {
   completed: 'green',
@@ -145,10 +148,6 @@ const OUTCOME_TONE: Record<string, ChipTone> = {
   booked: 'green',
   scheduled: 'green',
   resolved: 'green',
-  no_answer: 'grey',
-  voicemail: 'grey',
-  busy: 'grey',
-  cancelled: 'grey',
   declined: 'amber',
   rescheduled: 'amber',
   partial: 'amber',
@@ -156,6 +155,7 @@ const OUTCOME_TONE: Record<string, ChipTone> = {
 };
 
 export function outcomeTone(value: string): ChipTone {
+  if (isNotReached(value)) return 'grey';
   return OUTCOME_TONE[value.toLowerCase()] ?? 'amber';
 }
 
@@ -179,16 +179,17 @@ export function rowChip(
   call: CallSummary,
   lang?: string,
 ): { label: string; tone: ChipTone; title: string } | null {
-  if (call.failure_code) {
-    const explained = FAILURE_TOOLTIPS[call.failure_code.toLowerCase()];
+  const failure = failureCodeOf(call);
+  if (failure) {
+    const explained = FAILURE_TOOLTIPS[failure.toLowerCase()];
     return {
-      label: failureLabel(call.failure_code),
-      tone: 'red',
+      label: failureLabel(failure),
+      tone: isNotReached(failure) ? 'grey' : 'red',
       // Our own sentence where we have one (it says who is to blame), the
       // backend's where it does not, and the bare code only as a last resort.
       title: explained
-        ? failureTitle(call.failure_code, lang)
-        : call.failure_description || failureTitle(call.failure_code, lang),
+        ? failureTitle(failure, lang)
+        : call.failure_description || failureTitle(failure, lang),
     };
   }
   const outcome = call.outcome?.outcome;

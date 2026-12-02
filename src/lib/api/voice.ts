@@ -302,6 +302,22 @@ export interface CallSummary {
   method?: AnalyticsMethod | string | null;
 }
 
+/**
+ * Why the call failed, or null when it did not: the backend stores "none" for a
+ * call that went well. Read `failure_code` through this, never directly.
+ */
+export function failureCodeOf(call: Pick<CallSummary, "failure_code">): string | null {
+  const code = call.failure_code?.trim();
+  return code && code.toLowerCase() !== "none" ? code : null;
+}
+
+/** Nobody picked up: not a fault, whichever of status, failure code or outcome says so. */
+const NOT_REACHED = new Set(["no-answer", "no_answer", "busy", "voicemail", "canceled", "cancelled"]);
+
+export function isNotReached(code: string | null | undefined): boolean {
+  return NOT_REACHED.has((code ?? "").toLowerCase());
+}
+
 export type TranscriptLine = Wire<"TranscriptLine">;
 
 export type CallAction = Wire<"CallActionOut">;
