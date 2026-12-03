@@ -8,11 +8,12 @@ import { useEffect, useRef, useState } from 'react';
 import {
   getTranscript,
   recordPlacedCalls,
-  saveMessages,
   type ChatTranscript,
   type StoredChatMessage,
+  type TranscriptContent,
+  updateTranscript,
 } from '@/lib/chatTranscripts';
-import { awaitedCalls, callReportMessage, fetchMissingReports, watchCallReports } from '@/lib/callReports';
+import { awaitedCalls, callReportMessage, fetchMissingReports, watchCallReports, withReports } from '@/lib/callReports';
 import type { CallReport } from '@/lib/pincerClient';
 
 /** What the chat shows while it has a call without a result. */
@@ -21,7 +22,7 @@ export type CallWait = 'waiting' | 'gave-up';
 export interface CallReportWatchOptions {
   /** The signed-in identity whose transcripts are read; null stops everything. */
   ownerId: () => string | null;
-  /** Reports just stored in `chatId`, to show if that chat is open. */
+  /** Reports `chatId` now holds, to show if that chat is open. They may be shown already. */
   onStored: (chatId: string, messages: StoredChatMessage[]) => void;
 }
 
@@ -47,12 +48,17 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     const owner = opts.current.ownerId();
     if (!owner || !reports.length) return;
     await turns.current.get(chatId);
-    const messages = reports.map(callReportMessage);
     try {
-      await saveMessages(owner, chatId, messages);
+      await updateTranscript(owner, chatId, t => withReports(t, reports));
     } catch {
       /* still shown; the next open catches it up again */
     }
+    opts.current.onStored(chatId, reports.map(callReportMessage));
+  };
+
+  // Reports another tab stored: shown here too, after a reply still being written.
+  const show = async (chatId: string, messages: StoredChatMessage[]) => {
+    await turns.current.get(chatId);
     opts.current.onStored(chatId, messages);
   };
 
@@ -68,6 +74,7 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     void watchCallReports({
       transcript: () => getTranscript(owner, chatId),
       onReports: reports => store(chatId, reports),
+      onHeld: messages => void show(chatId, messages),
       signal: controller.signal,
     }).then(end => {
       if (end === 'aborted' || watches.current.get(chatId) !== controller) return;
@@ -103,16 +110,17 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     /** A chat was opened: take the reports that came while it was not watched,
      * and keep waiting for the rest. */
     async opened(t: ChatTranscript) {
-      let arrived = new Set<string>();
+      let current: TranscriptContent = t;
       try {
         const reports = await fetchMissingReports(t);
-        arrived = new Set(reports.map(r => r.call_sid));
+        current = withReports(t, reports);
         await store(t.id, reports);
       } catch {
         /* a nicety: the chat opens either way; a watch asks again */
       }
-      const left = awaitedCalls(t).filter(c => !arrived.has(c.callSid));
-      if (left.length && !watches.current.has(t.id)) watch(t.id);
+      if (watches.current.has(t.id)) return;
+      if (awaitedCalls(current).length) watch(t.id);
+      else setWait(t.id, undefined); // an earlier watch may have given up on it
     },
 
     /** A turn starts in `chatId`; reports wait for the returned release. */

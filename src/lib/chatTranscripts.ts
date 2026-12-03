@@ -34,6 +34,8 @@ export interface PlacedCall {
   callSid: string;
   /** ISO timestamp of when the dial was placed, by this browser's clock. */
   at: string;
+  /** Nobody answered, and the call is dialled again then: another report follows. */
+  redialAt?: string;
 }
 
 export interface ChatTranscript {
@@ -52,6 +54,9 @@ export interface ChatTranscript {
   /** The calls this chat placed, so it accepts only their reports. */
   calls?: PlacedCall[];
 }
+
+/** What a write to a transcript changes. */
+export type TranscriptContent = Pick<ChatTranscript, 'messages' | 'calls'>;
 
 let store: UseStore | null = null;
 const db = () => (store ??= createStore('pincer-chat', 'transcripts'));
@@ -87,7 +92,7 @@ export async function saveMessages(
   id: string,
   messages: StoredChatMessage[],
 ): Promise<ChatTranscript> {
-  return write(ownerId, id, current => {
+  return updateTranscript(ownerId, id, current => {
     const merged = current ? current.messages.slice() : [];
     for (const m of messages) {
       const at = merged.findIndex(x => x.id === m.id);
@@ -105,7 +110,7 @@ export async function recordPlacedCalls(
   callSids: string[],
   at = new Date().toISOString(),
 ): Promise<ChatTranscript> {
-  return write(ownerId, id, current => {
+  return updateTranscript(ownerId, id, current => {
     const calls = current?.calls?.slice() ?? [];
     for (const callSid of callSids) {
       if (!calls.some(c => c.callSid === callSid)) calls.push({ callSid, at });
@@ -115,10 +120,10 @@ export async function recordPlacedCalls(
 }
 
 /** One read-modify-write of a transcript, in a single `readwrite` transaction. */
-async function write(
+export async function updateTranscript(
   ownerId: string,
   id: string,
-  change: (current: ChatTranscript | undefined) => Pick<ChatTranscript, 'messages' | 'calls'>,
+  change: (current: ChatTranscript | undefined) => TranscriptContent,
 ): Promise<ChatTranscript> {
   let next!: ChatTranscript;
   await update<ChatTranscript>(

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAuth, fetchCallReports, sendChat, setAuth, streamChat } from "@/lib/pincerClient";
-import { fetchMissingReports, watchCallReports } from "@/lib/callReports";
+import { fetchMissingReports, watchCallReports, withReports } from "@/lib/callReports";
 import type { ChatTranscript } from "@/lib/chatTranscripts";
 import { generateCallSummary } from "@/lib/api/voice";
 import { askCompanyBrain } from "@/lib/api/company";
@@ -179,6 +179,112 @@ describe("call reports", () => {
     });
     expect(await watch(t, { now: () => now })).toBe("gave-up");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // Stores as the page does: the redial state along with the message.
+  const storing = (t: ChatTranscript) => async (reports: Parameters<typeof withReports>[1]) => {
+    Object.assign(t, withReports(t, reports));
+  };
+
+  it("waits through a redial without polling before it is due", async () => {
+    const start = Date.now();
+    const asked: number[] = [];
+    const missed = { ...report("CA1"), first_call_sid: "CA1", redial_at: new Date(start + 150).toISOString() };
+    const answered = { ...report("CA2"), first_call_sid: "CA1", redial_at: null };
+    fetchMock.mockImplementation(async () => {
+      asked.push(Date.now());
+      return respond(asked.length === 1 ? [missed] : [missed, answered]);
+    });
+    const t = chat();
+    expect(await watch(t, { onReports: storing(t) })).toBe("done");
+    expect(t.messages.map(m => m.id)).toEqual(["call-report-CA1", "call-report-CA2"]);
+    expect(asked).toHaveLength(2);
+    // Timers may fire a little early.
+    expect(asked[1] - start).toBeGreaterThanOrEqual(140);
+  });
+
+  it("stops waiting when the redial could not be placed", async () => {
+    const refused = { ...report("redial-t1-2"), outcome: "failed", first_call_sid: "CA1", redial_at: null };
+    fetchMock.mockImplementation(async () => respond([refused]));
+    const t = chat({
+      messages: [{ id: "call-report-CA1", role: "assistant", text: "missed", at: "" }],
+      calls: [{ callSid: "CA1", at: new Date().toISOString(), redialAt: new Date().toISOString() }],
+    });
+    expect(await watch(t, { onReports: storing(t) })).toBe("done");
+    expect(t.messages.at(-1)?.id).toBe("call-report-redial-t1-2");
+  });
+
+  it("asks once more after sleeping through the redial, until the server answers", async () => {
+    const start = Date.now();
+    let slept = 0;
+    const t = chat({
+      messages: [{ id: "call-report-CA1", role: "assistant", text: "missed", at: "" }],
+      calls: [{ callSid: "CA1", at: new Date(start).toISOString(), redialAt: new Date(start + 30).toISOString() }],
+    });
+    fetchMock.mockImplementation(async () => {
+      // Hours have passed, and the network is not back for the first request.
+      if (!slept) {
+        slept = 3 * 60 * 60_000;
+        throw new TypeError("Failed to fetch");
+      }
+      return respond([{ ...report("CA2"), first_call_sid: "CA1", redial_at: null }]);
+    });
+    expect(await watch(t, { onReports: storing(t), now: () => Date.now() + slept })).toBe("done");
+    expect(t.messages.at(-1)?.id).toBe("call-report-CA2");
+  });
+
+  it("does not poll fast for a call past its limit while a redial is waited for", async () => {
+    const controller = new AbortController();
+    const t = chat({
+      calls: [
+        { callSid: "CA_lost", at: "2026-11-02T10:00:00.000Z" },
+        { callSid: "CA1", at: new Date().toISOString(), redialAt: new Date(Date.now() + 60_000).toISOString() },
+      ],
+    });
+    const end = watch(t, { signal: controller.signal });
+    await new Promise(r => setTimeout(r, 50));
+    expect(fetchMock).not.toHaveBeenCalled();
+    controller.abort();
+    expect(await end).toBe("aborted");
+  });
+
+  it("hands over each report the transcript holds once, whoever stored it", async () => {
+    const held: string[] = [];
+    const t = chat();
+    const end = watch(t, { onHeld: messages => held.push(...messages.map(m => m.id)) });
+    t.messages.push({ id: "call-report-CA1", role: "assistant", text: "stored by another tab", at: "" });
+    expect(await end).toBe("done");
+    expect(held).toEqual(["call-report-CA1"]);
+  });
+
+  it("counts the limit from the redial, not from the first call", async () => {
+    const t = chat({
+      messages: [{ id: "call-report-CA1", role: "assistant", text: "missed", at: "" }],
+      calls: [{ callSid: "CA1", at: "2026-12-03T10:00:00.000Z", redialAt: "2026-12-03T10:30:00.000Z" }],
+    });
+    let now = Date.parse("2026-12-03T10:59:00.000Z");
+    fetchMock.mockImplementation(async () => {
+      now += 2 * 60_000;
+      return respond([]);
+    });
+    expect(await watch(t, { now: () => now })).toBe("gave-up");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not bring a redial back from a report stored earlier", () => {
+    const missed = { ...report("CA1"), redial_at: "2026-12-03T10:30:00.000Z" };
+    const calls = [{ callSid: "CA1", at: "2026-12-03T10:00:00.000Z" }];
+    const first = withReports({ messages: [], calls }, [missed]);
+    expect(first.calls?.[0].redialAt).toBe(missed.redial_at);
+    const settled = withReports(first, [{ ...report("CA2"), first_call_sid: "CA1", redial_at: null }]);
+    expect(settled.calls).toEqual(calls);
+    expect(withReports(settled, [missed])).toEqual(settled);
+  });
+
+  it("takes a redial's report on the main conversation by its first call", async () => {
+    const redial = (sid: string, first: string) => ({ ...report(sid), first_call_sid: first });
+    fetchMock.mockImplementation(async () => respond([redial("CA2", "CA1"), redial("CA8", "CA7")]));
+    expect((await fetchMissingReports(chat())).map(r => r.call_sid)).toEqual(["CA2"]);
   });
 
   it("takes only the calls it placed on the main web conversation, and asks nothing without one", async () => {

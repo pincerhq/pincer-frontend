@@ -615,7 +615,7 @@ function parseFrame(frame: string): StreamEvent | null {
 
 // ───────────────────── call reports ─────────────────────
 
-/** The final report of a phone call placed from a chat (`make_phone_call`). */
+/** The final report of a phone call placed from a chat. */
 export interface CallReport {
   call_sid: string;
   /** completed | no-answer | busy | voicemail | failed | canceled | interrupted */
@@ -623,6 +623,11 @@ export interface CallReport {
   text: string;
   created_at: string;
   reported_at: string;
+  /** The first dial this call belongs to: its own SID, or the first call's on an
+   * automatic redial. Older backends don't send it. */
+  first_call_sid?: string;
+  /** When the next attempt is due: another report of the same first dial follows. */
+  redial_at?: string | null;
 }
 
 /**
