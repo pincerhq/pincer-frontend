@@ -113,6 +113,8 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     /** A chat was opened: take the reports that came while it was not watched,
      * and keep waiting for the rest. */
     async opened(t: ChatTranscript) {
+      const owner = opts.current.ownerId();
+      const before = watches.current.get(t.id);
       let current: TranscriptContent = t;
       try {
         const reports = await fetchMissingReports(t);
@@ -121,13 +123,17 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
       } catch {
         /* a nicety: the chat opens either way; a watch asks again */
       }
-      if (!awaitedCalls(current).length) {
+      // A turn may have placed a call meanwhile: decide from the stored transcript.
+      const latest = owner ? await getTranscript(owner, t.id).catch(() => null) : null;
+      const running = watches.current.get(t.id);
+      if (running !== before) return; // a watch started since reads the transcript itself
+      if (!awaitedCalls(latest ?? current).length) {
         // A running watch may be in a long wait for a redial: it ends now, and
         // the notice of one that gave up earlier goes.
-        watches.current.get(t.id)?.abort();
+        running?.abort();
         watches.current.delete(t.id);
         setWait(t.id, undefined);
-      } else if (!watches.current.has(t.id)) watch(t.id);
+      } else if (!running) watch(t.id);
     },
 
     /** A turn starts in `chatId`; reports wait for the returned release. */

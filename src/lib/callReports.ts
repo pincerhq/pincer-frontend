@@ -42,6 +42,10 @@ const SLOW_POLL_MS = 5 * 60_000;
 // The server stamps reports with its clock; asking from a little earlier than
 // ours keeps a skewed clock from hiding one. Ids make the overlap harmless.
 const CLOCK_SLACK_MS = 5 * 60_000;
+// A call noted before chats followed redials has no `reportedAt`, and its report
+// may be stored without the redial it announced. Its reports are read again
+// while a redial could still follow it: a booking's redials end within hours.
+const UNFOLLOWED_CALL_MS = 24 * 60 * 60_000;
 
 export const callReportId = (callSid: string) => `${CALL_REPORT_PREFIX}${callSid}`;
 export const isCallReport = (messageId: string) => messageId.startsWith(CALL_REPORT_PREFIX);
@@ -68,11 +72,18 @@ export function sinceWithSlack(iso: string): string {
   return Number.isNaN(t) ? iso : new Date(t - CLOCK_SLACK_MS).toISOString();
 }
 
+/** A call stored before chats followed redials, recent enough for one to be pending. */
+function isUnfollowed(c: PlacedCall, now = Date.now()): boolean {
+  return !c.reportedAt && now - isoMs(c.at) < UNFOLLOWED_CALL_MS;
+}
+
 /**
  * A transcript with `reports` added: their messages, and whether each call is
- * dialled again. Reports it already holds are skipped, and a call follows its
- * newest report only, so neither a late tab nor the order the reports come in
- * can bring back a redial that has reported since.
+ * dialled again. A call follows its newest report only, so neither a late tab
+ * nor the order the reports come in can bring back a redial that has reported
+ * since. A report it already holds adds nothing, except to a call that has
+ * followed none yet (stored before chats followed redials): that call learns
+ * the redial its report announced.
  */
 export function withReports(t: TranscriptContent | undefined, reports: CallReport[]): TranscriptContent {
   const messages = t?.messages.slice() ?? [];
@@ -80,10 +91,13 @@ export function withReports(t: TranscriptContent | undefined, reports: CallRepor
   const stored = new Set(messages.map(m => m.id));
   for (const r of reports) {
     const message = callReportMessage(r);
-    if (stored.has(message.id)) continue;
-    stored.add(message.id);
-    messages.push(message);
     let call = calls.find(c => c.callSid === placedSid(r));
+    if (stored.has(message.id)) {
+      if (!call || call.reportedAt) continue;
+    } else {
+      stored.add(message.id);
+      messages.push(message);
+    }
     if (!call) {
       if (!r.redial_at) continue;
       call = { callSid: placedSid(r), at: r.created_at || new Date().toISOString() };
@@ -109,19 +123,22 @@ export function awaitedCalls(t: TranscriptContent): PlacedCall[] {
  * owns every report there, including calls placed before chats noted them. The
  * identity's main web conversation is shared by older chats, so on it a chat
  * takes only the calls it placed, and asks nothing when it waits for none.
+ *
+ * A stored report comes back too for a call stored before chats followed
+ * redials, so `withReports` can recover the redial it announced.
  */
 export async function fetchMissingReports(t: ChatTranscript): Promise<CallReport[]> {
-  const awaited = awaitedCalls(t);
-  if (!t.conversationId && !awaited.length) return [];
-  const from = t.conversationId
-    ? t.createdAt
-    : awaited.reduce((min, c) => (c.at < min ? c.at : min), awaited[0].at);
+  const asked = [...awaitedCalls(t), ...(t.calls ?? []).filter(c => isUnfollowed(c))];
+  if (!t.conversationId && !asked.length) return [];
+  const from = t.conversationId ? t.createdAt : asked.reduce((min, c) => (c.at < min ? c.at : min), asked[0].at);
   const reports = await fetchCallReports(t.conversationId, sinceWithSlack(from));
   const stored = new Set(t.messages.map(m => m.id));
-  const placed = new Set((t.calls ?? []).map(c => c.callSid));
-  return reports.filter(
-    r => !stored.has(callReportId(r.call_sid)) && (t.conversationId !== undefined || placed.has(placedSid(r))),
-  );
+  const calls = new Map((t.calls ?? []).map(c => [c.callSid, c]));
+  return reports.filter(r => {
+    const call = calls.get(placedSid(r));
+    if (!t.conversationId && !call) return false;
+    return !stored.has(callReportId(r.call_sid)) || (call !== undefined && isUnfollowed(call));
+  });
 }
 
 export interface WatchOptions {
