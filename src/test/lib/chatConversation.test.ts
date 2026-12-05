@@ -294,6 +294,17 @@ describe("call reports", () => {
       expect(waits).toEqual([5_000, 300_000, 300_000, 300_000, 300_000, 300_000, 300_000]);
     });
 
+    it("counts a call's limit from its redial, not from the first dial", () => {
+      const redialled = [{ callSid: "CA1", at: "2026-12-03T10:00:00.000Z", redialAt: "2026-12-03T10:30:00.000Z" }];
+      const at = (hhmm: string) => Date.parse(`2026-12-03T${hhmm}:00.000Z`);
+      // Past the first dial's limit (10:30), within the redial's (11:00): still live.
+      expect(nextWatchStep(redialled, at("10:45"), { answeredAt: at("10:44") }, limits)).toEqual({
+        waitMs: 5_000,
+        clock: { answeredAt: at("10:44"), expiredAt: undefined },
+      });
+      expect(nextWatchStep(redialled, at("11:00"), { answeredAt: at("11:00") }, limits)).toEqual({ end: "gave-up" });
+    });
+
     it("keeps waiting for a live call, and ends when nothing is awaited", () => {
       const live = [{ callSid: "CA2", at: new Date(T - 60_000).toISOString() }];
       expect(nextWatchStep([...expired, ...live], T, { expiredAt: T - 1 }, limits)).toEqual({
@@ -318,13 +329,39 @@ describe("call reports", () => {
       messages: [{ id: "call-report-CA1", role: "assistant", text: "missed", at: "" }],
       calls: [{ callSid: "CA1", at: "2026-12-03T10:00:00.000Z", redialAt: "2026-12-03T10:30:00.000Z" }],
     });
-    let now = Date.parse("2026-12-03T10:59:00.000Z");
+    // Past the first dial's limit already; the redial's ends at 11:00.
+    let now = Date.parse("2026-12-03T10:45:00.000Z");
     fetchMock.mockImplementation(async () => {
       now += 2 * 60_000;
       return respond([]);
     });
     expect(await watch(t, { now: () => now })).toBe("gave-up");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(now).toBe(Date.parse("2026-12-03T11:01:00.000Z")); // the first answer after 11:00
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+  });
+
+  it("does not take a transcript it could not read for the server's answer", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-03T12:00:00.000Z") });
+    try {
+      // Past its limit, and every read before a request fails: the server is never asked.
+      const t = chat({ calls: [{ callSid: "CA1", at: "2026-12-03T10:00:00.000Z" }] });
+      let reads = 0;
+      const end = watchCallReports({
+        transcript: async () => (reads++ % 2 ? null : t),
+        onReports: async () => {},
+        signal: new AbortController().signal,
+        intervalMs: 1,
+      });
+      let settled = false;
+      void end.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(29 * 60_000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(2 * 60_000);
+      expect(await end).toBe("gave-up"); // after the limit without an answer, as a server that is down
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not bring a redial back from a report stored earlier", () => {

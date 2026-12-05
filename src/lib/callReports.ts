@@ -238,7 +238,8 @@ export async function watchCallReports({
     clock = { ...clock, askedAt: now() };
     try {
       const current = await read();
-      const fresh = current ? await fetchMissingReports(current) : [];
+      if (!current) continue; // nothing was asked, so nothing was answered
+      const fresh = await fetchMissingReports(current);
       if (signal.aborted) return 'aborted';
       clock = { ...clock, answeredAt: now() };
       if (fresh.length) await onReports(fresh);
