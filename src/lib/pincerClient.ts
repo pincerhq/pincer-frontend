@@ -1,3 +1,5 @@
+import type { components } from "@/lib/api/generated/schema";
+
 /**
  * Pincer backend client.
  *
@@ -616,24 +618,9 @@ function parseFrame(frame: string): StreamEvent | null {
 // ───────────────────── call reports ─────────────────────
 
 /** The final report of a phone call placed from a chat. */
-/**
- * Written by hand: the generated contract (`npm run gen:api`) predates
- * `first_call_sid` and `redial_at`. Once it is regenerated from a backend that
- * returns them, this becomes an alias of `components['schemas']['CallReportOut']`.
- */
-export interface CallReport {
-  call_sid: string;
-  /** completed | no-answer | busy | voicemail | failed | canceled | interrupted */
-  outcome: string;
-  text: string;
-  created_at: string;
-  reported_at: string;
-  /** The first dial this call belongs to: its own SID, or the first call's on an
-   * automatic redial. Older backends don't send it. */
-  first_call_sid?: string;
-  /** When the next attempt is due: another report of the same first dial follows. */
-  redial_at?: string | null;
-}
+/** The final report of a call placed from a chat (`GET /api/chat/call-reports`).
+ * A backend older than redials sends no `first_call_sid` or `redial_at`. */
+export type CallReport = components["schemas"]["CallReportOut"];
 
 /**
  * Reports of the calls placed from a conversation (the identity's main web

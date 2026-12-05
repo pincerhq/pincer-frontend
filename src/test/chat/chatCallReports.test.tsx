@@ -22,6 +22,8 @@ let fallbackReply: { reply: string; call_sids?: string[] } = { reply: 'fallback 
 // (undefined is the identity's main web conversation). Every request is kept.
 let server: Array<{ conversationId?: string; report: CallReport }> = [];
 const polls: Array<{ conversationId?: string; since?: string }> = [];
+// When set, report requests wait for it: a request still in flight.
+let pollGate: Promise<void> | null = null;
 let pollLimitMs = 60_000;
 
 vi.mock('@/lib/capabilities', async (importOriginal) => {
@@ -47,6 +49,7 @@ vi.mock('@/lib/pincerClient', async (importOriginal) => {
     sendChat: vi.fn(async () => fallbackReply),
     fetchCallReports: vi.fn(async (conversationId?: string, since?: string) => {
       polls.push({ conversationId, since });
+      if (pollGate) await pollGate;
       return server
         .filter(s => s.conversationId === conversationId && (!since || s.report.reported_at >= since))
         .map(s => s.report);
@@ -83,6 +86,7 @@ const { callReportId, isCallReport, withReports } = await import('@/lib/callRepo
 
 const report = (callSid: string, text: string): CallReport => ({
   call_sid: callSid,
+  first_call_sid: callSid,
   outcome: 'no-answer',
   text,
   created_at: new Date().toISOString(),
@@ -153,6 +157,7 @@ beforeEach(() => {
   scripts = [];
   server = [];
   polls.length = 0;
+  pollGate = null;
   pollLimitMs = 60_000;
   fallbackReply = { reply: 'fallback reply' };
 });
@@ -369,6 +374,27 @@ describe('call reports in web chat', () => {
     );
     await expectPollsStopped();
     expect(main().queryByText('Waiting for the call result…')).not.toBeInTheDocument();
+  });
+
+  it('keeps the watch of a call placed while opening the chat was still catching up', async () => {
+    renderChat();
+    await send('plan my week', [{ event: 'chunk', data: { delta: 'Sure.' } }, { event: 'done', data: { text: 'Sure.' } }], 'Sure.');
+    fireEvent.click(screen.getAllByRole('button', { name: /new chat/i })[0]);
+    let release!: () => void;
+    pollGate = new Promise<void>(r => (release = r));
+    polls.length = 0;
+    fireEvent.click(await screen.findByRole('button', { name: 'plan my week' }));
+    await waitFor(() => expect(polls.length).toBe(1)); // the catch-up, held
+
+    await send('call the dentist', dialTurn('CA123'), 'Calling the dentist now.');
+    await callNoted('CA123');
+    pollGate = null;
+    release();
+    const [transcript] = await listTranscripts(owner);
+    server.push({ conversationId: transcript.conversationId, report: REPORT });
+
+    await main().findByText(REPORT.text);
+    await expectPollsStopped();
   });
 
   it('says so when the poll gives up', async () => {

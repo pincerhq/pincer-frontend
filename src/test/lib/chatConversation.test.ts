@@ -117,6 +117,7 @@ describe("call reports", () => {
     new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   const report = (callSid: string) => ({
     call_sid: callSid,
+    first_call_sid: callSid,
     outcome: "busy",
     text: `report ${callSid}`,
     created_at: "",
@@ -351,6 +352,28 @@ describe("call reports", () => {
     expect(reversed.calls).toEqual(inOrder.calls);
   });
 
+  it("recovers the redial a report stored before chats followed redials announced", async () => {
+    const at = new Date(Date.now() - 60 * 60_000).toISOString();
+    const missed = { ...report("CA1"), reported_at: at, redial_at: new Date(Date.now() + 60_000).toISOString() };
+    fetchMock.mockImplementation(async () => respond([missed]));
+    for (const conversationId of [CONV, undefined]) {
+      // Stored by the old page: the message, and a call that never followed a report.
+      const t = chat({
+        conversationId,
+        messages: [{ id: "call-report-CA1", role: "assistant", text: missed.text, at }],
+        calls: [{ callSid: "CA1", at }],
+      });
+      expect(awaitedCalls(t)).toEqual([]);
+      const fetched = await fetchMissingReports(t);
+      expect(fetched).toEqual([missed]);
+      const next = withReports(t, fetched);
+      expect(next.messages).toHaveLength(1);
+      expect(awaitedCalls(next)).toEqual([{ callSid: "CA1", at, reportedAt: at, redialAt: missed.redial_at }]);
+      // Followed now: the stored report is not asked for again.
+      expect(await fetchMissingReports({ ...t, ...next })).toEqual([]);
+    }
+  });
+
   it("takes a first dial whose first_call_sid is empty as its own", async () => {
     fetchMock.mockImplementation(async () => respond([{ ...report("CA1"), first_call_sid: "" }]));
     expect((await fetchMissingReports(chat())).map(r => r.call_sid)).toEqual(["CA1"]);
@@ -380,6 +403,7 @@ describe("call reports", () => {
     const t = chat({
       conversationId: CONV,
       messages: [{ id: "call-report-CA1", role: "assistant", text: "stored", at: "" }],
+      calls: [{ callSid: "CA1", at: new Date().toISOString(), reportedAt: new Date().toISOString() }],
     });
     expect((await fetchMissingReports(t)).map(r => r.call_sid)).toEqual(["CA9"]);
     const url = new URL(String(fetchMock.mock.calls.at(-1)![0]));
