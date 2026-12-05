@@ -22,8 +22,9 @@ export type CallWait = 'waiting' | 'gave-up';
 export interface CallReportWatchOptions {
   /** The signed-in identity whose transcripts are read; null stops everything. */
   ownerId: () => string | null;
-  /** Reports `chatId` now holds, to show if that chat is open. They may be shown already. */
-  onStored: (chatId: string, messages: StoredChatMessage[]) => void;
+  /** Reports `chatId` holds, to show if that chat is open: stored by this page or
+   * another tab, and possibly shown already. May be called more than once for a report. */
+  onShow: (chatId: string, messages: StoredChatMessage[]) => void;
 }
 
 export function useCallReportWatches(options: CallReportWatchOptions) {
@@ -53,13 +54,15 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     } catch {
       /* still shown; the next open catches it up again */
     }
-    opts.current.onStored(chatId, reports.map(callReportMessage));
+    opts.current.onShow(chatId, reports.map(callReportMessage));
   };
 
-  // Reports another tab stored: shown here too, after a reply still being written.
+  // Reports another tab stored, found by this chat's running watch: shown here
+  // too, after a reply still being written. A chat without a watch shows them
+  // when it is opened.
   const show = async (chatId: string, messages: StoredChatMessage[]) => {
     await turns.current.get(chatId);
-    opts.current.onStored(chatId, messages);
+    opts.current.onShow(chatId, messages);
   };
 
   // (Re)start the watch of a chat. It reads the calls to wait for from the
@@ -118,9 +121,13 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
       } catch {
         /* a nicety: the chat opens either way; a watch asks again */
       }
-      if (watches.current.has(t.id)) return;
-      if (awaitedCalls(current).length) watch(t.id);
-      else setWait(t.id, undefined); // an earlier watch may have given up on it
+      if (!awaitedCalls(current).length) {
+        // A running watch may be in a long wait for a redial: it ends now, and
+        // the notice of one that gave up earlier goes.
+        watches.current.get(t.id)?.abort();
+        watches.current.delete(t.id);
+        setWait(t.id, undefined);
+      } else if (!watches.current.has(t.id)) watch(t.id);
     },
 
     /** A turn starts in `chatId`; reports wait for the returned release. */

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAuth, fetchCallReports, sendChat, setAuth, streamChat } from "@/lib/pincerClient";
-import { fetchMissingReports, watchCallReports, withReports } from "@/lib/callReports";
+import { awaitedCalls, fetchMissingReports, nextWatchStep, watchCallReports, withReports, type WatchClock } from "@/lib/callReports";
 import type { ChatTranscript } from "@/lib/chatTranscripts";
 import { generateCallSummary } from "@/lib/api/voice";
 import { askCompanyBrain } from "@/lib/api/company";
@@ -187,20 +187,28 @@ describe("call reports", () => {
   };
 
   it("waits through a redial without polling before it is due", async () => {
-    const start = Date.now();
-    const asked: number[] = [];
-    const missed = { ...report("CA1"), first_call_sid: "CA1", redial_at: new Date(start + 150).toISOString() };
-    const answered = { ...report("CA2"), first_call_sid: "CA1", redial_at: null };
-    fetchMock.mockImplementation(async () => {
-      asked.push(Date.now());
-      return respond(asked.length === 1 ? [missed] : [missed, answered]);
-    });
-    const t = chat();
-    expect(await watch(t, { onReports: storing(t) })).toBe("done");
-    expect(t.messages.map(m => m.id)).toEqual(["call-report-CA1", "call-report-CA2"]);
-    expect(asked).toHaveLength(2);
-    // Timers may fire a little early.
-    expect(asked[1] - start).toBeGreaterThanOrEqual(140);
+    vi.useFakeTimers({ now: Date.parse("2026-12-03T10:00:00.000Z") });
+    try {
+      const start = Date.now();
+      const asked: number[] = [];
+      const missed = { ...report("CA1"), first_call_sid: "CA1", redial_at: new Date(start + 60_000).toISOString() };
+      const answered = { ...report("CA2"), first_call_sid: "CA1", redial_at: null };
+      fetchMock.mockImplementation(async () => {
+        asked.push(Date.now());
+        return respond(asked.length === 1 ? [missed] : [missed, answered]);
+      });
+      const t = chat({ calls: [{ callSid: "CA1", at: new Date(start).toISOString() }] });
+      const end = watch(t, { onReports: storing(t) });
+
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(asked).toEqual([start + 1]);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(await end).toBe("done");
+      expect(asked).toEqual([start + 1, start + 60_000]);
+      expect(t.messages.map(m => m.id)).toEqual(["call-report-CA1", "call-report-CA2"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stops waiting when the redial could not be placed", async () => {
@@ -234,18 +242,65 @@ describe("call reports", () => {
   });
 
   it("does not poll fast for a call past its limit while a redial is waited for", async () => {
-    const controller = new AbortController();
-    const t = chat({
-      calls: [
-        { callSid: "CA_lost", at: "2026-11-02T10:00:00.000Z" },
-        { callSid: "CA1", at: new Date().toISOString(), redialAt: new Date(Date.now() + 60_000).toISOString() },
-      ],
+    vi.useFakeTimers({ now: Date.parse("2026-12-03T10:00:00.000Z") });
+    try {
+      const controller = new AbortController();
+      const t = chat({
+        calls: [
+          { callSid: "CA_lost", at: "2026-11-02T10:00:00.000Z" },
+          { callSid: "CA1", at: new Date().toISOString(), redialAt: new Date(Date.now() + 60_000).toISOString() },
+        ],
+      });
+      const end = watch(t, { signal: controller.signal });
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(fetchMock).not.toHaveBeenCalled();
+      controller.abort();
+      expect(await end).toBe("aborted");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe("what a watch does next", () => {
+    const limits = { intervalMs: 5_000, limitMs: 30 * 60_000 };
+    const T = Date.parse("2026-12-03T12:00:00.000Z");
+    const expired = [{ callSid: "CA1", at: "2026-12-03T10:00:00.000Z", redialAt: "2026-12-03T10:10:00.000Z" }];
+
+    it("never gives up without the server's answer since the limit passed", () => {
+      // Offline from the start: only an answer counts, not the time.
+      const first = nextWatchStep(expired, T, {}, limits);
+      expect(first).toEqual({ waitMs: 5_000, clock: { expiredAt: T } });
+      // An answer from before the limit passed (the computer slept since).
+      const asleep = nextWatchStep(expired, T, { answeredAt: T - 60_000 }, limits);
+      expect(asleep).toEqual({ waitMs: 5_000, clock: { answeredAt: T - 60_000, expiredAt: T } });
+      expect(nextWatchStep(expired, T + 6_000, { expiredAt: T, askedAt: T + 5_000, answeredAt: T + 5_500 }, limits))
+        .toEqual({ end: "gave-up" });
     });
-    const end = watch(t, { signal: controller.signal });
-    await new Promise(r => setTimeout(r, 50));
-    expect(fetchMock).not.toHaveBeenCalled();
-    controller.abort();
-    expect(await end).toBe("aborted");
+
+    it("retries a server that does not answer slowly, and only for the limit", () => {
+      let clock: WatchClock = { expiredAt: T };
+      const waits: number[] = [];
+      for (let now = T; ; ) {
+        const step = nextWatchStep(expired, now, clock, limits);
+        if ("end" in step) {
+          expect(step.end).toBe("gave-up");
+          break;
+        }
+        waits.push(step.waitMs);
+        now += step.waitMs;
+        clock = { ...step.clock, askedAt: now }; // the request fails: no answeredAt
+      }
+      expect(waits).toEqual([5_000, 300_000, 300_000, 300_000, 300_000, 300_000, 300_000]);
+    });
+
+    it("keeps waiting for a live call, and ends when nothing is awaited", () => {
+      const live = [{ callSid: "CA2", at: new Date(T - 60_000).toISOString() }];
+      expect(nextWatchStep([...expired, ...live], T, { expiredAt: T - 1 }, limits)).toEqual({
+        waitMs: 5_000,
+        clock: { expiredAt: undefined },
+      });
+      expect(nextWatchStep([], T, {}, limits)).toEqual({ end: "done" });
+    });
   });
 
   it("hands over each report the transcript holds once, whoever stored it", async () => {
@@ -277,8 +332,28 @@ describe("call reports", () => {
     const first = withReports({ messages: [], calls }, [missed]);
     expect(first.calls?.[0].redialAt).toBe(missed.redial_at);
     const settled = withReports(first, [{ ...report("CA2"), first_call_sid: "CA1", redial_at: null }]);
-    expect(settled.calls).toEqual(calls);
+    expect(settled.calls?.[0].redialAt).toBeUndefined();
     expect(withReports(settled, [missed])).toEqual(settled);
+  });
+
+  it("follows the newest report of a call, whatever order its reports come in", () => {
+    const calls = [{ callSid: "CA1", at: "2026-12-03T10:00:00.000Z" }];
+    const missed = {
+      ...report("CA1"),
+      first_call_sid: "CA1",
+      reported_at: "2026-12-03T10:01:00.000Z",
+      redial_at: "2026-12-03T10:30:00.000Z",
+    };
+    const answered = { ...report("CA2"), first_call_sid: "CA1", reported_at: "2026-12-03T10:32:00.000Z", redial_at: null };
+    const reversed = withReports({ messages: [], calls }, [answered, missed]);
+    const inOrder = withReports(withReports({ messages: [], calls }, [missed]), [answered]);
+    expect(awaitedCalls(reversed)).toEqual([]);
+    expect(reversed.calls).toEqual(inOrder.calls);
+  });
+
+  it("takes a first dial whose first_call_sid is empty as its own", async () => {
+    fetchMock.mockImplementation(async () => respond([{ ...report("CA1"), first_call_sid: "" }]));
+    expect((await fetchMissingReports(chat())).map(r => r.call_sid)).toEqual(["CA1"]);
   });
 
   it("takes a redial's report on the main conversation by its first call", async () => {

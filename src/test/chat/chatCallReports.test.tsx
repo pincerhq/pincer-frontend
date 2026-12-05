@@ -333,7 +333,8 @@ describe('call reports in web chat', () => {
     await callNoted('CA123');
     const [transcript] = await listTranscripts(owner);
     const { conversationId } = transcript;
-    const dueAt = Date.now() + 2000;
+    // Due long after the test: no request on the watch's own may go out before then.
+    const dueAt = Date.now() + 60 * 60_000;
     server.push({
       conversationId,
       report: { ...report('CA123', 'missed, retrying'), first_call_sid: 'CA123', redial_at: new Date(dueAt).toISOString() },
@@ -342,20 +343,24 @@ describe('call reports in web chat', () => {
     await main().findByText('Waiting for the call result…');
     first.unmount();
 
-    // The reopened chat asks once, then not again until the redial is due.
+    // The reopened chat asks once, then not while the redial is not due:
+    // ten poll intervals (20 ms each here) go by without a request.
     renderChat();
     await main().findByText('missed, retrying');
-    await pause(60);
+    await waitFor(() => expect(polls.length).toBeGreaterThan(0));
     const settled = polls.length;
-    await pause(120);
-    expect(Date.now()).toBeLessThan(dueAt);
+    await pause(200);
     expect(polls.length).toBe(settled);
+    await main().findByText('Waiting for the call result…');
 
+    // The redial's report: the chat takes it when opened again.
     server.push({
       conversationId,
       report: { ...report('CA456', 'appointment booked'), first_call_sid: 'CA123', redial_at: null },
     });
-    await main().findByText('appointment booked', {}, { timeout: 4000 });
+    fireEvent.click(screen.getAllByRole('button', { name: /new chat/i })[0]);
+    fireEvent.click(sidebarChat('book the dentist'));
+    await main().findByText('appointment booked');
     await waitFor(async () =>
       expect(await storedReports()).toEqual([
         [transcript.id, callReportId('CA123')],

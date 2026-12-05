@@ -616,6 +616,11 @@ function parseFrame(frame: string): StreamEvent | null {
 // ───────────────────── call reports ─────────────────────
 
 /** The final report of a phone call placed from a chat. */
+/**
+ * Written by hand: the generated contract (`npm run gen:api`) predates
+ * `first_call_sid` and `redial_at`. Once it is regenerated from a backend that
+ * returns them, this becomes an alias of `components['schemas']['CallReportOut']`.
+ */
 export interface CallReport {
   call_sid: string;
   /** completed | no-answer | busy | voicemail | failed | canceled | interrupted */

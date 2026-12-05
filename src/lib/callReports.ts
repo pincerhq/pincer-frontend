@@ -27,11 +27,18 @@ import type { ChatTranscript, PlacedCall, StoredChatMessage, TranscriptContent }
 export const CALL_TOOL = 'make_phone_call';
 export const CALL_REPORT_PREFIX = 'call-report-';
 const POLL_MS = 5_000;
-// Counted for each call from when it was placed, or from its redial.
+// Counted for each call from when it was placed, or from its redial. The server
+// keeps a redial announced until the redial could no longer report: its due time
+// plus PINCER_VOICE_MAX_CALL_DURATION plus 10 min, 30 min with the defaults. A
+// longer call setting outlasts this, and the chat then says the result has not
+// arrived until it is opened again. Nothing ties the two numbers together.
 const POLL_LIMIT_MS = 30 * 60_000;
-// While only redials are waited for. Not just once they are due: that is the
-// server's clock, and ours may be behind.
-const REDIAL_POLL_MS = 5 * 60_000;
+// The slow poll: while only redials are waited for, and while a server that
+// is down is retried after the limit. Redials are polled before they are due
+// too, because "due" is the server's clock and ours may be behind; the result
+// then shows at most this late. 5 min is a few requests per redial (one is
+// usually 30 min away) and a delay short next to the wait for the redial.
+const SLOW_POLL_MS = 5 * 60_000;
 // The server stamps reports with its clock; asking from a little earlier than
 // ours keeps a skewed clock from hiding one. Ids make the overlap harmless.
 const CLOCK_SLACK_MS = 5 * 60_000;
@@ -48,19 +55,24 @@ export function callReportMessage(report: CallReport): StoredChatMessage {
   };
 }
 
+/** An ISO time in ms; 0 when there is none or it is unreadable. */
+const isoMs = (iso?: string) => Date.parse(iso ?? '') || 0;
+
+/** The call a chat noted when it was placed: the first dial, for a redial too.
+ * `||`: a first dial's `first_call_sid` may be '' rather than its own SID. */
+const placedSid = (report: CallReport) => report.first_call_sid || report.call_sid;
+
 /** `iso` moved back by the clock slack, for a `since`. */
 export function sinceWithSlack(iso: string): string {
   const t = Date.parse(iso);
   return Number.isNaN(t) ? iso : new Date(t - CLOCK_SLACK_MS).toISOString();
 }
 
-/** The call a chat noted when it was placed: the first dial, for a redial too. */
-const placedSid = (report: CallReport) => report.first_call_sid || report.call_sid;
-
 /**
- * A transcript with `reports` (oldest first) added: their messages, and whether
- * each call is dialled again. Reports it already holds are skipped, so a late
- * tab can't bring back a redial that has reported since.
+ * A transcript with `reports` added: their messages, and whether each call is
+ * dialled again. Reports it already holds are skipped, and a call follows its
+ * newest report only, so neither a late tab nor the order the reports come in
+ * can bring back a redial that has reported since.
  */
 export function withReports(t: TranscriptContent | undefined, reports: CallReport[]): TranscriptContent {
   const messages = t?.messages.slice() ?? [];
@@ -77,6 +89,9 @@ export function withReports(t: TranscriptContent | undefined, reports: CallRepor
       call = { callSid: placedSid(r), at: r.created_at || new Date().toISOString() };
       calls.push(call);
     }
+    const reportedAt = r.reported_at || message.at;
+    if (call.reportedAt && reportedAt < call.reportedAt) continue;
+    call.reportedAt = reportedAt;
     if (r.redial_at) call.redialAt = r.redial_at;
     else delete call.redialAt;
   }
@@ -127,17 +142,56 @@ export interface WatchOptions {
 /** Why a watch ended: every awaited report is stored, the limit passed, or it was stopped. */
 export type WatchEnd = 'done' | 'gave-up' | 'aborted';
 
-/** An ISO time in ms; 0 when there is none or it is unreadable. */
-const ms = (iso?: string) => Date.parse(iso ?? '') || 0;
+/** When a watch last did what: the times (ms) `nextWatchStep` decides from. */
+export interface WatchClock {
+  /** Since when every awaited call is past its limit. */
+  expiredAt?: number;
+  /** The last request for reports was sent. */
+  askedAt?: number;
+  /** The server last answered one. */
+  answeredAt?: number;
+}
+
+export type WatchStep = { end: 'done' | 'gave-up' } | { waitMs: number; clock: WatchClock };
+
+/**
+ * What a watch does next, from the calls still awaited and when it last asked.
+ *
+ * - Nothing awaited: done.
+ * - A call within its limit: poll, but slowly while it is only waiting for a
+ *   redial that is not due yet. A call past its limit does not keep the fast
+ *   poll going.
+ * - Every call past its limit: give up once the server has answered since then.
+ *   An answer from before does not count, so a watch never gives up without
+ *   asking, nor because the computer slept through the limit. A server that
+ *   does not answer is retried slowly, and given up on after `limitMs` more.
+ */
+export function nextWatchStep(
+  awaited: PlacedCall[],
+  now: number,
+  clock: WatchClock,
+  { intervalMs, limitMs }: { intervalMs: number; limitMs: number },
+): WatchStep {
+  if (!awaited.length) return { end: 'done' };
+  const live = awaited.filter(c => now - Math.max(isoMs(c.at), isoMs(c.redialAt)) < limitMs);
+  if (live.length) {
+    const untilDue = Math.min(...live.map(c => isoMs(c.redialAt))) - now;
+    return {
+      waitMs: untilDue > 0 ? Math.min(untilDue, SLOW_POLL_MS) : intervalMs,
+      clock: { ...clock, expiredAt: undefined },
+    };
+  }
+  const expiredAt = clock.expiredAt ?? now;
+  if ((clock.answeredAt ?? -Infinity) >= expiredAt || now - expiredAt >= limitMs) return { end: 'gave-up' };
+  const askedSince = (clock.askedAt ?? -Infinity) >= expiredAt;
+  return { waitMs: askedSince ? Math.min(SLOW_POLL_MS, limitMs) : intervalMs, clock: { ...clock, expiredAt } };
+}
 
 /**
  * Poll until the chat holds the reports of all the calls it placed, the limit
  * has passed for each of those left, or `signal` aborts. A failed request is
- * retried on the next tick: a deploy restarting Pincer is exactly when a
- * report is waited for.
- *
- * A computer may sleep through any of the waits, so the watch only gives up
- * once the server has answered after the last one (or has not for `limitMs`).
+ * retried: a deploy restarting Pincer is exactly when a report is waited for.
+ * `nextWatchStep` decides how long to wait and when to give up.
  */
 export async function watchCallReports({
   transcript,
@@ -150,8 +204,7 @@ export async function watchCallReports({
 }: WatchOptions): Promise<WatchEnd> {
   const read = () => transcript().catch(() => null);
   const seen = new Set<string>();
-  let answered = true;
-  let expiredAt: number | undefined;
+  let clock: WatchClock = {};
   for (;;) {
     const t = await read();
     if (signal.aborted) return 'aborted';
@@ -160,29 +213,20 @@ export async function watchCallReports({
       held.forEach(m => seen.add(m.id));
       onHeld?.(held);
     }
-    const awaited = t ? awaitedCalls(t) : [];
-    if (!awaited.length) return 'done';
-
-    const time = now();
-    const live = awaited.filter(c => time - Math.max(ms(c.at), ms(c.redialAt)) < limitMs);
-    if (live.length) expiredAt = undefined;
-    else {
-      expiredAt ??= time;
-      if (answered || time - expiredAt >= limitMs) return 'gave-up';
-    }
-    // Calls past their limit don't keep the fast poll going.
-    const untilDue = live.length ? Math.min(...live.map(c => ms(c.redialAt))) - time : 0;
-    await wait(untilDue > 0 ? Math.min(untilDue, REDIAL_POLL_MS) : intervalMs, signal);
+    const step = nextWatchStep(t ? awaitedCalls(t) : [], now(), clock, { intervalMs, limitMs });
+    if ('end' in step) return step.end;
+    clock = step.clock;
+    await wait(step.waitMs, signal);
     if (signal.aborted) return 'aborted';
-    answered = false;
+    clock = { ...clock, askedAt: now() };
     try {
       const current = await read();
       const fresh = current ? await fetchMissingReports(current) : [];
       if (signal.aborted) return 'aborted';
-      answered = true;
+      clock = { ...clock, answeredAt: now() };
       if (fresh.length) await onReports(fresh);
     } catch {
-      /* asked again on the next tick */
+      /* asked again after the next wait */
     }
   }
 }

@@ -36,6 +36,8 @@ export interface PlacedCall {
   at: string;
   /** Nobody answered, and the call is dialled again then: another report follows. */
   redialAt?: string;
+  /** When the newest report of this call or its redials was made (ISO): an older one changes nothing. */
+  reportedAt?: string;
 }
 
 export interface ChatTranscript {
