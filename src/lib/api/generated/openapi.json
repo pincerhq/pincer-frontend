@@ -693,9 +693,26 @@
       "title": "Created At",
       "type": "string"
      },
+     "first_call_sid": {
+      "description": "The first dial this call belongs to: its own SID, or on an automatic redial the first call's",
+      "title": "First Call Sid",
+      "type": "string"
+     },
      "outcome": {
       "title": "Outcome",
       "type": "string"
+     },
+     "redial_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the next attempt is due: another report with this `first_call_sid` should follow. Best effort: a restart drops the attempt, and the field turns null once its report can no longer come",
+      "title": "Redial At"
      },
      "reported_at": {
       "title": "Reported At",
@@ -711,7 +728,8 @@
      "outcome",
      "text",
      "created_at",
-     "reported_at"
+     "reported_at",
+     "first_call_sid"
     ],
     "title": "CallReportOut",
     "type": "object"
@@ -1020,6 +1038,69 @@
      "phone_number"
     ],
     "title": "Contact",
+    "type": "object"
+   },
+   "ConversationOut": {
+    "description": "One web chat conversation of the caller's.",
+    "properties": {
+     "id": {
+      "description": "The conversation id, as sent in `conversation_id`",
+      "title": "Id",
+      "type": "string"
+     },
+     "last_message_at": {
+      "format": "date-time",
+      "title": "Last Message At",
+      "type": "string"
+     },
+     "message_count": {
+      "description": "The messages its transcript shows",
+      "title": "Message Count",
+      "type": "integer"
+     },
+     "title": {
+      "description": "The first message of the conversation, clipped",
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "last_message_at",
+     "message_count"
+    ],
+    "title": "ConversationOut",
+    "type": "object"
+   },
+   "ConversationsOut": {
+    "description": "A page of the caller's web chat conversations, latest activity first.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ConversationOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Pass as `cursor` for the next page; null on the last page",
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "ConversationsOut",
     "type": "object"
    },
    "DeletedOut": {
@@ -2268,6 +2349,12 @@
       "title": "Backend",
       "type": "string"
      },
+     "encrypted": {
+      "default": false,
+      "description": "Objects are encrypted on the provider side with Pincer's customer key; the API serves them decrypted",
+      "title": "Encrypted",
+      "type": "boolean"
+     },
      "max_text_bytes": {
       "title": "Max Text Bytes",
       "type": "integer"
@@ -2784,6 +2871,11 @@
       "title": "Confidence",
       "type": "number"
      },
+     "delivery_reason": {
+      "default": "",
+      "title": "Delivery Reason",
+      "type": "string"
+     },
      "speaker": {
       "title": "Speaker",
       "type": "string"
@@ -2808,6 +2900,86 @@
      "text"
     ],
     "title": "TranscriptLine",
+    "type": "object"
+   },
+   "TranscriptMessageOut": {
+    "description": "A message as the person saw it: what they wrote, or Pincer's text.",
+    "properties": {
+     "content": {
+      "title": "Content",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "images": {
+      "description": "The photos the message carried (a photo-only message has empty `content`)",
+      "title": "Images",
+      "type": "integer"
+     },
+     "interrupted": {
+      "description": "A reply cut short: the client went away while it streamed, or the daily budget stopped it",
+      "title": "Interrupted",
+      "type": "boolean"
+     },
+     "role": {
+      "description": "`user` or `assistant`",
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "role",
+     "content",
+     "interrupted",
+     "images",
+     "created_at"
+    ],
+    "title": "TranscriptMessageOut",
+    "type": "object"
+   },
+   "TranscriptOut": {
+    "description": "A page of a conversation's transcript, oldest first.",
+    "properties": {
+     "has_more": {
+      "description": "Older messages exist",
+      "title": "Has More",
+      "type": "boolean"
+     },
+     "messages": {
+      "description": "Oldest first",
+      "items": {
+       "$ref": "#/components/schemas/TranscriptMessageOut"
+      },
+      "title": "Messages",
+      "type": "array"
+     },
+     "next_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Pass as `before` for the older page; null when there is none",
+      "title": "Next Before"
+     }
+    },
+    "required": [
+     "messages",
+     "has_more",
+     "next_before"
+    ],
+    "title": "TranscriptOut",
     "type": "object"
    },
    "TurnModelChoice": {
@@ -2988,6 +3160,16 @@
      },
      "default_model": {
       "title": "Default Model",
+      "type": "string"
+     },
+     "effective_model": {
+      "default": "",
+      "title": "Effective Model",
+      "type": "string"
+     },
+     "effective_provider": {
+      "default": "",
+      "title": "Effective Provider",
       "type": "string"
      },
      "voice_turn_model": {
@@ -3658,6 +3840,176 @@
      }
     },
     "summary": "Get Call Reports",
+    "tags": [
+     "chat"
+    ]
+   }
+  },
+  "/api/chat/conversations": {
+   "get": {
+    "description": "The caller's web chat conversations, latest activity first.\n\nCall summaries and knowledge-base questions (`memory: false`) are not listed.\n\nArgs:\n    user_id: The caller.\n    sessions: The session store.\n    limit: The conversations per page.\n    cursor: `next_cursor` of the previous page; the first page without.\n\nReturns:\n    The page, with the cursor of the next one.\n\nRaises:\n    HTTPException: 422 for a cursor this endpoint did not hand out.",
+    "operationId": "get_conversations_api_chat_conversations_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "`next_cursor` of the previous page",
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`next_cursor` of the previous page",
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Pincer-User",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Pincer-User"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConversationsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Conversations",
+    "tags": [
+     "chat"
+    ]
+   }
+  },
+  "/api/chat/conversations/{conversation_id}/messages": {
+   "get": {
+    "description": "A conversation's transcript as the person saw it, oldest first.\n\nEverything compaction took out of the model's context is still here.\n\nArgs:\n    conversation_id: The conversation, as sent in `conversation_id`.\n    user_id: The caller.\n    sessions: The session store.\n    limit: The messages per page: the newest ones, or those before `before`.\n    before: `next_before` of the newer page; the newest page without.\n\nReturns:\n    The page, and whether older messages exist.\n\nRaises:\n    HTTPException: 404 unless the caller owns the conversation; 422 for a cursor this endpoint did\n        not hand out.",
+    "operationId": "get_conversation_messages_api_chat_conversations__conversation_id__messages_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversation_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+       "title": "Conversation Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "`next_before` of the newer page",
+      "in": "query",
+      "name": "before",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`next_before` of the newer page",
+       "title": "Before"
+      }
+     },
+     {
+      "in": "header",
+      "name": "X-Pincer-User",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Pincer-User"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TranscriptOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Conversation Messages",
     "tags": [
      "chat"
     ]
@@ -5343,7 +5695,7 @@
   },
   "/api/storage/signed/{token}": {
    "get": {
-    "description": "Serve a file from a local root through a link minted by `/presign`.\n\nPublic: the token is the credential (HMAC over key, expiry and disposition).",
+    "description": "Serve a file through a link minted by `/presign`: from a local root, or\ndecrypted from a cloud root encrypted with a customer key.\n\nPublic: the token is the credential (HMAC over key, expiry and disposition).",
     "operationId": "signed_api_storage_signed__token__get",
     "parameters": [
      {
@@ -7663,7 +8015,7 @@
     ]
    },
    "post": {
-    "description": "Manually open an empty thread (§4.4) — calls are assigned to it after.",
+    "description": "Manually open an empty thread (§4.4) — calls are assigned to it after.\n\nThe signed-in user owns it (#253); with auth disabled it has no owner\nuntil a call with a known user claims it.",
     "operationId": "create_thread_api_voice_threads_post",
     "requestBody": {
      "content": {
@@ -8005,43 +8357,6 @@
     "tags": [
      "voice"
     ]
-   }
-  },
-  "/{full_path}": {
-   "get": {
-    "operationId": "_spa__full_path__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "full_path",
-      "required": true,
-      "schema": {
-       "title": "Full Path",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": " Spa"
    }
   }
  },

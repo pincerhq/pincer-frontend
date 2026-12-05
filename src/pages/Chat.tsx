@@ -266,7 +266,7 @@ const ChatInner = () => {
   // its id), and the screen when that chat is open.
   const callReports = useCallReportWatches({
     ownerId,
-    onStored: (chatId, stored) => {
+    onShow: (chatId, stored) => {
       if (currentChatIdRef.current === chatId) {
         setMessages(p => {
           const shown = new Set(p.map(m => m.id));

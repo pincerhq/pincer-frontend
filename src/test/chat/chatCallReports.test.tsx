@@ -22,6 +22,8 @@ let fallbackReply: { reply: string; call_sids?: string[] } = { reply: 'fallback 
 // (undefined is the identity's main web conversation). Every request is kept.
 let server: Array<{ conversationId?: string; report: CallReport }> = [];
 const polls: Array<{ conversationId?: string; since?: string }> = [];
+// When set, report requests wait for it: a request still in flight.
+let pollGate: Promise<void> | null = null;
 let pollLimitMs = 60_000;
 
 vi.mock('@/lib/capabilities', async (importOriginal) => {
@@ -47,6 +49,7 @@ vi.mock('@/lib/pincerClient', async (importOriginal) => {
     sendChat: vi.fn(async () => fallbackReply),
     fetchCallReports: vi.fn(async (conversationId?: string, since?: string) => {
       polls.push({ conversationId, since });
+      if (pollGate) await pollGate;
       return server
         .filter(s => s.conversationId === conversationId && (!since || s.report.reported_at >= since))
         .map(s => s.report);
@@ -78,11 +81,12 @@ vi.mock('@/lib/api/conversations', () => ({
 }));
 
 const { default: Chat } = await import('@/pages/Chat');
-const { getTranscript, listTranscripts } = await import('@/lib/chatTranscripts');
-const { callReportId, isCallReport } = await import('@/lib/callReports');
+const { getTranscript, listTranscripts, updateTranscript } = await import('@/lib/chatTranscripts');
+const { callReportId, isCallReport, withReports } = await import('@/lib/callReports');
 
 const report = (callSid: string, text: string): CallReport => ({
   call_sid: callSid,
+  first_call_sid: callSid,
   outcome: 'no-answer',
   text,
   created_at: new Date().toISOString(),
@@ -153,6 +157,7 @@ beforeEach(() => {
   scripts = [];
   server = [];
   polls.length = 0;
+  pollGate = null;
   pollLimitMs = 60_000;
   fallbackReply = { reply: 'fallback reply' };
 });
@@ -327,11 +332,103 @@ describe('call reports in web chat', () => {
     });
   });
 
+  it('follows an appointment call through its redial, across a reload', async () => {
+    const first = renderChat();
+    await send('book the dentist', dialTurn('CA123'), 'Calling the dentist now.');
+    await callNoted('CA123');
+    const [transcript] = await listTranscripts(owner);
+    const { conversationId } = transcript;
+    // Due long after the test: no request on the watch's own may go out before then.
+    const dueAt = Date.now() + 60 * 60_000;
+    server.push({
+      conversationId,
+      report: { ...report('CA123', 'missed, retrying'), first_call_sid: 'CA123', redial_at: new Date(dueAt).toISOString() },
+    });
+    await main().findByText('missed, retrying');
+    await main().findByText('Waiting for the call result…');
+    first.unmount();
+
+    // The reopened chat asks once, then not while the redial is not due:
+    // ten poll intervals (20 ms each here) go by without a request.
+    renderChat();
+    await main().findByText('missed, retrying');
+    await waitFor(() => expect(polls.length).toBeGreaterThan(0));
+    const settled = polls.length;
+    await pause(200);
+    expect(polls.length).toBe(settled);
+    await main().findByText('Waiting for the call result…');
+
+    // The redial's report: the chat takes it when opened again.
+    server.push({
+      conversationId,
+      report: { ...report('CA456', 'appointment booked'), first_call_sid: 'CA123', redial_at: null },
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: /new chat/i })[0]);
+    fireEvent.click(sidebarChat('book the dentist'));
+    await main().findByText('appointment booked');
+    await waitFor(async () =>
+      expect(await storedReports()).toEqual([
+        [transcript.id, callReportId('CA123')],
+        [transcript.id, callReportId('CA456')],
+      ]),
+    );
+    await expectPollsStopped();
+    expect(main().queryByText('Waiting for the call result…')).not.toBeInTheDocument();
+  });
+
+  it('keeps the watch of a call placed while opening the chat was still catching up', async () => {
+    renderChat();
+    await send('plan my week', [{ event: 'chunk', data: { delta: 'Sure.' } }, { event: 'done', data: { text: 'Sure.' } }], 'Sure.');
+    fireEvent.click(screen.getAllByRole('button', { name: /new chat/i })[0]);
+    let release!: () => void;
+    pollGate = new Promise<void>(r => (release = r));
+    polls.length = 0;
+    fireEvent.click(await screen.findByRole('button', { name: 'plan my week' }));
+    await waitFor(() => expect(polls.length).toBe(1)); // the catch-up, held
+
+    await send('call the dentist', dialTurn('CA123'), 'Calling the dentist now.');
+    await callNoted('CA123');
+    pollGate = null;
+    release();
+    const [transcript] = await listTranscripts(owner);
+    server.push({ conversationId: transcript.conversationId, report: REPORT });
+
+    await main().findByText(REPORT.text);
+    await expectPollsStopped();
+  });
+
   it('says so when the poll gives up', async () => {
     pollLimitMs = 60;
     renderChat();
     await send('call the dentist', dialTurn('CA123'), 'Calling the dentist now.');
     await main().findByText(/The call result hasn't arrived yet/);
+    await expectPollsStopped();
+  });
+
+  it('drops that notice once reopening the chat brings the result', async () => {
+    pollLimitMs = 60;
+    renderChat();
+    await send('call the dentist', dialTurn('CA123'), 'Calling the dentist now.');
+    await main().findByText(/The call result hasn't arrived yet/);
+    const [callChat] = await listTranscripts(owner);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /new chat/i })[0]);
+    server.push({ conversationId: callChat.conversationId, report: REPORT });
+    fireEvent.click(sidebarChat('call the dentist'));
+    await main().findByText(REPORT.text);
+    await waitFor(() => expect(main().queryByText(/The call result hasn't arrived yet/)).not.toBeInTheDocument());
+  });
+
+  it('shows a report another tab stored first', async () => {
+    renderChat();
+    await send('call the dentist', dialTurn('CA123'), 'Calling the dentist now.');
+    await callNoted('CA123');
+    const [transcript] = await listTranscripts(owner);
+    // The other tab's write; this page's own requests never return the report.
+    await updateTranscript(owner, transcript.id, t => withReports(t, [REPORT]));
+
+    await main().findByText(REPORT.text);
+    expect(main().getAllByText(REPORT.text)).toHaveLength(1);
     await expectPollsStopped();
   });
 });

@@ -1,3 +1,5 @@
+import type { components } from "@/lib/api/generated/schema";
+
 /**
  * Pincer backend client.
  *
@@ -615,15 +617,10 @@ function parseFrame(frame: string): StreamEvent | null {
 
 // ───────────────────── call reports ─────────────────────
 
-/** The final report of a phone call placed from a chat (`make_phone_call`). */
-export interface CallReport {
-  call_sid: string;
-  /** completed | no-answer | busy | voicemail | failed | canceled | interrupted */
-  outcome: string;
-  text: string;
-  created_at: string;
-  reported_at: string;
-}
+/** The final report of a phone call placed from a chat. */
+/** The final report of a call placed from a chat (`GET /api/chat/call-reports`).
+ * A backend older than redials sends no `first_call_sid` or `redial_at`. */
+export type CallReport = components["schemas"]["CallReportOut"];
 
 /**
  * Reports of the calls placed from a conversation (the identity's main web

@@ -8,11 +8,12 @@ import { useEffect, useRef, useState } from 'react';
 import {
   getTranscript,
   recordPlacedCalls,
-  saveMessages,
   type ChatTranscript,
   type StoredChatMessage,
+  type TranscriptContent,
+  updateTranscript,
 } from '@/lib/chatTranscripts';
-import { awaitedCalls, callReportMessage, fetchMissingReports, watchCallReports } from '@/lib/callReports';
+import { awaitedCalls, callReportMessage, fetchMissingReports, watchCallReports, withReports } from '@/lib/callReports';
 import type { CallReport } from '@/lib/pincerClient';
 
 /** What the chat shows while it has a call without a result. */
@@ -21,8 +22,9 @@ export type CallWait = 'waiting' | 'gave-up';
 export interface CallReportWatchOptions {
   /** The signed-in identity whose transcripts are read; null stops everything. */
   ownerId: () => string | null;
-  /** Reports just stored in `chatId`, to show if that chat is open. */
-  onStored: (chatId: string, messages: StoredChatMessage[]) => void;
+  /** Reports `chatId` holds, to show if that chat is open: stored by this page or
+   * another tab, and possibly shown already. May be called more than once for a report. */
+  onShow: (chatId: string, messages: StoredChatMessage[]) => void;
 }
 
 export function useCallReportWatches(options: CallReportWatchOptions) {
@@ -47,13 +49,20 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     const owner = opts.current.ownerId();
     if (!owner || !reports.length) return;
     await turns.current.get(chatId);
-    const messages = reports.map(callReportMessage);
     try {
-      await saveMessages(owner, chatId, messages);
+      await updateTranscript(owner, chatId, t => withReports(t, reports));
     } catch {
       /* still shown; the next open catches it up again */
     }
-    opts.current.onStored(chatId, messages);
+    opts.current.onShow(chatId, reports.map(callReportMessage));
+  };
+
+  // Reports another tab stored, found by this chat's running watch: shown here
+  // too, after a reply still being written. A chat without a watch shows them
+  // when it is opened.
+  const show = async (chatId: string, messages: StoredChatMessage[]) => {
+    await turns.current.get(chatId);
+    opts.current.onShow(chatId, messages);
   };
 
   // (Re)start the watch of a chat. It reads the calls to wait for from the
@@ -68,6 +77,7 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     void watchCallReports({
       transcript: () => getTranscript(owner, chatId),
       onReports: reports => store(chatId, reports),
+      onHeld: messages => void show(chatId, messages),
       signal: controller.signal,
     }).then(end => {
       if (end === 'aborted' || watches.current.get(chatId) !== controller) return;
@@ -103,16 +113,27 @@ export function useCallReportWatches(options: CallReportWatchOptions) {
     /** A chat was opened: take the reports that came while it was not watched,
      * and keep waiting for the rest. */
     async opened(t: ChatTranscript) {
-      let arrived = new Set<string>();
+      const owner = opts.current.ownerId();
+      const before = watches.current.get(t.id);
+      let current: TranscriptContent = t;
       try {
         const reports = await fetchMissingReports(t);
-        arrived = new Set(reports.map(r => r.call_sid));
+        current = withReports(t, reports);
         await store(t.id, reports);
       } catch {
         /* a nicety: the chat opens either way; a watch asks again */
       }
-      const left = awaitedCalls(t).filter(c => !arrived.has(c.callSid));
-      if (left.length && !watches.current.has(t.id)) watch(t.id);
+      // A turn may have placed a call meanwhile: decide from the stored transcript.
+      const latest = owner ? await getTranscript(owner, t.id).catch(() => null) : null;
+      const running = watches.current.get(t.id);
+      if (running !== before) return; // a watch started since reads the transcript itself
+      if (!awaitedCalls(latest ?? current).length) {
+        // A running watch may be in a long wait for a redial: it ends now, and
+        // the notice of one that gave up earlier goes.
+        running?.abort();
+        watches.current.delete(t.id);
+        setWait(t.id, undefined);
+      } else if (!running) watch(t.id);
     },
 
     /** A turn starts in `chatId`; reports wait for the returned release. */
