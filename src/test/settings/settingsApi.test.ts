@@ -61,6 +61,17 @@ describe("layoutOf", () => {
     expect(port.env).toContain("PINCER_EMAIL_IMAP_PORT");
   });
 
+  it("reads a nullable field as its other branch", () => {
+    const layout = layoutOf({ type: "object", properties: { port: { title: "Port", anyOf: [{ type: "integer", minimum: 1, maximum: 9 }, { type: "null" }], default: null } } });
+    expect(layout.fields[0]).toMatchObject({ kind: "integer", minimum: 1, maximum: 9, title: "Port", default: null });
+  });
+
+  it("lists a collection it cannot edit instead of dropping it silently", () => {
+    const layout = layoutOf({ type: "object", properties: { feeds: { type: "object", additionalProperties: { type: "object", properties: {} } } } });
+    expect(layout.collections).toEqual([]);
+    expect(layout.unsupported).toEqual(["feeds"]);
+  });
+
   it("marks a write-only field as a secret", () => {
     const { node } = namespacesOf(APP).find((n) => n.namespace === "system.mail")!;
     expect(layoutOf(node).fields.find((f) => f.path === "password")?.kind).toBe("secret");
@@ -74,7 +85,7 @@ describe("layoutOf", () => {
     expect(accounts).toMatchObject({ name: "accounts", entryId: "primary" });
     expect(accounts.fields.map((f) => f.path)).toContain("accounts.primary.username");
     const imap = accounts.fields.find((f) => f.path === "accounts.primary.imap_host")!;
-    expect(imap).toMatchObject({ key: "tools.email.accounts.*.imap_host", fallback: "tools.email.imap_host", env: [] });
+    expect(imap).toMatchObject({ key: "tools.email.accounts.*.imap_host", env: [] });
     expect(accounts.fields.find((f) => f.path === "accounts.primary.password")?.kind).toBe("secret");
   });
 });

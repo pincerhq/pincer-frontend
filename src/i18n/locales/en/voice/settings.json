@@ -13,7 +13,8 @@
   "envVars": "Env var:",
   "secret": {
     "stored": "Stored — type to replace",
-    "clear": "Clear"
+    "clear": "Clear",
+    "clearFor": "Clear {{field}}"
   },
   "source": {
     "own": "Set here",
@@ -21,7 +22,8 @@
     "env": "Set by an env var",
     "app": "Inherited from the application settings",
     "user": "Set by you",
-    "willReset": "Goes back to the inherited value when you save ({{source}})"
+    "willReset": "Goes back to the inherited value when you save ({{source}})",
+    "willBeEmpty": "Saved as empty, instead of the inherited value"
   },
   "namespaces": {
     "app": {
@@ -142,7 +144,20 @@
   "cancel": "Cancel",
   "removeTitle": "Remove this entry?",
   "removeBody": "Everything stored in it is deleted. Values it inherits are not affected.",
-  "invalidNumber": "Enter a whole number from {{min}} to {{max}}.",
   "fixFields": "Please correct the marked fields.",
-  "fieldError": "{{field}}: {{reason}}"
+  "fieldError": "{{field}}: {{reason}}",
+  "invalid": {
+    "integer": "Enter a whole number.",
+    "integerMin": "Enter a whole number of at least {{min}}.",
+    "integerMax": "Enter a whole number of at most {{max}}.",
+    "integerRange": "Enter a whole number from {{min}} to {{max}}.",
+    "number": "Enter a number.",
+    "numberMin": "Enter a number of at least {{min}}.",
+    "numberMax": "Enter a number of at most {{max}}.",
+    "numberRange": "Enter a number from {{min}} to {{max}}."
+  },
+  "resetFor": "Reset {{field}}",
+  "leaveEmpty": "Leave empty",
+  "leaveEmptyFor": "Leave {{field}} empty",
+  "unsupported": "Some settings of this section cannot be edited here: {{names}}."
 }

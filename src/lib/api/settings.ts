@@ -76,6 +76,8 @@ export interface SettingsSchemaNode {
   "x-pincer-env"?: string[];
   "x-pincer-fallback"?: string;
   "x-pincer-default-entry"?: string;
+  /** A nullable field (`int | None`): one branch per type, `{type: "null"}` among them. */
+  anyOf?: SettingsSchemaNode[];
 }
 
 /** A PATCH body: changed fields nested like `values`, `null` to reset. */
@@ -119,8 +121,6 @@ export interface SettingsField {
   maximum?: number;
   /** Env var names that set it (app scope only). */
   env: string[];
-  /** The application key it inherits from, when it has one. */
-  fallback?: string;
 }
 
 export interface SettingsCollection {
@@ -136,6 +136,20 @@ export interface SettingsCollection {
 export interface SettingsLayout {
   fields: SettingsField[];
   collections: SettingsCollection[];
+  /** Collections this UI cannot edit: no entry id to edit (no default entry, no allowed ids). */
+  unsupported: string[];
+}
+
+/**
+ * A field's schema with a nullable `anyOf` folded in: `int | None` reads as
+ * its integer branch. The backend inlines every `$ref`, so there are none
+ * left to resolve here.
+ */
+function unwrapNullable(node: SettingsSchemaNode): SettingsSchemaNode {
+  const branches = node.anyOf?.filter((b) => b.type !== "null") ?? [];
+  if (branches.length !== 1) return node;
+  const { anyOf: _anyOf, ...rest } = node;
+  return { ...branches[0], ...rest };
 }
 
 function fieldKind(node: SettingsSchemaNode): FieldKind {
@@ -144,7 +158,8 @@ function fieldKind(node: SettingsSchemaNode): FieldKind {
   return "string";
 }
 
-function fieldOf(name: string, path: string, node: SettingsSchemaNode): SettingsField {
+function fieldOf(name: string, path: string, raw: SettingsSchemaNode): SettingsField {
+  const node = unwrapNullable(raw);
   return {
     path,
     key: node["x-pincer-key"] ?? path,
@@ -155,7 +170,6 @@ function fieldOf(name: string, path: string, node: SettingsSchemaNode): Settings
     minimum: node.minimum,
     maximum: node.maximum,
     env: node["x-pincer-env"] ?? [],
-    fallback: node["x-pincer-fallback"],
   };
 }
 
@@ -163,11 +177,16 @@ function fieldOf(name: string, path: string, node: SettingsSchemaNode): Settings
 export function layoutOf(node: SettingsSchemaNode): SettingsLayout {
   const fields: SettingsField[] = [];
   const collections: SettingsCollection[] = [];
+  const unsupported: string[] = [];
   for (const [name, child] of Object.entries(node.properties ?? {})) {
     const entry = typeof child.additionalProperties === "object" ? child.additionalProperties : undefined;
     if (child.type === "object" && entry) {
       const entryId = child["x-pincer-default-entry"] ?? child.propertyNames?.enum?.[0];
-      if (!entryId) continue;
+      if (!entryId) {
+        unsupported.push(name);
+        if (import.meta.env.DEV) console.warn(`settings: ${node["x-pincer-namespace"] ?? "?"}.${name} has no entry to edit; not shown`);
+        continue;
+      }
       collections.push({
         name,
         entryId,
@@ -179,7 +198,7 @@ export function layoutOf(node: SettingsSchemaNode): SettingsLayout {
     }
     fields.push(fieldOf(name, name, child));
   }
-  return { fields, collections };
+  return { fields, collections, unsupported };
 }
 
 // ── reading a view ──────────────────────────────────────────────────────

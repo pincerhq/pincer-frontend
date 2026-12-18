@@ -1,14 +1,16 @@
 /**
  * One settings namespace as an accordion item: its title, a "needs setup"
- * badge while something required is missing, and its form. Loads its own
- * view, so a closed section of a long list costs one request and no more.
+ * badge while the backend reports something missing, and its form. Each
+ * section loads its view on mount, open or not: the badge of a closed
+ * section needs it. The content stays mounted while closed (hidden), so
+ * what was typed survives collapsing the section.
  *
  * Used by the user settings panel (scope `user`) and the application
  * settings page (scope `app`); the scope decides which endpoint it reads.
  */
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
-import { hasEntry, layoutOf, useSettings, useUpdateSettings, type SettingsSchemaNode, type SettingsScope } from "@/lib/api/settings";
+import { useSettings, useUpdateSettings, type SettingsSchemaNode, type SettingsScope } from "@/lib/api/settings";
 import { useVoiceT } from "@/i18n/voice";
 import { SettingsForm } from "./SettingsForm";
 
@@ -27,12 +29,7 @@ export function SettingsSection({ scope, namespace, node }: SettingsSectionProps
   const title = t(`namespaces.${scope}.${namespace}.title`, { defaultValue: node.title ?? namespace });
   const description = t(`namespaces.${scope}.${namespace}.description`, { defaultValue: node.description ?? "" });
 
-  // A collection without its entry is not set up either, even though the
-  // backend has nothing to call missing yet.
-  const layout = layoutOf(node);
-  const needsSetup =
-    !!view.data &&
-    (view.data.missing.length > 0 || layout.collections.some((c) => !hasEntry(view.data.values, c.name, c.entryId)));
+  const needsSetup = (view.data?.missing.length ?? 0) > 0;
 
   return (
     <AccordionItem value={namespace} className="border-[var(--line-soft)]" data-namespace={namespace}>
@@ -42,7 +39,7 @@ export function SettingsSection({ scope, namespace, node }: SettingsSectionProps
           {needsSetup && <span className="plat-pill plat-pill-warn shrink-0">{t("needsSetup")}</span>}
         </span>
       </AccordionTrigger>
-      <AccordionContent className="space-y-4">
+      <AccordionContent forceMount className="space-y-4">
         {description && <p className="text-xs leading-relaxed text-[var(--text-3)]">{description}</p>}
         {view.isPending && <p className="text-xs text-[var(--text-3)]">{t("loading")}</p>}
         {view.isError && (
