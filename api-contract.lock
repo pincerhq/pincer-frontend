@@ -1,9 +1,9 @@
 {
-  "pincer_commit": "a18c77a619937413e222a76ecd8aee8aaad64e2e",
-  "spec_sha256": "c379633db2b20028a680fb4dfad833418dc12c4da26447077d41222f08e56b09",
+  "pincer_commit": "2189cffc7eabbc456da966062069dd6620d0e87f",
+  "spec_sha256": "1b1dd33a72fa0dbec12969dc693d66fbc33f0e37992098f434991ee8fe411f06",
   "api_title": "Pincer API",
   "api_version": "0.8.0",
-  "paths": 98,
-  "generated_at": "2026-12-05T10:49:41.876Z",
+  "paths": 101,
+  "generated_at": "2026-12-18T14:58:49.309Z",
   "source": "file"
 }
