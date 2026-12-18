@@ -34,7 +34,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
-  useSession.setState({ locale: 'en', identity: { id: 'alice', displayName: 'Alice', email: null } });
+  useSession.setState({ locale: 'en', identity: { id: 'alice', displayName: 'Alice', email: null, isAdmin: false } });
 });
 
 afterEach(() => {

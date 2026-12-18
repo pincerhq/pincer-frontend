@@ -23,7 +23,7 @@ uv run pincer identity set-password alice
 | `POST /api/auth/login` (public) | `{identifier, password}` | `{access_token, refresh_token, token_type, expires_in, pincer_user_id}` · 401 `invalid_credentials` · 429 `locked_out` (+ `Retry-After`) · 422 |
 | `POST /api/auth/refresh` (public) | `{refresh_token}` | a new pair; refresh tokens are single-use · 401 `invalid_token` / `token_expired` |
 | `POST /api/auth/logout` | Bearer | 204 |
-| `GET /api/identity/me` | Bearer | `{pincer_user_id, display_name, email, …}` |
+| `GET /api/identity/me` | Bearer | `{pincer_user_id, display_name, email, is_admin, active, auth_method, …}` |
 
 Every auth failure has the shape `{error: <code>, detail: <sentence>}`. The client branches on `error` (`ApiError.code`).
 

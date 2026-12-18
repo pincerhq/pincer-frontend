@@ -32,7 +32,7 @@ function backend(change: () => Response | Promise<Response>) {
 function signIn(persist = false) {
   setAuth({ apiUrl: 'http://api.test', token: 'access-1', refreshToken: 'refresh-1', expiresAt: Date.now() + 1800_000, userId: 'alice' }, { persist });
   useSession.getState().refresh();
-  useSession.setState({ identity: { id: 'alice', displayName: 'Alice', email: 'alice@example.com' } });
+  useSession.setState({ identity: { id: 'alice', displayName: 'Alice', email: 'alice@example.com', isAdmin: false } });
 }
 
 function Host() {
@@ -88,7 +88,7 @@ describe('profile panel', () => {
   });
 
   it('falls back to the id while the name is unknown', () => {
-    useSession.setState({ identity: { id: 'alice', displayName: null, email: null } });
+    useSession.setState({ identity: { id: 'alice', displayName: null, email: null, isAdmin: false } });
     render(<Host />);
     expect(screen.getByText('alice')).toBeInTheDocument();
     expect(screen.getByText('Not set')).toBeInTheDocument();

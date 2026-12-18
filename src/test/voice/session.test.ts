@@ -77,16 +77,37 @@ describe("login", () => {
   it("loads who is signed in from /api/identity/me", async () => {
     fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json(ME) }));
     await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
-    expect(useSession.getState().identity).toEqual({ id: "alice", displayName: "Alice", email: "alice@example.com" });
+    expect(useSession.getState().identity).toEqual({ id: "alice", displayName: "Alice", email: "alice@example.com", isAdmin: false });
     const me = fetchMock.mock.calls.find((c) => String(c[0]).endsWith("/api/identity/me"))!;
     expect((me[1]!.headers as Record<string, string>).Authorization).toBe("Bearer access-1");
+  });
+
+  it.each([
+    ["an active admin in a session", { is_admin: true, active: true, auth_method: "jwt" }, true],
+    ["an identity that is not admin", { is_admin: false, active: true, auth_method: "jwt" }, false],
+    ["an inactive admin", { is_admin: true, active: false, auth_method: "jwt" }, false],
+    ["an admin's API key", { is_admin: true, active: true, auth_method: "api_key" }, false],
+    ["an admin whose answer does not say it is active", { is_admin: true, auth_method: "jwt" }, false],
+    ["an answer without the flag", {}, false],
+  ])("reads the admin flag for %s", async (_name, extra, isAdmin) => {
+    fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json({ ...ME, ...extra }) }));
+    await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
+    expect(useSession.getState().identity?.isAdmin).toBe(isAdmin);
+  });
+
+  it("forgets the admin flag on logout", async () => {
+    fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json({ ...ME, is_admin: true, active: true, auth_method: "jwt" }) }));
+    await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
+    expect(useSession.getState().identity?.isAdmin).toBe(true);
+    useSession.getState().logout();
+    expect(useSession.getState().identity).toBeNull();
   });
 
   it("still signs in when /api/identity/me fails", async () => {
     fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json({ detail: "boom" }, 500) }));
     await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
     expect(useSession.getState().connected).toBe(true);
-    expect(useSession.getState().identity).toEqual({ id: "alice", displayName: null, email: null });
+    expect(useSession.getState().identity).toEqual({ id: "alice", displayName: null, email: null, isAdmin: false });
   });
 
   it.each([

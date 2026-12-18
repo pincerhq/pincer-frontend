@@ -26,7 +26,7 @@ beforeAll(() => {
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.classList.remove('dark');
-  useSession.setState({ locale: 'en', identity: { id: 'alice', displayName: 'Alice', email: null } });
+  useSession.setState({ locale: 'en', identity: { id: 'alice', displayName: 'Alice', email: null, isAdmin: false } });
 });
 
 afterEach(() => {

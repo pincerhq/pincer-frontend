@@ -33,7 +33,7 @@ import {
   onAuthLost,
   setAuth,
 } from "@/lib/pincerClient";
-import { authApi } from "@/lib/api/auth";
+import { authApi, isAdminIdentity } from "@/lib/api/auth";
 import { queryClient } from "@/lib/queryClient";
 import { setTenantId } from "@/lib/api/tenant";
 import i18n from "@/i18n";
@@ -129,6 +129,17 @@ export interface SessionIdentity {
   id: string;
   displayName: string | null;
   email: string | null;
+  /**
+   * May read and change the application settings. False until
+   * `GET /api/identity/me` says otherwise; the backend checks it again on
+   * every settings request, so this only decides what the UI shows.
+   */
+  isAdmin: boolean;
+}
+
+/** Who is signed in before `GET /api/identity/me` has answered: the id only, no admin rights. */
+function emptyIdentity(id: string): SessionIdentity {
+  return { id, displayName: null, email: null, isAdmin: false };
 }
 
 export interface SessionState {
@@ -251,7 +262,7 @@ export const useSession = create<SessionState>((set, get) => {
     locale: resolveVoiceLocale(),
     returnTo: safeReturnTo(readReturnTo()),
     lastDisconnect: null,
-    identity: auth ? { id: auth.userId, displayName: null, email: null } : null,
+    identity: auth ? emptyIdentity(auth.userId) : null,
 
     async login({ identifier, password, remember = false, apiUrl }) {
       const url = normalizeApiUrl((apiUrl ?? "").trim() || defaultApiUrl());
@@ -267,7 +278,7 @@ export const useSession = create<SessionState>((set, get) => {
         remembered: remember,
         role: "owner",
         lastDisconnect: null,
-        identity: { id: pair.pincer_user_id, displayName: null, email: null },
+        identity: emptyIdentity(pair.pincer_user_id),
       });
       await get().loadIdentity();
     },
@@ -355,7 +366,7 @@ export const useSession = create<SessionState>((set, get) => {
           ? null
           : get().identity?.id === current.userId
             ? get().identity
-            : { id: current.userId, displayName: null, email: null },
+            : emptyIdentity(current.userId),
       });
     },
 
@@ -366,13 +377,25 @@ export const useSession = create<SessionState>((set, get) => {
         const me = await authApi.me();
         // Signed out, or signed in as someone else, while this was in the air.
         if (getAuth()?.userId !== userId) return;
-        set({ identity: { id: me.pincer_user_id ?? userId, displayName: me.display_name ?? null, email: me.email ?? null } });
+        set({
+          identity: {
+            id: me.pincer_user_id ?? userId,
+            displayName: me.display_name ?? null,
+            email: me.email ?? null,
+            isAdmin: isAdminIdentity(me),
+          },
+        });
       } catch {
         /* the name in the sidebar is a nicety — never fail a sign-in on it */
       }
     },
   };
 });
+
+/** Whether the signed-in identity may see the application settings. */
+export function useIsAdmin(): boolean {
+  return useSession((s) => s.identity?.isAdmin === true);
+}
 
 /** Hook form of `can()` that re-renders when the role changes. */
 export function useCan(action: OwnerAction): boolean {

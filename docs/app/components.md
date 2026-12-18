@@ -1,12 +1,12 @@
 # Owner-app component foundation (T-FE0.5)
 
-All primitives are shadcn/ui (`src/components/ui`) on Tailwind 3 with the `.plat` token family (`src/styles/platform.css`). Rules for owner-app use: radii ≤ 14 px, tokens only (`var(--ink)`, `var(--text-2)`, `var(--line)`, …), every string translated, keyboard reachable with a visible focus ring (`focus-visible:ring-[var(--blue)]`).
+All primitives are shadcn/ui (`src/components/ui`) on Tailwind 3 with the `.plat` token family (`src/styles/platform.css`). Rules for owner-app use: radii ≤ 14 px, tokens only (`var(--ink)`, `var(--text-2)`, `var(--line)`, …), every string translated, keyboard reachable with a visible focus ring (`focus-visible:ring-[var(--brand)]`).
 
 Screenshots: the per-component screenshots this document promises are produced by `npm run e2e` once FE1 lands a real surface using each primitive; FE0 has only placeholders, so none are committed yet.
 
 | Component | File | Owner-app notes |
 |---|---|---|
-| Tokens (light) | `src/styles/platform.css` | `--ink`, `--paper`, `--sand`, `--sand-deep`, `--blue`, `--blue-100/200`, `--text-1…5`, `--ok/warn/bad-*`, `--line`, `--line-soft`. Dark set: FE10. |
+| Tokens (light) | `src/styles/platform.css` | `--ink`, `--paper`, `--sand`, `--sand-deep`, `--brand` (`src/index.css`), `--text-1…5`, `--ok/warn/bad-*`, `--line`, `--line-soft`. Dark set: FE10. |
 | Typography | Sora (platform), `.plat-eyebrow` (spaced uppercase label), `.plat-num` (display numeral) | Headings `text-xl sm:text-2xl font-semibold tracking-tight`. |
 | Card | `card.tsx` | Use `rounded-[14px] border border-[var(--line)]`. |
 | Button | `button.tsx` | `rounded-[12px]`; `asChild` for links (see `VoiceAuthGuard`). |

@@ -1,0 +1,148 @@
+{
+  "needsSetup": "Einrichtung nötig",
+  "required": "Pflichtfeld",
+  "loading": "Wird geladen …",
+  "loadError": "Diese Einstellungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+  "forbidden": "Sie dürfen diese Einstellungen nicht ändern.",
+  "notConfigured": "Noch nicht eingerichtet.",
+  "remove": "Entfernen",
+  "reset": "Zurücksetzen",
+  "save": "Speichern",
+  "saving": "Wird gespeichert …",
+  "saved": "{{section}} gespeichert.",
+  "envVars": "Umgebungsvariable:",
+  "secret": {
+    "stored": "Gespeichert – zum Ersetzen eingeben",
+    "clear": "Löschen"
+  },
+  "source": {
+    "own": "Hier gesetzt",
+    "default": "Standardwert",
+    "env": "Durch eine Umgebungsvariable gesetzt",
+    "app": "Aus den Anwendungseinstellungen übernommen",
+    "user": "Von Ihnen gesetzt",
+    "willReset": "Wird beim Speichern auf den übernommenen Wert zurückgesetzt ({{source}})"
+  },
+  "namespaces": {
+    "app": {
+      "system": {
+        "mail": {
+          "title": "System-E-Mail",
+          "description": "Das Postfach, über das Pincer eigene E-Mails versendet: Einladungen und Warnungen. Keine Identität kann daraus lesen oder darüber senden."
+        }
+      },
+      "tools": {
+        "email": {
+          "title": "E-Mail-Werkzeuge",
+          "description": "Der Mailserver des Unternehmens, den jedes Postfach einer Identität nutzt, sofern es keinen eigenen festlegt."
+        }
+      }
+    },
+    "user": {
+      "tools": {
+        "email": {
+          "title": "E-Mail",
+          "description": "Das Postfach, über das Pincer Ihre E-Mails liest und sendet. Solange es nicht eingerichtet ist, melden die E-Mail-Werkzeuge, dass kein Postfach konfiguriert ist."
+        }
+      }
+    }
+  },
+  "collections": {
+    "tools": {
+      "email": {
+        "accounts": {
+          "title": "Ihr Postfach",
+          "empty": "Sie haben noch kein Postfach. Geben Sie mindestens Benutzername und Passwort ein; der Server wird aus den Anwendungseinstellungen übernommen, sofern Sie keinen eigenen festlegen.",
+          "remove": "Postfach entfernen",
+          "removeTitle": "Ihr Postfach entfernen?",
+          "removeBody": "Benutzername, Passwort und ein selbst gesetzter Server werden gelöscht. Die E-Mail-Werkzeuge melden dann, dass kein Postfach konfiguriert ist."
+        }
+      }
+    }
+  },
+  "fields": {
+    "system": {
+      "mail": {
+        "smtp_host": {
+          "label": "SMTP-Server"
+        },
+        "smtp_port": {
+          "label": "SMTP-Port",
+          "hint": "587 für STARTTLS, 465 für TLS."
+        },
+        "username": {
+          "label": "Benutzername"
+        },
+        "password": {
+          "label": "Passwort"
+        },
+        "from_addr": {
+          "label": "Absenderadresse",
+          "hint": "Standardmäßig der Benutzername."
+        }
+      }
+    },
+    "tools": {
+      "email": {
+        "imap_host": {
+          "label": "IMAP-Server",
+          "hint": "Gilt für jedes Postfach, das keinen eigenen festlegt."
+        },
+        "imap_port": {
+          "label": "IMAP-Port",
+          "hint": "Implizites TLS, meist 993."
+        },
+        "smtp_host": {
+          "label": "SMTP-Server",
+          "hint": "Gilt für jedes Postfach, das keinen eigenen festlegt."
+        },
+        "smtp_port": {
+          "label": "SMTP-Port",
+          "hint": "587 für STARTTLS, 465 für TLS."
+        },
+        "use_system_mailbox": {
+          "label": "System-Postfach als Ersatz verwenden",
+          "hint": "Vorübergehend. Solange aktiv, lesen und senden Identitäten ohne vollständiges eigenes Postfach über das System-Postfach – alle teilen es sich."
+        },
+        "accounts": {
+          "*": {
+            "imap_host": {
+              "label": "IMAP-Server",
+              "hint": "Leer lassen, um den Server des Unternehmens zu verwenden."
+            },
+            "imap_port": {
+              "label": "IMAP-Port",
+              "hint": "Implizites TLS, meist 993."
+            },
+            "smtp_host": {
+              "label": "SMTP-Server",
+              "hint": "Leer lassen, um den Server des Unternehmens zu verwenden."
+            },
+            "smtp_port": {
+              "label": "SMTP-Port",
+              "hint": "587 für STARTTLS, 465 für TLS."
+            },
+            "username": {
+              "label": "Benutzername",
+              "hint": "Meist Ihre E-Mail-Adresse."
+            },
+            "password": {
+              "label": "Passwort",
+              "hint": "Ihr Postfach-Passwort oder ein App-Passwort."
+            },
+            "from_addr": {
+              "label": "Absenderadresse",
+              "hint": "Standardmäßig der Benutzername."
+            }
+          }
+        }
+      }
+    }
+  },
+  "cancel": "Abbrechen",
+  "removeTitle": "Diesen Eintrag entfernen?",
+  "removeBody": "Alles, was darin gespeichert ist, wird gelöscht. Übernommene Werte bleiben unberührt.",
+  "invalidNumber": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",
+  "fixFields": "Bitte korrigieren Sie die markierten Felder.",
+  "fieldError": "{{field}}: {{reason}}"
+}
