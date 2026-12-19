@@ -140,7 +140,7 @@ These pages require authentication and render inside the `AppSidebar` layout.
 | `Workflows.tsx` | `/workflows` | Workflow builder |
 | `IntegrationsPage.tsx` | `/integrations` | Connected integrations management |
 | `ChannelsPage.tsx` | `/channels` | Communication channels |
-| `Settings.tsx` | `/settings` | User/org settings |
+| `settings/AppSettingsPage.tsx` | `/settings` | Application settings, admins only — see `docs/app/settings.md` |
 | `Billing.tsx` | `/billing` | Subscription and billing |
 | `Help.tsx` | `/help` | In-app help |
 | `Demos.tsx` | `/demos` | Product demos |

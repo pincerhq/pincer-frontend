@@ -4,12 +4,34 @@ Pincer's runtime settings have two levels a person can change in the UI:
 
 | Level | Who | Route | UI |
 |---|---|---|---|
-| Application | Admins, in a signed-in session | `GET`/`PATCH /api/settings/app/{namespace}` | Application settings page — planned (#41) |
+| Application | Admins, in a signed-in session | `GET`/`PATCH /api/settings/app/{namespace}` | Application settings page at `/settings` (`AppSettingsPage`) |
 | User | Each identity, for itself | `GET`/`PATCH /api/me/settings/{namespace}` | "My settings" slide-over (`SettingsPanel`) |
 
 A third level, env vars, is set by the operator and only shown as a value's source.
 
-Both screens build on the same groundwork: the admin flag, the API layer and the form renderer below. The user panel is in place; the application page is still planned.
+Both screens build on the same groundwork: the admin flag, the API layer and the form renderer below.
+
+## Application settings page — `src/pages/settings/AppSettingsPage.tsx`
+
+**Link.** "Settings" sits in the platform sidebar right after Integrations (the phone's sidebar sheet too), shown only when `useIsAdmin()` is true.
+
+**Route.** `/settings` is a lazy route inside `Protected`. The page wraps itself in `AdminRoute` (`src/components/AdminRoute.tsx`), so the gate loads with the page rather than with every platform screen. It reads `useAdminAccess()`:
+
+| Access | When | Shows |
+|---|---|---|
+| `pending` | `/me` has not answered for this identity yet (also while its first answer keeps failing) | "Checking your access …"; nothing is requested |
+| `denied` | `/me` answered: not an admin | redirect to `/dashboard` |
+| `admin` | `/me` answered: an admin | the page |
+
+An admin who opens `/settings` directly is never bounced before `/me` answers. If the flag is withdrawn while the page is open (the refocus reload), the page redirects.
+
+**Sections.** One accordion item per namespace in `GET /api/settings/schema?scope=app`, all open:
+- **System mail** (`system.mail`): the instance's own sender for invitations and alerts: SMTP host and port, username, password (write-only), from address.
+- **Email tools** (`tools.email`): the IMAP and SMTP host and port every mailbox inherits, and the "Use the system mailbox as a fallback" switch. Its hint says it is temporary, and that while it is on, identities without a complete mailbox of their own share the system mailbox.
+
+Each field shows its source (default, env, set here) and the env vars that can set it. Reset returns it to the env or default value. A save replaces the cached view and makes the user views fetch again, so a change applies without a reload.
+
+The page follows the session locale through `voice-settings` (`page.*`); the sidebar link is English like its siblings.
 
 ## User settings panel — `src/components/account/SettingsPanel.tsx`
 
@@ -37,12 +59,12 @@ The admin's application settings page keeps the plain name "Settings", so the tw
 
 ## Admin flag
 
-`useSession().identity.isAdmin` (hook: `useIsAdmin()`) comes from `GET /api/identity/me`. It is true only when the answer has `is_admin: true`, `active: true` and `auth_method: "jwt"`: the backend refuses the app routes to an admin's API key. It is `false` until `/me` has answered and after sign-out.
+`useSession().identity.isAdmin` (hook: `useIsAdmin()`) comes from `GET /api/identity/me`. It is true only when the answer has `is_admin: true`, `active: true` and `auth_method: "jwt"`: the backend refuses the app routes to an admin's API key. It is `false` until `/me` has answered and after sign-out. `identity.verified` says whether `/me` has answered for this identity at least once, so "not an admin" and "not known yet" are told apart: `useAdminAccess()` is `pending`, `admin` or `denied`. A later reload that fails keeps the last answer. Signing in again as the same person keeps it too until `/me` answers, so an admin's link and page do not blink out.
 
 - A failed `/me` never fails a sign-in. It is asked again after 30 s, and when the tab gets focus back or the browser comes back online.
 - On refocus, an answer older than 5 min is asked again too, so a changed admin flag shows up without a reload.
 
-It is separate from `can()` / `ROLE_ACTIONS`. The role is not loaded from the server yet (everyone is `owner`), and an admin is an identity flag, not a role. The backend checks it again on every app settings request; the flag only decides what the UI shows. The application settings page (#41) is meant to gate on it.
+It is separate from `can()` / `ROLE_ACTIONS`. The role is not loaded from the server yet (everyone is `owner`), and an admin is an identity flag, not a role. The backend checks it again on every app settings request; the flag only decides what the UI shows. The application settings page gates on it (above).
 
 ## API layer — `src/lib/api/settings.ts`
 

@@ -11,6 +11,8 @@
     "src/lib/api/auth.ts",
     "src/lib/api/settings.ts",
     "src/components/settings",
+    "src/components/AdminRoute.tsx",
+    "src/pages/settings",
     "src/lib/api/tenant.ts",
     "src/lib/api/generated/schema.d.ts",
     "src/lib/format.ts",
