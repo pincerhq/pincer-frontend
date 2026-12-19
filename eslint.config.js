@@ -14,6 +14,8 @@ import tseslint from "typescript-eslint";
 const OWNER_APP_FILES = [
   "src/components/account/**/*.tsx",
   "src/components/settings/**/*.tsx",
+  "src/components/AdminRoute.tsx",
+  "src/pages/settings/**/*.tsx",
   "src/pages/telephony/_components/owner/**/*.tsx",
   "src/pages/telephony/_components/shared/VoiceAuthGuard.tsx",
   "src/pages/telephony/_components/shared/ViewErrorBoundary.tsx",

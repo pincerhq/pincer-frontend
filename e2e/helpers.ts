@@ -1,4 +1,7 @@
-import type { Page } from "@playwright/test";
+import type AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { EMPTY_MAILBOX } from "../src/test/settings/fixtures/mailbox";
 
 /**
  * The owner app talks to `auth.apiUrl + path`. For backend-free e2e the
@@ -33,6 +36,10 @@ const authError = (code: string, status = 401) => ({
 
 const NOW = new Date();
 const iso = (minutesAgo: number) => new Date(NOW.getTime() - minutesAgo * 60_000).toISOString();
+
+/** The settings schemas, as the backend dumped them for the unit tests. */
+const settingsSchema = (scope: "app" | "user"): unknown =>
+  JSON.parse(readFileSync(new URL(`../src/test/settings/fixtures/schema.${scope}.json`, import.meta.url), "utf8"));
 
 export const FIXTURES: Record<string, unknown> = {
   "/api/health": { status: "ok", version: "0.8.0" },
@@ -84,7 +91,14 @@ export const FIXTURES: Record<string, unknown> = {
   "/api/costs/today": { date: "2026-09-07", total_usd: 1.23, request_count: 14 },
   "/api/integrations": { integrations: [{ slug: "google", name: "Google Workspace", active: true }] },
   "/api/identity/me": { pincer_user_id: E2E_USER.name, display_name: "Alice Owner", email: E2E_USER.email, auth_method: "session" },
+  // Keyed with its query: each scope has its own schema.
+  "/api/settings/schema?scope=user": settingsSchema("user"),
+  "/api/settings/schema?scope=app": settingsSchema("app"),
+  "/api/me/settings/tools.email": { namespace: "tools.email", values: { accounts: {} }, inherited: { accounts: { primary: EMPTY_MAILBOX } }, missing: [] },
 };
+
+/** `/api/identity/me` for an admin in a signed-in session: pass as an override to `mockBackend`. */
+export const ADMIN_ME = { ...(FIXTURES["/api/identity/me"] as object), is_admin: true, active: true, auth_method: "jwt" };
 
 export async function mockBackend(page: Page, overrides: Record<string, unknown | null> = {}) {
   let issued = 1;
@@ -93,7 +107,10 @@ export async function mockBackend(page: Page, overrides: Record<string, unknown 
     (url) => url.origin === MOCK_API || url.pathname.startsWith("/api/"),
     async (route) => {
       const request = route.request();
-      const path = new URL(request.url()).pathname;
+      const url = new URL(request.url());
+      const path = url.pathname;
+      // A fixture keyed with its query string answers that query only.
+      const key = `${path}${url.search}` in overrides || `${path}${url.search}` in FIXTURES ? `${path}${url.search}` : path;
       const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
       if (path === "/api/approvals/stream") return route.abort();
@@ -107,9 +124,9 @@ export async function mockBackend(page: Page, overrides: Record<string, unknown 
         if (path === "/api/auth/refresh") return json(tokenPair(issued++));
         if (path === "/api/auth/logout") return route.fulfill({ status: 204, headers: cors });
       }
-      const body = path in overrides ? overrides[path] : FIXTURES[path];
+      const body = key in overrides ? overrides[key] : FIXTURES[key];
       if (body === null) return json({ detail: "Not found" }, 404);
-      if (body === undefined) return json({ detail: `no fixture for ${path}` }, 404);
+      if (body === undefined) return json({ detail: `no fixture for ${key}` }, 404);
       return json(body);
     },
   );
@@ -140,3 +157,25 @@ export async function signIn(page: Page, labels: { identifier: string; password:
 
 export const OWNER_LOGIN_LABELS = { identifier: "Name oder E-Mail", password: "Passwort", submit: "Anmelden" };
 export const PLATFORM_LOGIN_LABELS = { identifier: "Name or email", password: "Password", submit: "Sign in" };
+
+type AxeResults = Awaited<ReturnType<AxeBuilder["analyze"]>>;
+
+/** The axe violations that fail a check: serious or critical ones. */
+export function blockingViolations(results: AxeResults) {
+  return results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+}
+
+/** Fail with each blocking violation and the nodes it was found on. */
+export function expectNoBlockingViolations(results: AxeResults) {
+  const blocking = blockingViolations(results);
+  expect(blocking, JSON.stringify(blocking.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) })), null, 2)).toEqual([]);
+}
+
+/**
+ * Open a platform page with the app sidebar. Integrations, not the dashboard:
+ * the dashboard needs fixtures `mockBackend` does not have.
+ */
+export async function openPlatformPage(page: Page) {
+  await page.goto("/integrations");
+  await page.getByRole("heading", { level: 1, name: "Integrations" }).waitFor();
+}

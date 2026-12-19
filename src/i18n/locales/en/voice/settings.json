@@ -159,5 +159,19 @@
   "resetFor": "Reset {{field}}",
   "leaveEmpty": "Leave empty",
   "leaveEmptyFor": "Leave {{field}} empty",
-  "unsupported": "Some settings of this section cannot be edited here: {{names}}."
+  "unsupported": "Some settings of this section cannot be edited here: {{names}}.",
+  "panel": {
+    "menu": "My settings",
+    "title": "My settings",
+    "description": "Settings that apply to you only. What you leave unset comes from the application settings.",
+    "empty": "There is nothing for you to set up yet.",
+    "schemaError": "Your settings could not be loaded. Please try again."
+  },
+  "page": {
+    "title": "Settings",
+    "description": "Application settings for every identity on this instance. Only admins see this page.",
+    "checking": "Checking your access …",
+    "empty": "There are no application settings to change yet.",
+    "schemaError": "The application settings could not be loaded. Please try again."
+  }
 }
