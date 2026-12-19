@@ -1,7 +1,7 @@
 
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { useSession } from '@/stores/session';
+import { useIsAdmin, useSession } from '@/stores/session';
 import {
   Sidebar,
   SidebarContent,
@@ -31,6 +31,7 @@ import {
   Phone,
   UserRound,
   SlidersHorizontal,
+  Settings,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -97,6 +98,13 @@ const navigationItems = [
     url: "/integrations",
     icon: Puzzle,
   },
+  {
+    title: "Settings",
+    url: "/settings",
+    icon: Settings,
+    /** Application settings: shown to admins only (the route checks again). */
+    adminOnly: true,
+  },
 ];
 
 /**
@@ -136,6 +144,7 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
   const [settingsOpen, setSettingsOpen] = useState(false);
   const ta = useVoiceT('voice-account');
   const ts = useVoiceT('voice-settings');
+  const isAdmin = useIsAdmin();
   const { theme, setTheme } = useTheme();
 
   const identity = useSession((s) => s.identity);
@@ -173,7 +182,7 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
           <SidebarGroupLabel>Worker Management</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigationItems.map((item) => (
+              {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton 
                     asChild 

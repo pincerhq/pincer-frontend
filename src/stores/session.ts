@@ -135,11 +135,18 @@ export interface SessionIdentity {
    * every settings request, so this only decides what the UI shows.
    */
   isAdmin: boolean;
+  /**
+   * `GET /api/identity/me` has answered for this identity at least once, so
+   * `isAdmin` is known rather than assumed. False until the first answer (and
+   * while the first one keeps failing). A later reload that fails keeps the
+   * last answer, so it stays true.
+   */
+  verified: boolean;
 }
 
 /** Who is signed in before `GET /api/identity/me` has answered: the id only, no admin rights. */
 function emptyIdentity(id: string): SessionIdentity {
-  return { id, displayName: null, email: null, isAdmin: false };
+  return { id, displayName: null, email: null, isAdmin: false, verified: false };
 }
 
 export interface SessionState {
@@ -298,7 +305,9 @@ export const useSession = create<SessionState>((set, get) => {
         remembered: remember,
         role: "owner",
         lastDisconnect: null,
-        identity: emptyIdentity(pair.pincer_user_id),
+        // The same person signing in again keeps what `/me` last said, so an
+        // admin's link and page do not blink out until it answers again.
+        identity: get().identity?.id === pair.pincer_user_id ? get().identity : emptyIdentity(pair.pincer_user_id),
       });
       await get().loadIdentity();
     },
@@ -407,6 +416,7 @@ export const useSession = create<SessionState>((set, get) => {
             displayName: me.display_name ?? null,
             email: me.email ?? null,
             isAdmin: isAdminIdentity(me),
+            verified: true,
           },
         });
         identityLoadedAt = Date.now();
@@ -436,6 +446,14 @@ function refreshIdentityIfStale(): void {
 /** Whether the signed-in identity may see the application settings. */
 export function useIsAdmin(): boolean {
   return useSession((s) => s.identity?.isAdmin === true);
+}
+
+/** Whether the admin flag is known yet: `pending` until `/api/identity/me` has answered. */
+export type AdminAccess = "pending" | "admin" | "denied";
+
+/** For a route that only admins may open: wait while `pending`, turn away on `denied`. */
+export function useAdminAccess(): AdminAccess {
+  return useSession((s) => (!s.identity?.verified ? "pending" : s.identity.isAdmin ? "admin" : "denied"));
 }
 
 /** Hook form of `can()` that re-renders when the role changes. */

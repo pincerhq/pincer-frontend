@@ -14,6 +14,7 @@ import { AppSidebar } from "@/components/dashboard/AppSidebar";
 import { UserMenu } from "@/pages/telephony/_components/sidebar/UserMenu";
 import MobileTabBar from "@/pages/telephony/_components/sidebar/MobileTabBar";
 import { useSession } from "@/stores/session";
+import { testIdentity } from "@/test/identity";
 
 beforeAll(() => {
   // Radix drives pointer capture and scrolling; jsdom implements neither.
@@ -23,7 +24,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  useSession.setState({ locale: "en", identity: { id: "alice", displayName: "Alice", email: null, isAdmin: false } });
+  useSession.setState({ locale: "en", identity: testIdentity() });
 });
 
 function renderIn(ui: ReactNode) {
