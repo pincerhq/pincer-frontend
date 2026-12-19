@@ -337,6 +337,7 @@
       "description": "Files to store; a name may carry subfolders",
       "items": {
        "contentMediaType": "application/octet-stream",
+       "format": "binary",
        "type": "string"
       },
       "title": "Files",
@@ -4805,6 +4806,106 @@
     ]
    }
   },
+  "/api/me/settings/{namespace}": {
+   "get": {
+    "description": "The caller's resolved values of a namespace, with their sources.",
+    "operationId": "get_my_settings_api_me_settings__namespace__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "namespace",
+      "required": true,
+      "schema": {
+       "title": "Namespace",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get My Settings Api Me Settings  Namespace  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get My Settings",
+    "tags": [
+     "settings"
+    ]
+   },
+   "patch": {
+    "description": "Change the caller's own values; `null` resets one to the app value.",
+    "operationId": "patch_my_settings_api_me_settings__namespace__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "namespace",
+      "required": true,
+      "schema": {
+       "title": "Namespace",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Patch My Settings Api Me Settings  Namespace  Patch",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch My Settings",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
   "/api/ops/alerts": {
    "get": {
     "description": "Alerts that would fire right now. Evaluated, not delivered — opening the\ndashboard must never send anyone a notification.",
@@ -5198,6 +5299,156 @@
     "summary": "List Scheduled Tasks",
     "tags": [
      "schedules"
+    ]
+   }
+  },
+  "/api/settings/app/{namespace}": {
+   "get": {
+    "description": "The app-level values of a namespace, with their sources.",
+    "operationId": "get_app_settings_api_settings_app__namespace__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "namespace",
+      "required": true,
+      "schema": {
+       "title": "Namespace",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get App Settings Api Settings App  Namespace  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get App Settings",
+    "tags": [
+     "settings"
+    ]
+   },
+   "patch": {
+    "description": "Change app-level values; `null` resets one to its env var or default.",
+    "operationId": "patch_app_settings_api_settings_app__namespace__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "namespace",
+      "required": true,
+      "schema": {
+       "title": "Namespace",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Patch App Settings Api Settings App  Namespace  Patch",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch App Settings",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/schema": {
+   "get": {
+    "description": "The JSON Schema of every namespace, with only the fields `scope` may\nset. The app scope's (which names the env vars) is for admins.",
+    "operationId": "settings_schema_api_settings_schema_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "scope",
+      "required": false,
+      "schema": {
+       "default": "user",
+       "enum": [
+        "app",
+        "user"
+       ],
+       "title": "Scope",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Settings Schema Api Settings Schema Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Settings Schema",
+    "tags": [
+     "settings"
     ]
    }
   },

@@ -27,6 +27,22 @@ export interface Me {
   pincer_user_id: string;
   display_name?: string | null;
   email?: string | null;
+  /** Marked admin with `pincer identity set <name> --admin`. */
+  is_admin?: boolean;
+  active?: boolean;
+  auth_method?: AuthMethod;
+}
+
+/** How a request authenticated: a signed-in session (`jwt`) or an API key. */
+export type AuthMethod = "jwt" | "api_key";
+
+/**
+ * Whether the backend lets this identity read and change the application
+ * settings: an active admin in a signed-in session. An admin's API key is
+ * refused, so it does not count (`require_admin` in the backend).
+ */
+export function isAdminIdentity(me: Pick<Me, "is_admin" | "active" | "auth_method">): boolean {
+  return me.is_admin === true && me.active === true && me.auth_method === "jwt";
 }
 
 export type LoginErrorKind = "invalid" | "locked" | "validation" | "unreachable" | "other";

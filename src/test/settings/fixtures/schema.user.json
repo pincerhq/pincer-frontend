@@ -1,0 +1,115 @@
+{
+  "type": "object",
+  "properties": {
+    "tools": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "object",
+          "title": "EmailSettings",
+          "properties": {
+            "accounts": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "primary"
+                ]
+              },
+              "maxProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "title": "EmailAccount",
+                "properties": {
+                  "imap_host": {
+                    "default": "",
+                    "description": "IMAP server host (default: the server an admin set)",
+                    "title": "Imap Host",
+                    "type": "string",
+                    "x-pincer-key": "tools.email.accounts.*.imap_host",
+                    "x-pincer-scopes": [
+                      "user"
+                    ],
+                    "x-pincer-fallback": "tools.email.imap_host"
+                  },
+                  "imap_port": {
+                    "default": 993,
+                    "description": "IMAP server port (implicit TLS)",
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "title": "Imap Port",
+                    "type": "integer",
+                    "x-pincer-key": "tools.email.accounts.*.imap_port",
+                    "x-pincer-scopes": [
+                      "user"
+                    ],
+                    "x-pincer-fallback": "tools.email.imap_port"
+                  },
+                  "smtp_host": {
+                    "default": "",
+                    "description": "SMTP server host (default: the server an admin set)",
+                    "title": "Smtp Host",
+                    "type": "string",
+                    "x-pincer-key": "tools.email.accounts.*.smtp_host",
+                    "x-pincer-scopes": [
+                      "user"
+                    ],
+                    "x-pincer-fallback": "tools.email.smtp_host"
+                  },
+                  "smtp_port": {
+                    "default": 587,
+                    "description": "SMTP port (587=STARTTLS, 465=TLS)",
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "title": "Smtp Port",
+                    "type": "integer",
+                    "x-pincer-key": "tools.email.accounts.*.smtp_port",
+                    "x-pincer-scopes": [
+                      "user"
+                    ],
+                    "x-pincer-fallback": "tools.email.smtp_port"
+                  },
+                  "username": {
+                    "default": "",
+                    "description": "Mailbox username",
+                    "title": "Username",
+                    "type": "string",
+                    "x-pincer-key": "tools.email.accounts.*.username",
+                    "x-pincer-scopes": [
+                      "user"
+                    ]
+                  },
+                  "password": {
+                    "description": "Mailbox password or app password",
+                    "format": "password",
+                    "title": "Password",
+                    "type": "string",
+                    "writeOnly": true,
+                    "x-pincer-key": "tools.email.accounts.*.password",
+                    "x-pincer-scopes": [
+                      "user"
+                    ]
+                  },
+                  "from_addr": {
+                    "default": "",
+                    "description": "Sender address (default: the username)",
+                    "title": "From Addr",
+                    "type": "string",
+                    "x-pincer-key": "tools.email.accounts.*.from_addr",
+                    "x-pincer-scopes": [
+                      "user"
+                    ]
+                  }
+                },
+                "description": "One identity's mailbox. The server fields fall back to the namespace's\n(the company mail server an admin sets); the credentials never do."
+              },
+              "x-pincer-default-entry": "primary"
+            }
+          },
+          "description": "The company mail server, set once by an admin and inherited by every\naccount, and the accounts themselves (one per identity for now).",
+          "x-pincer-namespace": "tools.email",
+          "x-pincer-module": "pincer.tools.builtin.email_tools.settings"
+        }
+      }
+    }
+  }
+}

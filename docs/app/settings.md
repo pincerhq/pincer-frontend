@@ -1,0 +1,66 @@
+# Settings
+
+Pincer's runtime settings have two levels a person can change in the UI:
+
+| Level | Who | Route | UI |
+|---|---|---|---|
+| Application | Admins, in a signed-in session | `GET`/`PATCH /api/settings/app/{namespace}` | Application settings page — planned (#41) |
+| User | Each identity, for itself | `GET`/`PATCH /api/me/settings/{namespace}` | User settings slide-over — planned (#40) |
+
+A third level, env vars, is set by the operator and only shown as a value's source.
+
+What exists today is the groundwork both screens build on: the admin flag, the API layer and the form renderer below. Nothing renders them yet.
+
+## Admin flag
+
+`useSession().identity.isAdmin` (hook: `useIsAdmin()`) comes from `GET /api/identity/me`. It is true only when the answer has `is_admin: true`, `active: true` and `auth_method: "jwt"`: the backend refuses the app routes to an admin's API key. It is `false` until `/me` has answered and after sign-out.
+
+- A failed `/me` never fails a sign-in. It is asked again after 30 s, and when the tab gets focus back or the browser comes back online.
+- On refocus, an answer older than 5 min is asked again too, so a changed admin flag shows up without a reload.
+
+It is separate from `can()` / `ROLE_ACTIONS`. The role is not loaded from the server yet (everyone is `owner`), and an admin is an identity flag, not a role. The backend checks it again on every app settings request; the flag only decides what the UI shows. The application settings page (#41) is meant to gate on it.
+
+## API layer — `src/lib/api/settings.ts`
+
+| Export | What |
+|---|---|
+| `useSettingsSchema(scope, enabled?)` | `GET /api/settings/schema?scope=app\|user`. `app` answers 403 for non-admins, so pass `enabled = isAdmin`. |
+| `useSettings(scope, namespace)` | The view `{namespace, values, inherited, missing}`. |
+| `useUpdateSettings(scope, namespace)` | `PATCH`; the answer replaces the cached view. An app save also invalidates the user views of the namespace, since they inherit from it. |
+| `settingsKeys` | The query keys: `["settings", "schema", scope]`, `["settings", scope, namespace]`. |
+| `namespacesOf(schema)`, `layoutOf(node)` | The namespaces of a schema, and one namespace's fields and collections. A collection is reduced to its default entry (`x-pincer-default-entry`); one without any entry id to edit is listed in `unsupported`, shown as a notice and warned about in development. A nullable field (`anyOf` with `null`) reads as its other branch. |
+| `fieldAt`, `hasEntry`, `isSecretSet`, `toPatch`, `parseNumber` | Reading a view and building a PATCH body. |
+| `parseSettingsError(err)` | `{message, fields}` from a 422: the settings shape `{detail: {message, errors: {path: reason}}}` and FastAPI's `{detail: [...]}`. |
+
+The view's rules:
+- `values` maps each field to `{value, source}` (`default`, `env`, `app`, `user`); collections nest by entry id, and only entries with something stored are listed.
+- `inherited` is nested the same way and holds what each field falls back to when its own value in the view's scope is reset. Its collections also list the default entry before it exists.
+- A stored secret reads `{set: true}`. In a PATCH, `""` keeps it and `null` clears it.
+- `null` resets a field; `{accounts: {primary: null}}` removes the entry.
+
+The responses are untyped in the contract, so these types are hand-written.
+
+**Backend dependency.** `inherited` needs a backend whose settings views send it. Without it the form still works: a field not set in the view's scope shows what it inherits (its value in the view is exactly that). What is lost is the placeholder of a field set in the view's scope (what Reset brings back), and, before a collection entry exists, the server it would inherit: the schema default is shown instead.
+
+## Form renderer — `src/components/settings/`
+
+- `SettingsSection` — one `AccordionItem` per namespace. It loads its view on mount, open or not, so a closed section can show "needs setup" while the backend's `missing` is not empty. The content stays mounted while closed, so typed values survive collapsing it.
+- `useSettingsForm` — the form's state on `react-hook-form`: each field's state in the view, marks, what Save would send, the save.
+- `SettingsForm` — the view:
+  - `boolean` → switch; `integer` / `number` → text input with a numeric keyboard, checked against the schema's kind and bounds before sending; `string` → text; `writeOnly` → password input ("stored", Clear).
+  - A field set in the form's scope shows its value, "Set here" and Reset. Any other field shows its inherited value as the placeholder and its source. After Reset it shows what it will fall back to.
+  - Clearing a text field set in this scope resets it. "Leave empty" stores an empty value over an inherited one.
+  - Save sends only real changes: a value typed back to what the field already is, or a switch toggled back, is no change.
+  - When the view is fetched again, typed values stay and untouched fields follow the new view. After a save, a field edited again while the request ran keeps what was typed.
+  - Removing a collection entry asks first; other fields keep what was typed.
+  - Refusals show on their field (and are referenced by its `aria-describedby`); ones that belong to no field show above Save. Reset, Clear and Leave empty name their field for screen readers.
+
+## Labels — `voice-settings`
+
+`src/i18n/locales/{de,en}/voice/settings.json`, keyed by the schema's `x-pincer-key`:
+
+- `namespaces.<scope>.<namespace>.{title,description}`
+- `fields.<key>.{label,hint}` (an entry field's key has `*` for the id: `fields.tools.email.accounts.*.username`)
+- `collections.<namespace>.<collection>.{title,empty,remove,removeTitle,removeBody}`
+
+A new backend namespace shows up without code changes. Until its labels are added, the schema's `title` and `description` are shown.

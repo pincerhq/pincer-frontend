@@ -1,0 +1,163 @@
+{
+  "needsSetup": "Needs setup",
+  "required": "Required",
+  "loading": "Loading …",
+  "loadError": "These settings could not be loaded. Please try again.",
+  "forbidden": "You are not allowed to change these settings.",
+  "notConfigured": "Not set up yet.",
+  "remove": "Remove",
+  "reset": "Reset",
+  "save": "Save",
+  "saving": "Saving …",
+  "saved": "{{section}} saved.",
+  "envVars": "Env var:",
+  "secret": {
+    "stored": "Stored — type to replace",
+    "clear": "Clear",
+    "clearFor": "Clear {{field}}"
+  },
+  "source": {
+    "own": "Set here",
+    "default": "Default value",
+    "env": "Set by an env var",
+    "app": "Inherited from the application settings",
+    "user": "Set by you",
+    "willReset": "Goes back to the inherited value when you save ({{source}})",
+    "willBeEmpty": "Saved as empty, instead of the inherited value"
+  },
+  "namespaces": {
+    "app": {
+      "system": {
+        "mail": {
+          "title": "System mail",
+          "description": "The mailbox Pincer sends its own mail from: invitations and alerts. No identity can read from or send through it."
+        }
+      },
+      "tools": {
+        "email": {
+          "title": "Email tools",
+          "description": "The company mail server every identity's mailbox uses unless it sets its own."
+        }
+      }
+    },
+    "user": {
+      "tools": {
+        "email": {
+          "title": "Email",
+          "description": "The mailbox Pincer reads and sends your email through. Until it is set up, the email tools answer that no mailbox is configured."
+        }
+      }
+    }
+  },
+  "collections": {
+    "tools": {
+      "email": {
+        "accounts": {
+          "title": "Your mailbox",
+          "empty": "You have no mailbox yet. Enter at least your username and password; the server is taken from the application settings unless you set your own.",
+          "remove": "Remove mailbox",
+          "removeTitle": "Remove your mailbox?",
+          "removeBody": "Your username, password and any server you set are deleted. The email tools then answer that no mailbox is configured."
+        }
+      }
+    }
+  },
+  "fields": {
+    "system": {
+      "mail": {
+        "smtp_host": {
+          "label": "SMTP host"
+        },
+        "smtp_port": {
+          "label": "SMTP port",
+          "hint": "587 for STARTTLS, 465 for TLS."
+        },
+        "username": {
+          "label": "Username"
+        },
+        "password": {
+          "label": "Password"
+        },
+        "from_addr": {
+          "label": "Sender address",
+          "hint": "Defaults to the username."
+        }
+      }
+    },
+    "tools": {
+      "email": {
+        "imap_host": {
+          "label": "IMAP host",
+          "hint": "Used by every mailbox that does not set its own."
+        },
+        "imap_port": {
+          "label": "IMAP port",
+          "hint": "Implicit TLS, usually 993."
+        },
+        "smtp_host": {
+          "label": "SMTP host",
+          "hint": "Used by every mailbox that does not set its own."
+        },
+        "smtp_port": {
+          "label": "SMTP port",
+          "hint": "587 for STARTTLS, 465 for TLS."
+        },
+        "use_system_mailbox": {
+          "label": "Use the system mailbox as a fallback",
+          "hint": "Temporary. While on, identities without a complete mailbox of their own read and send through the system mailbox — they all share it."
+        },
+        "accounts": {
+          "*": {
+            "imap_host": {
+              "label": "IMAP host",
+              "hint": "Leave empty to use the company server."
+            },
+            "imap_port": {
+              "label": "IMAP port",
+              "hint": "Implicit TLS, usually 993."
+            },
+            "smtp_host": {
+              "label": "SMTP host",
+              "hint": "Leave empty to use the company server."
+            },
+            "smtp_port": {
+              "label": "SMTP port",
+              "hint": "587 for STARTTLS, 465 for TLS."
+            },
+            "username": {
+              "label": "Username",
+              "hint": "Usually your email address."
+            },
+            "password": {
+              "label": "Password",
+              "hint": "Your mailbox password or an app password."
+            },
+            "from_addr": {
+              "label": "Sender address",
+              "hint": "Defaults to the username."
+            }
+          }
+        }
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "removeTitle": "Remove this entry?",
+  "removeBody": "Everything stored in it is deleted. Values it inherits are not affected.",
+  "fixFields": "Please correct the marked fields.",
+  "fieldError": "{{field}}: {{reason}}",
+  "invalid": {
+    "integer": "Enter a whole number.",
+    "integerMin": "Enter a whole number of at least {{min}}.",
+    "integerMax": "Enter a whole number of at most {{max}}.",
+    "integerRange": "Enter a whole number from {{min}} to {{max}}.",
+    "number": "Enter a number.",
+    "numberMin": "Enter a number of at least {{min}}.",
+    "numberMax": "Enter a number of at most {{max}}.",
+    "numberRange": "Enter a number from {{min}} to {{max}}."
+  },
+  "resetFor": "Reset {{field}}",
+  "leaveEmpty": "Leave empty",
+  "leaveEmptyFor": "Leave {{field}} empty",
+  "unsupported": "Some settings of this section cannot be edited here: {{names}}."
+}

@@ -34,7 +34,8 @@ Filled in FE0 (2026-09-06). A later sprint spec that says "the API client" or "r
 | Website-Autoprofil | `settings/profile/AutoprofileReview.tsx`, `AutoprofileBanner.tsx` · data `src/lib/api/owner/autoprofile.ts` |
 | Sprint badge | `src/pages/telephony/_components/owner/SprintBadge.tsx` (`<SprintBadge sprint hint/>`, counted per usage) |
 | MaskedNumber | `src/components/voice/MaskedNumber.tsx` (hover / focus / long-press reveal and copy, role-gated) |
-| Role gating | `can()` / `useCan()` / `canRole()` in `src/stores/session.ts` (`OwnerAction`, `ROLE_ACTIONS`) |
+| Role gating | `can()` / `useCan()` / `canRole()` in `src/stores/session.ts` (`OwnerAction`, `ROLE_ACTIONS`); admin-only UI (application settings) uses `useIsAdmin()` instead — see `settings.md` |
+| Settings | data `src/lib/api/settings.ts` (`useSettingsSchema`, `useSettings`, `useUpdateSettings`) · renderer `src/components/settings/*` (`SettingsSection`, `SettingsForm`) · labels `voice-settings` — see `settings.md` |
 | User menu | `src/pages/telephony/_components/sidebar/UserMenu.tsx` (language DE/EN, logout; `useLogout`) |
 | Per-route error boundary | `src/pages/telephony/_components/shared/ViewErrorBoundary.tsx` |
 | API client | `src/lib/api/client.ts` — `api.get/post/put/patch/del`, `request()`, `publicRequest()`, `ApiError` (`code` = the auth layer's `error`), `onUnauthorized` (session lost), `qs()`; `src/lib/api/auth.ts` — `authApi.login/logout/me`, `loginErrorKind`; token refresh lives in `authedFetch` (`src/lib/pincerClient.ts`); `apiFetch` in `voice.ts` is an alias |
@@ -42,7 +43,7 @@ Filled in FE0 (2026-09-06). A later sprint spec that says "the API client" or "r
 | Generated types | `src/lib/api/generated/schema.d.ts` (+ `openapi.json` snapshot); `Schema<"CallSummary">` via `client.ts` |
 | Contract lock & scripts | `api-contract.lock` · `scripts/gen-api.mjs` (`npm run gen:api`) · `scripts/check-api.mjs` (`npm run check:api`) · `scripts/api-contract-lib.mjs` |
 | Query hooks folder | `src/lib/api/voice.ts` (voice endpoints, one file) · `src/lib/api/owner/<feature>.ts` for owner-app features (`overview.ts`: today stats, attention, residency, doctor, costs, calendar, telephony facts · `calls.ts`: owner history/detail vocabulary, filters, transcript, CSV) |
-| Session store | `src/stores/session.ts` — `useSession` (`connected`, `remembered`, `apiUrl`, `tenantId`, `role`, `userId`, `locale`, `returnTo`, `identity`, `login({identifier, password, remember})`, `logout()`), `defaultApiUrl`, `resolveReturnTo`, `resolveVoiceLocale`, `safeReturnTo` |
+| Session store | `src/stores/session.ts` — `useSession` (`connected`, `remembered`, `apiUrl`, `tenantId`, `role`, `userId`, `locale`, `returnTo`, `identity` (`{id, displayName, email, isAdmin}`), `login({identifier, password, remember})`, `logout()`), `defaultApiUrl`, `resolveReturnTo`, `resolveVoiceLocale`, `safeReturnTo`, `useIsAdmin` |
 | i18n init + namespaces | `src/i18n/index.ts` (platform) · `src/i18n/voice.ts` (owner app: `useVoiceT(ns)`, `voiceT`, `intlLocale`, `VOICE_NAMESPACES`) · `src/i18n/locales/{de,en}/voice/{common,nav,placeholders,auth,overview}.json`; one file per feature |
 | i18n lint & check | `eslint.config.js` (`OWNER_APP_FILES`, `i18next/no-literal-string`) · `scripts/i18n-check.mjs` (`npm run i18n:check`) |
 | UI primitives | `src/components/ui/*` (shadcn) + `empty-state.tsx`, `data-table.tsx` (FE0) — see `components.md` |
