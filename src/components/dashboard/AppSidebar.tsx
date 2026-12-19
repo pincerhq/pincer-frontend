@@ -30,6 +30,7 @@ import {
   MessageSquare,
   Phone,
   UserRound,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,7 @@ import {
   DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import { ProfilePanel } from '@/components/account/ProfilePanel';
+import { LazySettingsPanel } from '@/components/account/LazySettingsPanel';
 import { useVoiceT } from '@/i18n/voice';
 import { THEMES, useTheme, type Theme } from '@/contexts/ThemeContext';
 
@@ -131,7 +133,9 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
   const isChat = location.pathname === '/chat';
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const ta = useVoiceT('voice-account');
+  const ts = useVoiceT('voice-settings');
   const { theme, setTheme } = useTheme();
 
   const identity = useSession((s) => s.identity);
@@ -307,6 +311,10 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
                 <UserRound className="h-4 w-4" />
                 <span>{ta('menu')}</span>
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setSettingsOpen(true)} className="flex items-center space-x-2 cursor-pointer">
+                <SlidersHorizontal className="h-4 w-4" />
+                <span>{ts('panel.menu')}</span>
+              </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="flex items-center space-x-2 cursor-pointer">
                   <Globe className="h-4 w-4" />
@@ -359,6 +367,7 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
             </DropdownMenuContent>
           </DropdownMenu>
           <ProfilePanel open={profileOpen} onOpenChange={setProfileOpen} />
+          <LazySettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} />
 
         </div>
       </SidebarFooter>
