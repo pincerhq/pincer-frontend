@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Globe, LogOut, UserRound } from "lucide-react";
+import { Globe, LogOut, SlidersHorizontal, UserRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ProfilePanel } from "@/components/account/ProfilePanel";
+import { LazySettingsPanel } from "@/components/account/LazySettingsPanel";
 import { cn } from "@/lib/utils";
 import { useSession, type VoiceLocale } from "@/stores/session";
 import { useVoiceT } from "@/i18n/voice";
@@ -36,11 +37,13 @@ export function UserMenu({ collapsed = false, connected }: { collapsed?: boolean
   const tc = useVoiceT("voice-common");
   const ta = useVoiceT("voice-auth");
   const tp = useVoiceT("voice-account");
+  const ts = useVoiceT("voice-settings");
   const navigate = useNavigate();
   const locale = useSession((s) => s.locale);
   const setLocale = useSession((s) => s.setLocale);
   const doLogout = useLogout();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <>
@@ -65,6 +68,10 @@ export function UserMenu({ collapsed = false, connected }: { collapsed?: boolean
             <UserRound className="mr-2 h-4 w-4" aria-hidden="true" />
             {tp("menu")}
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+            <SlidersHorizontal className="mr-2 h-4 w-4" aria-hidden="true" />
+            {ts("panel.menu")}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="flex items-center gap-2 text-xs text-[var(--text-3)]">
             <Globe className="h-3.5 w-3.5" aria-hidden="true" />
@@ -82,6 +89,7 @@ export function UserMenu({ collapsed = false, connected }: { collapsed?: boolean
         </DropdownMenuContent>
       </DropdownMenu>
       <ProfilePanel open={profileOpen} onOpenChange={setProfileOpen} />
+      <LazySettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>
   );
 }
