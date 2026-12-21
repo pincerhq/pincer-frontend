@@ -150,10 +150,13 @@ test("an admin opens Settings right after Integrations and changes the applicati
   await openPlatformPage(page);
 
   const nav = await platformNav(page, isMobile);
+  // The link appears once `/api/identity/me` has answered; the list below does not wait for it.
+  const settings = nav.getByRole("link", { name: "Einstellungen", exact: true });
+  await expect(settings).toBeVisible();
   const links = await nav.getByRole("link").allTextContents();
   const integrations = links.findIndex((l) => l.trim() === "Integrations");
-  expect(links[integrations + 1]?.trim()).toBe("Settings");
-  await nav.getByRole("link", { name: "Settings" }).click();
+  expect(links[integrations + 1]?.trim()).toBe("Einstellungen");
+  await settings.click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
 
@@ -185,7 +188,9 @@ test("a non-admin has no Settings link and is sent from /settings to the dashboa
   await openPlatformPage(page);
   const nav = await platformNav(page, isMobile);
   await expect(nav.getByRole("link", { name: "Integrations" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  // The display name comes from `/api/identity/me`: from here on the admin flag is known, not pending.
+  await expect(nav.getByRole("button", { name: /Alice Owner/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Einstellungen", exact: true })).toHaveCount(0);
 
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/dashboard$/);

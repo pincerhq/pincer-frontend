@@ -150,7 +150,7 @@ All routes below are wrapped in `<ProtectedRoute>` and redirect to the login (`/
 | `/workflows` | Workflows |
 | `/integrations` | Integrations (dashboard) |
 | `/channels` | Channels |
-| `/settings` | Application settings, admins only (`AdminRoute` inside the page) — see `docs/app/settings.md` |
+| `/settings` | Application settings, admins only (`AdminRoute`) — see `docs/app/settings.md` |
 | `/billing` | Billing |
 | `/help` | Help |
 | `/demos` | Demos |

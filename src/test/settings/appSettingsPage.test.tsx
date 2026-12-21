@@ -1,23 +1,23 @@
 /**
  * The admin's application settings page (`/settings`) against a stubbed
- * backend, its gate (`AdminRoute`, inside the page) and its link in the platform sidebar:
- * only an admin sees either, and an admin who opens the page before
- * `/api/identity/me` has answered is not turned away.
+ * backend, and its gate (`AdminRoute`): only an admin sees the page, one who
+ * opens it before `/api/identity/me` has answered is not turned away, and an
+ * answer that does not come leaves a retry. Its sidebar link is tested in
+ * `src/test/app/sidebarSettingsLink.test.tsx`.
  */
-import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AppSidebar } from "@/components/dashboard/AppSidebar";
-import { SidebarProvider } from "@/components/ui/sidebar";
+import AdminRoute from "@/components/AdminRoute";
+import { SettingsSections } from "@/components/settings/SettingsSections";
 import { Toaster } from "@/components/ui/toaster";
 import AppSettingsPage from "@/pages/settings/AppSettingsPage";
-import { clearAuth, setAuth } from "@/lib/pincerClient";
+import { clearAuth } from "@/lib/pincerClient";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/stores/session";
-import { testIdentity } from "@/test/identity";
+import { signInAs, testIdentity } from "@/test/identity";
 import { APP_FALLBACK, appViewOf, applyAppPatch, emptyAppStore } from "./fixtures/appScope";
 import appSchema from "./fixtures/schema.app.json";
 
@@ -55,7 +55,7 @@ function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/settings" element={<AppSettingsPage />} />
+        <Route path="/settings" element={<AdminRoute><AppSettingsPage /></AdminRoute>} />
         <Route path="/dashboard" element={<p>landed on the dashboard</p>} />
       </Routes>
       <Toaster />
@@ -68,9 +68,8 @@ const rowOf = (input: HTMLElement) => input.closest("[data-field]") as HTMLEleme
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
-  setAuth({ apiUrl: "http://api.test", token: "access-1", refreshToken: "refresh-1", expiresAt: Date.now() + 1800_000, userId: "alice" });
-  useSession.getState().refresh();
-  useSession.setState({ locale: "en", identity: ADMIN });
+  signInAs(ADMIN);
+  useSession.setState({ locale: "en" });
 });
 
 afterEach(() => {
@@ -107,6 +106,48 @@ describe("AdminRoute", () => {
     await screen.findByRole("heading", { level: 1, name: "Settings" });
     useSession.setState({ identity: identity({ isAdmin: false }) });
     expect(await screen.findByText("landed on the dashboard")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["an admin", { is_admin: true }, "Settings"],
+    ["a non-admin", { is_admin: false }, null],
+  ])("offers a retry when the check failed, which then settles it for %s", async (_name, flag, heading) => {
+    const user = userEvent.setup();
+    backend();
+    const rest = fetchMock.getMockImplementation()!;
+    let up = false;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (new URL(String(url)).pathname !== "/api/identity/me") return rest(url, init);
+      return up ? json({ pincer_user_id: "alice", active: true, auth_method: "jwt", ...flag }) : json({ detail: "boom" }, 503);
+    });
+    useSession.setState({ identity: identity({ verified: false }) });
+    renderAt("/settings");
+    await act(() => useSession.getState().loadIdentity());
+    expect(screen.getByRole("alert")).toHaveTextContent("Your access could not be checked.");
+    expect(screen.getByRole("link", { name: "Back to the dashboard" })).toHaveAttribute("href", "/dashboard");
+
+    // Still down: the error comes back.
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    up = true;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    if (heading) expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+    else expect(await screen.findByText("landed on the dashboard")).toBeInTheDocument();
+  });
+
+  it("does not wait for ever for an answer that never comes", () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
+      useSession.setState({ identity: identity({ verified: false }) });
+      renderAt("/settings");
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(10_000));
+      expect(screen.getByRole("alert")).toHaveTextContent("Your access could not be checked.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -199,47 +240,59 @@ describe("AppSettingsPage", () => {
     expect(patchesTo("tools.email")).toEqual([{ use_system_mailbox: true }]);
   });
 
-  it("says so when the backend refuses the schema", async () => {
-    // The page uses the shared client, which retries a failed query once after a second.
-    const defaults = queryClient.getDefaultOptions();
-    queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retry: false } });
-    try {
-      fetchMock.mockResolvedValue(json({ detail: "This action requires an admin identity" }, 403));
-      renderAt("/settings");
-      expect(await screen.findByText("You are not allowed to change these settings.")).toBeInTheDocument();
-    } finally {
-      queryClient.setDefaultOptions(defaults);
+  it.each([
+    ["system.mail", { "SMTP host": "smtp.example.com", "SMTP port": "465", Username: "pincer@example.com", Password: "hunter2", "Sender address": "noreply@example.com" },
+      { smtp_host: "smtp.example.com", smtp_port: 465, username: "pincer@example.com", password: "hunter2", from_addr: "noreply@example.com" }],
+    ["tools.email", { "IMAP host": "imap.example.com", "IMAP port": "143", "SMTP host": "smtp.example.com", "SMTP port": "465" },
+      { imap_host: "imap.example.com", imap_port: 143, smtp_host: "smtp.example.com", smtp_port: 465 }],
+  ])("saves and resets every field of %s", async (ns, typed, saved) => {
+    const user = userEvent.setup();
+    backend();
+    renderAt("/settings");
+    await waitFor(() => expect(section(ns)).not.toBeNull());
+    const field = (label: string) => within(section(ns)).getByLabelText(new RegExp(`^${label}`));
+    await waitFor(() => expect(field("SMTP host")).toBeInTheDocument());
+
+    for (const [label, value] of Object.entries(typed)) await user.type(field(label), value);
+    await user.click(within(section(ns)).getByRole("button", { name: "Save" }));
+
+    // A field can be reset once it is stored; a secret says Clear.
+    for (const label of Object.keys(typed)) {
+      await user.click(await within(section(ns)).findByRole("button", { name: `${label === "Password" ? "Clear" : "Reset"} ${label}` }));
     }
+    await user.click(within(section(ns)).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(section(ns)).queryByText("Set here")).toBeNull());
+    expect(patchesTo(ns)).toEqual([saved, Object.fromEntries(Object.keys(saved).map((f) => [f, null]))]);
   });
 });
 
-describe("Settings in the platform sidebar", () => {
-  function renderSidebar() {
-    const wrap = (ui: ReactNode) => (
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <SidebarProvider>{ui}</SidebarProvider>
-        </MemoryRouter>
-      </QueryClientProvider>
+describe("SettingsSections for the app scope", () => {
+  const renderSections = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <SettingsSections scope="app" initiallyOpen="all" emptyText="empty" errorText="failed" />
+      </QueryClientProvider>,
     );
-    render(wrap(<AppSidebar />));
-  }
-  const navLinks = () => screen.getAllByRole("link").map((l) => l.textContent?.trim());
+    return client;
+  };
 
-  it("sits right after Integrations for an admin", () => {
-    renderSidebar();
-    const links = navLinks();
-    expect(links[links.indexOf("Integrations") + 1]).toBe("Settings");
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+  it("says so when the backend refuses the schema", async () => {
+    fetchMock.mockResolvedValue(json({ detail: "This action requires an admin identity" }, 403));
+    renderSections();
+    expect(await screen.findByText("You are not allowed to change these settings.")).toBeInTheDocument();
   });
 
-  it.each([
-    ["a non-admin", identity({ isAdmin: false })],
-    ["an identity whose admin flag is not known yet", identity({ verified: false })],
-  ])("is not shown to %s", (_name, who) => {
-    useSession.setState({ identity: who });
-    renderSidebar();
-    expect(screen.getByRole("link", { name: "Integrations" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+  it("asks for nothing without the admin flag, and hides what was loaded once it is withdrawn", async () => {
+    backend();
+    useSession.setState({ identity: identity() });
+    renderSections();
+    expect(screen.getByText("You are not allowed to change these settings.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() => useSession.setState({ identity: ADMIN }));
+    expect(await screen.findByRole("button", { name: "System mail" })).toBeInTheDocument();
+    act(() => useSession.setState({ identity: identity() }));
+    expect(screen.queryByRole("button", { name: "System mail" })).toBeNull();
   });
 });

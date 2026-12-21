@@ -46,7 +46,7 @@ Never read or write `pincer.web.auth` directly: `src/lib/pincerClient.ts` owns t
 
 ```ts
 const connected = useSession((s) => s.connected);
-const identity = useSession((s) => s.identity); // { id, displayName, email, isAdmin, verified } | null
+const identity = useSession((s) => s.identity); // { id, displayName, email, isAdmin, verified, failed } | null
 const isAdmin = useIsAdmin(); // may see the application settings (docs/app/settings.md)
 useSession.getState().logout();
 ```

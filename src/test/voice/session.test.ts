@@ -129,32 +129,59 @@ describe("login", () => {
     expect(renderHook(() => useAdminAccess()).result.current).toBe("denied");
   });
 
-  it("keeps an admin's access while the same person signs in again", async () => {
-    let answer: ((r: Response) => void) | null = null;
-    fetchMock.mockImplementation(
-      backend({
-        "/api/auth/login": () => json(PAIR),
-        "/api/identity/me": () =>
-          answer === null && fetchMock.mock.calls.filter((c) => String(c[0]).endsWith("/api/identity/me")).length === 1
-            ? json({ ...ME, is_admin: true, active: true, auth_method: "jwt" })
-            : new Promise<Response>((resolve) => (answer = resolve)),
-      }),
-    );
+  describe("signing in over an admin's session", () => {
+    const ADMIN = { ...ME, is_admin: true, active: true, auth_method: "jwt" };
+
+    it.each([
+      ["someone else", "bob", "http://api.test", true],
+      ["the same user name on another backend", "alice", "http://other.test", true],
+      ["the same person", "alice", "http://api.test", false],
+    ])("does not carry the admin flag over to %s", async (_name, userId, apiUrl, clearsCache) => {
+      fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json(ADMIN) }));
+      await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
+      expect(useSession.getState().identity).toMatchObject({ verified: true, isAdmin: true });
+      queryClient.setQueryData(["probe"], "what alice loaded");
+
+      let answer: ((r: Response) => void) | undefined;
+      fetchMock.mockImplementation(
+        backend({
+          "/api/auth/login": () => json({ ...PAIR, pincer_user_id: userId }),
+          "/api/identity/me": () => new Promise<Response>((resolve) => (answer = resolve)),
+        }),
+      );
+      const again = useSession.getState().login({ identifier: userId, password: "pw", apiUrl });
+      await vi.waitFor(() => expect(answer).toBeDefined());
+      expect(useSession.getState().identity).toMatchObject({ id: userId, verified: false, isAdmin: false });
+      expect(queryClient.getQueryData(["probe"])).toBe(clearsCache ? undefined : "what alice loaded");
+      answer!(json({ ...ME, pincer_user_id: userId }));
+      await again;
+      queryClient.clear();
+    });
+  });
+
+  it("asks who is signed in when another tab signed in as someone else", async () => {
+    fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json(ME) }));
     await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
     const access = renderHook(() => useAdminAccess());
-    expect(access.result.current).toBe("admin");
-    let again!: Promise<void>;
-    act(() => {
-      again = useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
-    });
-    await vi.waitFor(() => expect(answer).not.toBeNull());
-    // `/me` is in the air again: what it said last still holds.
-    expect(access.result.current).toBe("admin");
-    await act(async () => {
-      answer!(json({ ...ME, is_admin: false, active: true, auth_method: "jwt" }));
-      await again;
-    });
     expect(access.result.current).toBe("denied");
+
+    fetchMock.mockImplementation(backend({ "/api/identity/me": () => json({ ...ME, pincer_user_id: "bob", is_admin: true, active: true, auth_method: "jwt" }) }));
+    setAuth({ ...getAuth()!, userId: "bob" });
+    // No focus, visibility or online event: the window was visible all along.
+    act(() => useSession.getState().refresh());
+    expect(access.result.current).toBe("pending");
+    await vi.waitFor(() => expect(access.result.current).toBe("admin"));
+    expect(useSession.getState().identity?.id).toBe("bob");
+  });
+
+  it("does not ask again when another tab only refreshed its tokens", async () => {
+    fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json(ME) }));
+    await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
+    fetchMock.mockClear();
+    setAuth({ ...getAuth()!, token: "access-2" });
+    useSession.getState().refresh();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useSession.getState().identity?.verified).toBe(true);
   });
 
   describe("when /api/identity/me does not answer", () => {
@@ -229,8 +256,9 @@ describe("login", () => {
     fetchMock.mockImplementation(backend({ "/api/auth/login": () => json(PAIR), "/api/identity/me": () => json({ detail: "boom" }, 500) }));
     await useSession.getState().login({ identifier: "alice", password: "pw", apiUrl: "http://api.test" });
     expect(useSession.getState().connected).toBe(true);
-    // Not known, rather than known not to be an admin: an admin-only route waits.
-    expect(useSession.getState().identity).toEqual({ id: "alice", displayName: null, email: null, isAdmin: false, verified: false });
+    // Not known, rather than known not to be an admin: an admin-only route offers a retry.
+    expect(renderHook(() => useAdminAccess()).result.current).toBe("unavailable");
+    expect(useSession.getState().identity).toEqual({ id: "alice", displayName: null, email: null, isAdmin: false, verified: false, failed: true });
   });
 
   it.each([

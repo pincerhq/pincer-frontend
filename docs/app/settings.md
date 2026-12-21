@@ -13,13 +13,14 @@ Both screens build on the same groundwork: the admin flag, the API layer and the
 
 ## Application settings page — `src/pages/settings/AppSettingsPage.tsx`
 
-**Link.** "Settings" sits in the platform sidebar right after Integrations (the phone's sidebar sheet too), shown only when `useIsAdmin()` is true.
+**Link.** "Settings" / "Einstellungen" sits in the platform sidebar right after Integrations (the phone's sidebar sheet too), shown only when `useIsAdmin()` is true.
 
-**Route.** `/settings` is a lazy route inside `Protected`. The page wraps itself in `AdminRoute` (`src/components/AdminRoute.tsx`), so the gate loads with the page rather than with every platform screen. It reads `useAdminAccess()`:
+**Route.** `/settings` is a lazy route inside `Protected`. The route wraps the page in `AdminRoute` (`src/components/AdminRoute.tsx`), itself lazy: it needs the voice translations, which stay out of the platform entry. It reads `useAdminAccess()`:
 
 | Access | When | Shows |
 |---|---|---|
-| `pending` | `/me` has not answered for this identity yet (also while its first answer keeps failing) | "Checking your access …"; nothing is requested |
+| `pending` | `/me` has not answered for this identity yet | "Checking your access …"; nothing is requested |
+| `unavailable` | `/me` failed and has never answered for this identity (or took longer than 10 s, a limit of the route) | an error with Try again and a link to the dashboard |
 | `denied` | `/me` answered: not an admin | redirect to `/dashboard` |
 | `admin` | `/me` answered: an admin | the page |
 
@@ -31,7 +32,9 @@ An admin who opens `/settings` directly is never bounced before `/me` answers. I
 
 Each field shows its source (default, env, set here) and the env vars that can set it. Reset returns it to the env or default value. A save replaces the cached view and makes the user views fetch again, so a change applies without a reload.
 
-The page follows the session locale through `voice-settings` (`page.*`); the sidebar link is English like its siblings.
+The page follows the session locale through `voice-settings` (`page.*`), and so does its sidebar link (`page.title`); the links beside it are still English literals.
+
+The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx`): sidebar, phone menu bar, crumb, title, description. Use it for new platform pages; Integrations and Tasks still spell it out.
 
 ## User settings panel — `src/components/account/SettingsPanel.tsx`
 
@@ -59,9 +62,10 @@ The admin's application settings page keeps the plain name "Settings", so the tw
 
 ## Admin flag
 
-`useSession().identity.isAdmin` (hook: `useIsAdmin()`) comes from `GET /api/identity/me`. It is true only when the answer has `is_admin: true`, `active: true` and `auth_method: "jwt"`: the backend refuses the app routes to an admin's API key. It is `false` until `/me` has answered and after sign-out. `identity.verified` says whether `/me` has answered for this identity at least once, so "not an admin" and "not known yet" are told apart: `useAdminAccess()` is `pending`, `admin` or `denied`. A later reload that fails keeps the last answer. Signing in again as the same person keeps it too until `/me` answers, so an admin's link and page do not blink out.
+`useSession().identity.isAdmin` (hook: `useIsAdmin()`) comes from `GET /api/identity/me`. It is true only when the answer has `is_admin: true`, `active: true` and `auth_method: "jwt"`: the backend refuses the app routes to an admin's API key. It is `false` until `/me` has answered and after sign-out. `identity.verified` says whether `/me` has answered for this identity at least once, so "not an admin" and "not known yet" are told apart: `useAdminAccess()` is `pending`, `unavailable` (`identity.failed`: the last try failed and none has answered yet), `admin` or `denied`. This is a deliberate extension of the plain flag: with `isAdmin` alone, an admin who opens `/settings` directly would be sent away before `/me` answers. A later reload that fails keeps the last answer. Every sign-in starts from "not known".
 
 - A failed `/me` never fails a sign-in. It is asked again after 30 s, and when the tab gets focus back or the browser comes back online.
+- When another tab signs in as someone else, or on another backend, `/me` is asked at once: the window may stay visible, so no refocus would do it.
 - On refocus, an answer older than 5 min is asked again too, so a changed admin flag shows up without a reload.
 
 It is separate from `can()` / `ROLE_ACTIONS`. The role is not loaded from the server yet (everyone is `owner`), and an admin is an identity flag, not a role. The backend checks it again on every app settings request; the flag only decides what the UI shows. The application settings page gates on it (above).
@@ -90,6 +94,7 @@ The responses are untyped in the contract, so these types are hand-written.
 
 ## Form renderer — `src/components/settings/`
 
+- `SettingsSections` — every namespace of a scope as an accordion, with the loading, error and empty lines. The page and the panel both use it. For `app` it asks only when `useIsAdmin()`, whatever wraps it.
 - `SettingsSection` — one `AccordionItem` per namespace. It loads its view on mount, open or not, so a closed section can show "needs setup" while the backend's `missing` is not empty. The content stays mounted while closed, so typed values survive collapsing it.
 - `useSettingsForm` — the form's state on `react-hook-form`: each field's state in the view, marks, what Save would send, the save.
 - `SettingsForm` — the view:

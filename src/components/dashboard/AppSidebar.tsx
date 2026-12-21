@@ -30,6 +30,7 @@ import {
   MessageSquare,
   Phone,
   Settings,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -69,7 +70,17 @@ interface AppSidebarProps {
   onNewChat?: () => void;
 }
 
-const navigationItems = [
+interface NavigationItem {
+  title: string;
+  /** Label from `voice-settings`; an item without one shows `title`. */
+  titleKey?: 'page.title';
+  url: string;
+  icon: LucideIcon;
+  /** Shown to admins only (the route checks again). */
+  adminOnly?: boolean;
+}
+
+const navigationItems: NavigationItem[] = [
   {
     title: "Dashboard",
     url: "/dashboard",
@@ -97,9 +108,9 @@ const navigationItems = [
   },
   {
     title: "Settings",
+    titleKey: 'page.title',
     url: "/settings",
     icon: Settings,
-    /** Application settings: shown to admins only (the route checks again). */
     adminOnly: true,
   },
 ];
@@ -139,12 +150,14 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
   const ta = useVoiceT('voice-account');
+  const ts = useVoiceT('voice-settings');
   const isAdmin = useIsAdmin();
   const { theme, setTheme } = useTheme();
 
   const identity = useSession((s) => s.identity);
   const userLabel = identity?.displayName || identity?.email || identity?.id || '';
 
+  const label = (item: NavigationItem) => (item.titleKey ? ts(item.titleKey) : item.title);
   const getInitials = (label: string) => label.slice(0, 2).toUpperCase();
 
   const handleLogout = () => {
@@ -182,11 +195,11 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
                   <SidebarMenuButton 
                     asChild 
                     isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={state === "collapsed" ? item.title : undefined}
+                    tooltip={state === "collapsed" ? label(item) : undefined}
                   >
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
+                      <span>{label(item)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

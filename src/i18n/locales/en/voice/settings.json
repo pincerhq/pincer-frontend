@@ -171,6 +171,9 @@
     "title": "Settings",
     "description": "Application settings for every identity on this instance. Only admins see this page.",
     "checking": "Checking your access …",
+    "accessError": "Your access could not be checked. Please try again.",
+    "retry": "Try again",
+    "toDashboard": "Back to the dashboard",
     "empty": "There are no application settings to change yet.",
     "schemaError": "The application settings could not be loaded. Please try again."
   }
