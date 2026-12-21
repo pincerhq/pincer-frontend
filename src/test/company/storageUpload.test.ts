@@ -74,7 +74,7 @@ describe('uploadFile', () => {
     ];
     await expect(uploadFile('hr', file())).resolves.toEqual(stored);
     expect(refreshCalls).toHaveLength(1);
-    expect(sent.map((s) => s.authorization)).toEqual(['Bearer access', 'Bearer fresh']);
+    expect(sent.map((s) => s.authorization)).toEqual(['Bearer access-1', 'Bearer fresh']);
     expect(getAuth()?.token).toBe('fresh');
   });
 
@@ -110,11 +110,11 @@ describe('uploadFile', () => {
     refreshAnswer = () => json({ detail: 'down' }, 503);
     answers = [{ status: 401, body: { error: 'token_expired' } }];
     await expect(uploadFile('hr', file())).rejects.toMatchObject({ status: 401 });
-    expect(getAuth()?.token).toBe('access');
+    expect(getAuth()?.token).toBe('access-1');
 
     answers = [{ status: 401, body: { detail: 'Not allowed here' } }];
     await expect(uploadFile('hr', file())).rejects.toMatchObject({ status: 401, message: 'Not allowed here' });
-    expect(getAuth()?.token).toBe('access');
+    expect(getAuth()?.token).toBe('access-1');
   });
 
   it('reads a validation error like any other API error', async () => {

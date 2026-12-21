@@ -6,8 +6,8 @@ import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { setAuth } from '@/lib/pincerClient';
 import { useSession } from '@/stores/session';
+import { signInAs } from '@/test/identity';
 
 export const API = 'http://api.test';
 
@@ -40,8 +40,7 @@ export function fakeBackend(handle: (call: Call) => Response | Promise<Response>
 }
 
 export function signIn(role: 'owner' | null = 'owner') {
-  setAuth({ apiUrl: API, token: 'access', refreshToken: 'refresh', expiresAt: Date.now() + 1800_000, userId: 'alice' });
-  useSession.getState().refresh();
+  signInAs();
   useSession.setState({ role });
 }
 

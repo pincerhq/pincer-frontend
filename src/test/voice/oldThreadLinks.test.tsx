@@ -4,9 +4,10 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { clearAuth, setAuth } from '@/lib/pincerClient';
+import { clearAuth } from '@/lib/pincerClient';
 import { queryClient } from '@/lib/queryClient';
 import { useSession } from '@/stores/session';
+import { signInAs } from '@/test/identity';
 import App from '@/App';
 
 const ID = '01a221f0-00cd-73ed-bd48-63cbe748b417';
@@ -86,8 +87,7 @@ describe('old thread links from call reports', () => {
           : json({ detail: 'Not found' }, 404),
       ),
     );
-    setAuth({ apiUrl: 'http://api.test', token: 'access-1', refreshToken: 'refresh-1', expiresAt: Date.now() + 1800_000, userId: 'alice' });
-    useSession.getState().refresh();
+    signInAs();
 
     open(`${OLD_LINK}?from=report#calls`);
 

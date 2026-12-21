@@ -1,7 +1,6 @@
 
 import { useLocation, Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { useSession } from '@/stores/session';
+import { useIsAdmin, useSession, type VoiceLocale } from '@/stores/session';
 import {
   Sidebar,
   SidebarContent,
@@ -24,11 +23,12 @@ import {
   Brain,
   LogOut,
   Globe,
-  Check,
   SunMoon,
   Pencil,
   MessageSquare,
   Phone,
+  Settings,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -68,32 +68,22 @@ interface AppSidebarProps {
   onNewChat?: () => void;
 }
 
-const navigationItems = [
-  {
-    title: "Dashboard",
-    url: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Chat",
-    url: "/chat",
-    icon: MessageCircle,
-  },
-  {
-    title: "Tasks",
-    url: "/tasks",
-    icon: ClipboardCheck,
-  },
-  {
-    title: "Company",
-    url: "/company-brain",
-    icon: Brain,
-  },
-  {
-    title: "Integrations",
-    url: "/integrations",
-    icon: Puzzle,
-  },
+interface NavigationItem {
+  /** Its label is `apps.<key>` in `voice-nav`, which the telephony app's links to these pages use too. */
+  key: 'dashboard' | 'chat' | 'tasks' | 'company' | 'integrations' | 'settings' | 'telephony';
+  url: string;
+  icon: LucideIcon;
+  /** Shown to admins only (the route checks again). */
+  adminOnly?: boolean;
+}
+
+const navigationItems: NavigationItem[] = [
+  { key: 'dashboard', url: '/dashboard', icon: LayoutDashboard },
+  { key: 'chat', url: '/chat', icon: MessageCircle },
+  { key: 'tasks', url: '/tasks', icon: ClipboardCheck },
+  { key: 'company', url: '/company-brain', icon: Brain },
+  { key: 'integrations', url: '/integrations', icon: Puzzle },
+  { key: 'settings', url: '/settings', icon: Settings, adminOnly: true },
 ];
 
 /**
@@ -101,36 +91,23 @@ const navigationItems = [
  * on a fixed rail down the right edge; two tiles did not earn a whole rail, so
  * they moved in here where the rest of the navigation already is.
  */
-const appItems = [
-  {
-    title: "Telephony",
-    url: "/telephony",
-    icon: Phone,
-  },
-];
+const appItems: NavigationItem[] = [{ key: 'telephony', url: '/telephony', icon: Phone }];
 
-const languages = [
-  { code: 'en', label: 'English' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'fr', label: 'Français' },
-  { code: 'es', label: 'Español' },
-  { code: 'it', label: 'Italiano' },
-  { code: 'pt', label: 'Português' },
-  { code: 'nl', label: 'Nederlands' },
-  { code: 'pl', label: 'Polski' },
-  { code: 'sv', label: 'Svenska' },
-  { code: 'no', label: 'Norsk' },
-];
-
+/** The languages the app is translated into, as in the telephony app's pickers. */
+const LOCALES: VoiceLocale[] = ['de', 'en'];
 
 export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChatId, onSelectChat, onNewChat }: AppSidebarProps = {}) {
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const navigate = useNavigate();
   const isChat = location.pathname === '/chat';
-  const [selectedLanguage, setSelectedLanguage] = useState('en');
+  const locale = useSession((s) => s.locale);
+  const setLocale = useSession((s) => s.setLocale);
   const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
   const ta = useVoiceT('voice-account');
+  const tn = useVoiceT('voice-nav');
+  const tc = useVoiceT('voice-common');
+  const isAdmin = useIsAdmin();
   const { theme, setTheme } = useTheme();
 
   const identity = useSession((s) => s.identity);
@@ -168,16 +145,16 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
           <SidebarGroupLabel>Worker Management</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigationItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+              {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => (
+                <SidebarMenuItem key={item.key}>
                   <SidebarMenuButton 
                     asChild 
                     isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={state === "collapsed" ? item.title : undefined}
+                    tooltip={state === "collapsed" ? tn(`apps.${item.key}`) : undefined}
                   >
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
+                      <span>{tn(`apps.${item.key}`)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -191,15 +168,15 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
           <SidebarGroupContent>
             <SidebarMenu>
               {appItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.key}>
                   <SidebarMenuButton
                     asChild
                     isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={state === "collapsed" ? item.title : undefined}
+                    tooltip={state === "collapsed" ? tn(`apps.${item.key}`) : undefined}
                   >
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
+                      <span>{tn(`apps.${item.key}`)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -311,24 +288,22 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="flex items-center space-x-2 cursor-pointer">
                   <Globe className="h-4 w-4" />
-                  <span>Language</span>
+                  <span>{tc('language.label')}</span>
                   <span className="ml-auto text-xs text-[color:var(--text-5)] mr-1">
-                    {languages.find(l => l.code === selectedLanguage)?.label}
+                    {tc(`language.${locale}`)}
                   </span>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-44 bg-[color:var(--paper)] border shadow-lg">
-                  {languages.map((lang) => (
-                    <DropdownMenuItem
-                      key={lang.code}
-                      onClick={() => setSelectedLanguage(lang.code)}
-                      className="flex items-center justify-between cursor-pointer"
-                    >
-                      <span>{lang.label}</span>
-                      {selectedLanguage === lang.code && (
-                        <Check className="h-3.5 w-3.5 text-[color:var(--ink)]" />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
+                  <DropdownMenuRadioGroup
+                    value={locale}
+                    onValueChange={(value) => setLocale(value as VoiceLocale)}
+                  >
+                    {LOCALES.map((option) => (
+                      <DropdownMenuRadioItem key={option} value={option} className="cursor-pointer">
+                        {tc(`language.${option}`)}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSub>

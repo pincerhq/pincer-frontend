@@ -21,6 +21,9 @@ const CompanyHome = lazy(() => import('./pages/company/CompanyHome'));
 const Chat = lazy(() => import('./pages/Chat'));
 const Tasks = lazy(() => import('./pages/Tasks'));
 const IntegrationsPage = lazy(() => import('./pages/IntegrationsPage'));
+// Lazy like the page it guards: it brings the voice translations, which the entry does without.
+const AdminRoute = lazy(() => import('./components/AdminRoute'));
+const AppSettingsPage = lazy(() => import('./pages/settings/AppSettingsPage'));
 
 const TelephonyHome = lazy(() => import('./pages/telephony/TelephonyHome'));
 
@@ -70,6 +73,8 @@ function App() {
             <Route path="/chat" element={<Protected><Chat /></Protected>} />
             <Route path="/tasks" element={<Protected><Tasks /></Protected>} />
             <Route path="/integrations" element={<Protected><IntegrationsPage /></Protected>} />
+            {/* Application settings: admins only; AdminRoute waits for the admin flag. */}
+            <Route path="/settings" element={<Protected><AdminRoute><AppSettingsPage /></AdminRoute></Protected>} />
 
             {/* Owner login (FE1): creates the session, so it lives outside ProtectedRoute */}
             <Route

@@ -166,5 +166,15 @@
     "empty": "Für Sie gibt es noch nichts einzurichten.",
     "schemaError": "Ihre Einstellungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
     "loadError": "„Meine Einstellungen“ konnte nicht geladen werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
+  },
+  "page": {
+    "title": "Einstellungen",
+    "description": "Anwendungseinstellungen für alle Identitäten dieser Instanz. Nur Admins sehen diese Seite.",
+    "checking": "Zugriff wird geprüft …",
+    "accessError": "Ihr Zugriff konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
+    "toDashboard": "Zum Dashboard",
+    "empty": "Es gibt noch keine Anwendungseinstellungen zu ändern.",
+    "schemaError": "Die Anwendungseinstellungen konnten nicht geladen werden. Bitte versuchen Sie es erneut."
   }
 }

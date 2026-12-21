@@ -8,8 +8,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { settingsKeys, useSettings, useSettingsSchema, useUpdateSettings, type SettingsView } from "@/lib/api/settings";
-import { clearAuth, setAuth } from "@/lib/pincerClient";
-import { useSession } from "@/stores/session";
+import { clearAuth } from "@/lib/pincerClient";
+import { signInAs } from "@/test/identity";
 import { json } from "./fixtures/response";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -25,8 +25,7 @@ const calls = () => fetchMock.mock.calls.map((c) => `${c[1]?.method ?? "GET"} ${
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.stubGlobal("fetch", fetchMock);
-  setAuth({ apiUrl: "http://api.test", token: "access-1", refreshToken: "refresh-1", expiresAt: Date.now() + 1800_000, userId: "alice" });
-  useSession.getState().refresh();
+  signInAs();
 });
 
 afterEach(() => {

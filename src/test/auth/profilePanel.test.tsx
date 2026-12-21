@@ -8,10 +8,11 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { clearAuth, getAuth, setAuth } from '@/lib/pincerClient';
+import { clearAuth, getAuth } from '@/lib/pincerClient';
 import { useSession } from '@/stores/session';
 import { Toaster } from '@/components/ui/toaster';
 import { ProfilePanel } from '@/components/account/ProfilePanel';
+import { signInAs, testIdentity } from '@/test/identity';
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
@@ -30,9 +31,7 @@ function backend(change: () => Response | Promise<Response>) {
 }
 
 function signIn(persist = false) {
-  setAuth({ apiUrl: 'http://api.test', token: 'access-1', refreshToken: 'refresh-1', expiresAt: Date.now() + 1800_000, userId: 'alice' }, { persist });
-  useSession.getState().refresh();
-  useSession.setState({ identity: { id: 'alice', displayName: 'Alice', email: 'alice@example.com', isAdmin: false } });
+  signInAs(testIdentity({ email: 'alice@example.com' }), { persist });
 }
 
 function Host() {
@@ -88,7 +87,7 @@ describe('profile panel', () => {
   });
 
   it('falls back to the id while the name is unknown', () => {
-    useSession.setState({ identity: { id: 'alice', displayName: null, email: null, isAdmin: false } });
+    useSession.setState({ identity: testIdentity({ displayName: null }) });
     render(<Host />);
     expect(screen.getByText('alice')).toBeInTheDocument();
     expect(screen.getByText('Not set')).toBeInTheDocument();

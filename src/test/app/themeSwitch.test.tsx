@@ -13,13 +13,14 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { useSession } from '@/stores/session';
 import { mockOS } from './osColorScheme';
+import { testIdentity } from '@/test/identity';
 
 let os: ReturnType<typeof mockOS> | undefined;
 
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.classList.remove('dark');
-  useSession.setState({ locale: 'en', identity: { id: 'alice', displayName: 'Alice', email: null, isAdmin: false } });
+  useSession.setState({ locale: 'en', identity: testIdentity() });
 });
 
 afterEach(() => {

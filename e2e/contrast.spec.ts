@@ -11,7 +11,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { E2E_USER, loginAsOwner, mockBackend } from "./helpers";
+import { E2E_USER, blockingViolations, loginAsOwner, mockBackend } from "./helpers";
 
 type Route = {
   name: string;
@@ -226,7 +226,7 @@ for (const scheme of SCHEMES) {
         // A light page passing a "dark" contrast check would test nothing.
         if (scheme === "dark") await expectDark(page, route);
         const results = await analyse(page);
-        const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+        const blocking = blockingViolations(results);
         const nodes = blocking.flatMap((v) => v.nodes.map(describeNode));
         expect(nodes, `${route.path} in ${scheme}: ${nodes.length} node(s) fail color-contrast\n${nodes.join("\n")}`).toEqual([]);
       });

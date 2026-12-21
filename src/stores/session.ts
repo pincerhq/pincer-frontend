@@ -32,6 +32,7 @@ import {
   normalizeApiUrl,
   onAuthLost,
   setAuth,
+  type PincerAuth,
 } from "@/lib/pincerClient";
 import { authApi, isAdminIdentity } from "@/lib/api/auth";
 import { queryClient } from "@/lib/queryClient";
@@ -135,11 +136,23 @@ export interface SessionIdentity {
    * every settings request, so this only decides what the UI shows.
    */
   isAdmin: boolean;
+  /**
+   * `GET /api/identity/me` has answered for this identity at least once, so
+   * `isAdmin` is known rather than assumed. False until the first answer (and
+   * while the first one keeps failing). A later reload that fails keeps the
+   * last answer, so it stays true.
+   */
+  verified: boolean;
+  /**
+   * The last `GET /api/identity/me` failed and none has answered for this
+   * identity yet: a screen that needs the answer shows an error, not a wait.
+   */
+  failed: boolean;
 }
 
 /** Who is signed in before `GET /api/identity/me` has answered: the id only, no admin rights. */
 function emptyIdentity(id: string): SessionIdentity {
-  return { id, displayName: null, email: null, isAdmin: false };
+  return { id, displayName: null, email: null, isAdmin: false, verified: false, failed: false };
 }
 
 export interface SessionState {
@@ -267,6 +280,23 @@ function forgetIdentityLoad(): void {
   identityLoadedAt = 0;
 }
 
+/** Whose session it is: a user id means nothing without the backend it belongs to. */
+interface SessionKey {
+  apiUrl: string | null;
+  userId: string | null;
+}
+
+/** The key of a stored session record. */
+const keyOf = (auth: PincerAuth | null): SessionKey => ({ apiUrl: auth?.apiUrl ?? null, userId: auth?.userId ?? null });
+
+/** The key of the session this store shows. */
+const shownKey = (s: Pick<SessionState, "apiUrl" | "identity">): SessionKey => ({ apiUrl: s.apiUrl, userId: s.identity?.id ?? null });
+
+/** The same person on the same backend; two signed-out sides are no session at all. */
+function isSameSession(a: SessionKey, b: SessionKey): boolean {
+  return a.userId !== null && a.userId === b.userId && a.apiUrl === b.apiUrl;
+}
+
 export const useSession = create<SessionState>((set, get) => {
   const auth = getAuth();
   return {
@@ -289,8 +319,9 @@ export const useSession = create<SessionState>((set, get) => {
       // failed attempt leaves whatever session there was untouched.
       const pair = await authApi.login(url, identifier.trim(), password);
       // Signing in over someone else's session: what they loaded is not this person's.
-      if (get().identity?.id !== pair.pincer_user_id) queryClient.clear();
-      setAuth(authFromTokenPair(url, pair), { persist: remember });
+      const auth = authFromTokenPair(url, pair);
+      if (!isSameSession(keyOf(auth), shownKey(get()))) queryClient.clear();
+      setAuth(auth, { persist: remember });
       forgetIdentityLoad();
       set({
         apiUrl: url,
@@ -374,39 +405,42 @@ export const useSession = create<SessionState>((set, get) => {
 
     refresh() {
       const current = getAuth();
+      const previous = get().identity;
+      const same = isSameSession(shownKey(get()), keyOf(current));
       // Another tab signed out or signed in as someone else: the cache is the
       // previous identity's. Mounted views start over with the new one's data.
       if (!current) queryClient.clear();
-      else if (get().identity && get().identity?.id !== current.userId) void queryClient.resetQueries();
-      // Someone else, or no one: the last `/me` answer was not theirs; the next refocus asks again.
-      if (get().identity?.id !== current?.userId) forgetIdentityLoad();
+      else if (previous && !same) void queryClient.resetQueries();
+      // Someone else, or no one: the last `/me` answer was not theirs.
+      if (!same) forgetIdentityLoad();
       set({
         apiUrl: current?.apiUrl ?? null,
         connected: current !== null,
         remembered: isAuthPersisted(),
         role: current ? (get().role ?? "owner") : null,
         lastDisconnect: current !== null ? null : get().lastDisconnect,
-        identity: !current
-          ? null
-          : get().identity?.id === current.userId
-            ? get().identity
-            : emptyIdentity(current.userId),
+        identity: !current ? null : same ? previous : emptyIdentity(current.userId),
       });
+      // This window may stay visible, so no refocus would ask for the new one.
+      if (current && !same) void get().loadIdentity();
     },
 
     async loadIdentity() {
-      const userId = getAuth()?.userId;
-      if (!userId) return;
+      const asked = getAuth();
+      if (!asked) return;
+      const { userId } = asked;
       try {
         const me = await authApi.me();
         // Signed out, or signed in as someone else, while this was in the air.
-        if (getAuth()?.userId !== userId) return;
+        if (!isSameSession(keyOf(asked), keyOf(getAuth()))) return;
         set({
           identity: {
             id: me.pincer_user_id ?? userId,
             displayName: me.display_name ?? null,
             email: me.email ?? null,
             isAdmin: isAdminIdentity(me),
+            verified: true,
+            failed: false,
           },
         });
         identityLoadedAt = Date.now();
@@ -414,10 +448,13 @@ export const useSession = create<SessionState>((set, get) => {
       } catch {
         // Never fail a sign-in on it, but do not settle for it either: the
         // admin flag comes from here, so ask again in a while (and on refocus).
-        if (getAuth()?.userId !== userId || identityRetry !== null) return;
+        if (!isSameSession(keyOf(asked), keyOf(getAuth()))) return;
+        const identity = get().identity;
+        if (identity && !identity.verified) set({ identity: { ...identity, failed: true } });
+        if (identityRetry !== null) return;
         identityRetry = setTimeout(() => {
           identityRetry = null;
-          if (getAuth()?.userId === userId) void get().loadIdentity();
+          if (isSameSession(keyOf(asked), keyOf(getAuth()))) void get().loadIdentity();
         }, IDENTITY_RETRY_MS);
       }
     },
@@ -436,6 +473,22 @@ function refreshIdentityIfStale(): void {
 /** Whether the signed-in identity may see the application settings. */
 export function useIsAdmin(): boolean {
   return useSession((s) => s.identity?.isAdmin === true);
+}
+
+/** What is known of the admin flag: `pending` until `/api/identity/me` has answered, `unavailable` once it failed instead. */
+export type AdminAccess = "pending" | "unavailable" | "admin" | "denied";
+
+/** For a route that only admins may open: wait while `pending`, offer a retry on `unavailable`, turn away on `denied`. */
+export function useAdminAccess(): AdminAccess {
+  return useSession((s) => {
+    if (s.identity?.verified) return s.identity.isAdmin ? "admin" : "denied";
+    return s.identity?.failed ? "unavailable" : "pending";
+  });
+}
+
+/** Identifies the session on screen: changes when someone else, or another backend, takes over. */
+export function useSessionKey(): string {
+  return useSession((s) => `${s.apiUrl ?? ""} ${s.identity?.id ?? ""}`);
 }
 
 /** Hook form of `can()` that re-renders when the role changes. */

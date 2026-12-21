@@ -281,7 +281,8 @@ button.plat-item:hover {
 }
 
 .plat-btn:hover { background: var(--brand-hover); }
-.plat-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.plat-btn:disabled,
+.plat-btn[aria-disabled="true"] { opacity: 0.35; cursor: not-allowed; }
 
 .plat-btn-ghost {
   display: inline-flex;

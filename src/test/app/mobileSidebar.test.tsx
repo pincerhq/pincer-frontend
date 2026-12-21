@@ -9,6 +9,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { useSession } from '@/stores/session';
+import { testIdentity } from '@/test/identity';
 
 vi.mock('@/lib/pincerClient', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/pincerClient')>();
@@ -27,7 +28,7 @@ const desktopWidth = window.innerWidth;
 
 beforeEach(() => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
-  useSession.setState({ locale: 'en', identity: { id: 'alice', displayName: 'Alice', email: null, isAdmin: false } });
+  useSession.setState({ locale: 'en', identity: testIdentity() });
 });
 
 afterEach(() => {

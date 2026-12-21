@@ -1,5 +1,5 @@
 /**
- * "Meine Einstellungen": opened from the telephony user menu (the "Mehr"
+ * Part 1, "Meine Einstellungen": opened from the telephony user menu (the "Mehr"
  * sheet on a phone), it shows the
  * identity's Email section, badged while the mailbox is incomplete, and saves
  * the mailbox through `PATCH /api/me/settings/tools.email`. The open panel
@@ -8,7 +8,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { EMPTY_MAILBOX, missingOf, type MailboxField } from "../src/test/settings/fixtures/mailbox";
-import { loginAsOwner, mockBackend } from "./helpers";
+import { APP_FALLBACK, appViewOf, applyAppPatch, emptyAppStore } from "../src/test/settings/fixtures/appScope";
+import { ADMIN_ME, expectNoBlockingViolations, loginAsOwner, mockBackend, openPlatformPage } from "./helpers";
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
@@ -77,7 +78,8 @@ test("a user completes their mailbox in Meine Einstellungen", async ({ page, isM
   await password(panel).fill("hunter2");
   await panel.getByRole("button", { name: "Speichern" }).click();
 
-  await expect(page.getByText("E-Mail gespeichert.")).toBeVisible();
+  // The toast can be in the page twice while one replaces another.
+  await expect(page.getByText("E-Mail gespeichert.").first()).toBeVisible();
   await expect(panel.getByText("Einrichtung nötig")).toBeHidden();
   await expect(password(panel)).toHaveValue("");
   await expect(password(panel)).toHaveAttribute("placeholder", "Gespeichert – zum Ersetzen eingeben");
@@ -97,7 +99,135 @@ test("axe: no serious or critical violations in Meine Einstellungen", async ({ p
   await loginAsOwner(page);
   await openMySettings(page, isMobile);
   await page.getByRole("dialog").getByRole("textbox", { name: "Benutzername", exact: true }).waitFor();
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).include('[role="dialog"]').analyze();
-  const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(blocking, JSON.stringify(blocking.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) })), null, 2)).toEqual([]);
+  expectNoBlockingViolations(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).include('[role="dialog"]').analyze());
+});
+
+/**
+ * Part 2, the admin's application settings page (`/settings`): its link
+ * right after Integrations, visible to admins only; saving, resetting and
+ * the system-mailbox switch; a non-admin is sent to the dashboard.
+ */
+
+/**
+ * A stateful app scope for `system.mail` and `tools.email`: each PATCH is
+ * applied, `null` falls back to the default. Returns the PATCH bodies by
+ * namespace.
+ */
+async function appSettingsBackend(page: Page) {
+  const store = emptyAppStore();
+  const patches: Record<string, unknown[]> = Object.fromEntries(Object.keys(APP_FALLBACK).map((ns) => [ns, []]));
+  await page.route(
+    (url) => url.pathname.startsWith("/api/settings/app/"),
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      const ns = new URL(request.url()).pathname.slice("/api/settings/app/".length);
+      if (!APP_FALLBACK[ns]) return route.fulfill({ status: 404, headers: cors });
+      if (request.method() === "PATCH") {
+        const body = request.postDataJSON() as Record<string, unknown>;
+        patches[ns].push(body);
+        applyAppPatch(store, ns, body);
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(appViewOf(store, ns)) });
+    },
+  );
+  return patches;
+}
+
+/** The platform sidebar: a sheet behind "Menü öffnen" on a phone. */
+async function platformNav(page: Page, isMobile: boolean) {
+  if (isMobile) {
+    await page.getByRole("button", { name: "Menü öffnen" }).click();
+    return page.getByRole("dialog");
+  }
+  return page.locator('[data-sidebar="sidebar"]');
+}
+
+test("an admin opens Settings right after Integrations and changes the application settings", async ({ page, isMobile }) => {
+  await mockBackend(page, { "/api/identity/me": ADMIN_ME });
+  const patches = await appSettingsBackend(page);
+  await loginAsOwner(page);
+  await openPlatformPage(page);
+
+  const nav = await platformNav(page, isMobile);
+  // The link appears once `/api/identity/me` has answered; the list below does not wait for it.
+  const settings = nav.getByRole("link", { name: "Einstellungen", exact: true });
+  await expect(settings).toBeVisible();
+  const links = await nav.getByRole("link").allTextContents();
+  const integrations = links.findIndex((l) => l.trim() === "Integrationen");
+  expect(links[integrations + 1]?.trim()).toBe("Einstellungen");
+  await settings.click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Einstellungen" })).toBeVisible();
+
+  const mail = page.locator('[data-namespace="system.mail"]');
+  await mail.getByRole("textbox", { name: /^SMTP-Server/ }).fill("smtp.example.com");
+  await mail.getByRole("button", { name: "Speichern" }).click();
+  // The toast can be in the page twice while one replaces another.
+  await expect(page.getByText("System-E-Mail gespeichert.").first()).toBeVisible();
+  await expect(mail.getByText("Hier gesetzt")).toBeVisible();
+
+  await mail.getByRole("button", { name: "SMTP-Server zurücksetzen" }).click();
+  await mail.getByRole("button", { name: "Speichern" }).click();
+  await expect(mail.getByText("Hier gesetzt")).toBeHidden();
+
+  const tools = page.locator('[data-namespace="tools.email"]');
+  const toggle = tools.getByRole("switch", { name: "System-Postfach als Ersatz verwenden" });
+  await toggle.click();
+  await tools.getByRole("button", { name: "Speichern" }).click();
+  await expect(tools.getByText("Hier gesetzt")).toBeVisible();
+  await expect(toggle).toBeChecked();
+
+  expect(patches["system.mail"]).toEqual([{ smtp_host: "smtp.example.com" }, { smtp_host: null }]);
+  expect(patches["tools.email"]).toEqual([{ use_system_mailbox: true }]);
+});
+
+test("a non-admin has no Settings link and is sent from /settings to the dashboard", async ({ page, isMobile }) => {
+  await mockBackend(page);
+  await loginAsOwner(page);
+  await openPlatformPage(page);
+  const nav = await platformNav(page, isMobile);
+  await expect(nav.getByRole("link", { name: "Integrationen" })).toBeVisible();
+  // The display name comes from `/api/identity/me`: from here on the admin flag is known, not pending.
+  await expect(nav.getByRole("button", { name: /Alice Owner/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Einstellungen", exact: true })).toHaveCount(0);
+
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("the retry button looks disabled while the admin check runs again", async ({ page }) => {
+  await mockBackend(page);
+  await loginAsOwner(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let retrying = false;
+  await page.route(
+    (url) => url.pathname === "/api/identity/me",
+    async (route) => {
+      if (retrying) await held;
+      await route.fulfill({ status: 503, headers: cors });
+    },
+  );
+  await page.goto("/settings");
+  const retry = page.getByRole("button", { name: "Erneut versuchen" });
+  await expect(retry).toHaveCSS("opacity", "1");
+
+  retrying = true;
+  await retry.click();
+  await expect(retry).toHaveAttribute("aria-disabled", "true");
+  await expect(retry).toHaveCSS("opacity", "0.35");
+
+  release();
+  await expect(retry).toHaveCSS("opacity", "1");
+});
+
+test("axe: no serious or critical violations on /settings", async ({ page }) => {
+  await mockBackend(page, { "/api/identity/me": ADMIN_ME });
+  await appSettingsBackend(page);
+  await loginAsOwner(page);
+  await page.goto("/settings");
+  await page.locator('[data-namespace="tools.email"]').getByRole("switch").waitFor();
+  // The platform sidebar is excluded as in a11y.spec.ts (its unlabeled bell is a known ask).
+  expectNoBlockingViolations(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude('[data-sidebar="sidebar"]').analyze());
 });

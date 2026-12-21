@@ -15,9 +15,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/dashboard/AppSidebar';
-import { MobileMenuBar } from '@/components/dashboard/MobileMenuBar';
+import { PlatformShell } from '@/components/dashboard/PlatformShell';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -776,51 +774,36 @@ const TasksInner = () => {
   ];
 
   return (
-    <div className="plat flex min-h-screen flex-col">
-      <SidebarProvider>
-        <div className="flex w-full flex-1">
-          <AppSidebar />
-          <SidebarInset className="flex flex-1 flex-col bg-transparent">
-            <MobileMenuBar />
-            <main className="mx-auto w-full max-w-6xl flex-1 p-6 pb-20 lg:p-8">
-              <div className="mb-6 flex items-center justify-between">
-                <div>
-                  <p className="plat-crumb">3days.tasks</p>
-                  <h1 className="mt-1 text-2xl">Tasks</h1>
-                  <p className="mt-1 text-sm" style={{ color: 'var(--text-4)' }}>
-                    What your agent has scheduled, and everything it has done
-                  </p>
-                </div>
-              </div>
+    <PlatformShell
+      crumb="3days.tasks"
+      title="Tasks"
+      description="What your agent has scheduled, and everything it has done"
+      contentClassName="max-w-6xl pb-20 lg:pb-8"
+    >
+      {!connected && <ConnectStrip />}
 
-              {!connected && <ConnectStrip />}
+      {/* Tab nav */}
+      <div className="mb-6 flex items-center gap-1.5 border-b py-2" style={{ borderColor: 'var(--line-soft)' }}>
+        {tabs.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => setActiveTab(key)}
+            className={cn(
+              'flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors',
+              activeTab === key
+                ? 'border-transparent bg-[color:var(--ink)] text-[color:var(--on-ink)] hover:opacity-90'
+                : 'border-[color:var(--line)] text-[color:var(--text-2)] hover:bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] hover:text-[color:var(--ink)]'
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </button>
+        ))}
+      </div>
 
-              {/* Tab nav */}
-              <div className="mb-6 flex items-center gap-1.5 border-b py-2" style={{ borderColor: 'var(--line-soft)' }}>
-                {tabs.map(({ key, label, icon: Icon }) => (
-                  <button
-                    key={key}
-                    onClick={() => setActiveTab(key)}
-                    className={cn(
-                      'flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors',
-                      activeTab === key
-                        ? 'border-transparent bg-[color:var(--ink)] text-[color:var(--on-ink)] hover:opacity-90'
-                        : 'border-[color:var(--line)] text-[color:var(--text-2)] hover:bg-[color-mix(in_srgb,var(--ink)_4%,transparent)] hover:text-[color:var(--ink)]'
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {activeTab === 'scheduled' && <ScheduledTable />}
-              {activeTab === 'journal' && <JournalTable />}
-            </main>
-          </SidebarInset>
-        </div>
-      </SidebarProvider>
-    </div>
+      {activeTab === 'scheduled' && <ScheduledTable />}
+      {activeTab === 'journal' && <JournalTable />}
+    </PlatformShell>
   );
 };
 

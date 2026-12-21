@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { FIXTURES, loginAsOwner, mockBackend } from "./helpers";
+import { test } from "@playwright/test";
+import { FIXTURES, expectNoBlockingViolations, loginAsOwner, mockBackend } from "./helpers";
 
 const PUBLIC = ["/login", "/telephony/login"];
 const ROUTES = [...PUBLIC, "/telephony", "/telephony/calls", "/telephony/calls/CA-1", "/telephony/calls/live", "/telephony/calls/pending-approval", "/telephony/messages", "/telephony/planned", "/telephony/policies", "/telephony/settings"];
@@ -21,8 +21,6 @@ for (const route of ROUTES) {
     // --text-3 / --text-4 on --sand) fails colour contrast independently of the
     // sign-in form. That is the shell's to fix; what is checked here is the form.
     if (route === "/login") axe = axe.include("form");
-    const results = await axe.analyze();
-    const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(blocking, JSON.stringify(blocking.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) })), null, 2)).toEqual([]);
+    expectNoBlockingViolations(await axe.analyze());
   });
 }
