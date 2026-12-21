@@ -3,7 +3,7 @@
  * offer a labelled button to open it — otherwise navigation and the user menu
  * (Theme, Language, Logout) are out of reach by touch.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentType } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -24,13 +24,6 @@ const PAGES: [string, string, () => Promise<{ default: ComponentType }>][] = [
 ];
 
 const desktopWidth = window.innerWidth;
-
-beforeAll(() => {
-  // Radix drives pointer capture and scrolling; jsdom implements neither.
-  Element.prototype.hasPointerCapture = () => false;
-  Element.prototype.setPointerCapture = () => {};
-  Element.prototype.releasePointerCapture = () => {};
-});
 
 beforeEach(() => {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });

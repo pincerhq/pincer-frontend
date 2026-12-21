@@ -10,9 +10,9 @@ import type { ReactNode } from "react";
 import { settingsKeys, useSettings, useSettingsSchema, useUpdateSettings, type SettingsView } from "@/lib/api/settings";
 import { clearAuth, setAuth } from "@/lib/pincerClient";
 import { useSession } from "@/stores/session";
+import { json } from "./fixtures/response";
 
 const fetchMock = vi.fn<typeof fetch>();
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const VIEW: SettingsView = { namespace: "tools.email", values: { imap_host: { value: "imap.example.com", source: "app" } }, missing: [] };
 

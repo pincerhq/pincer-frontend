@@ -5,7 +5,7 @@
  * calls the API, and the things the backend cannot do are said rather than
  * mimed.
  */
-import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DoNotCallEntry, VoiceConfig, VoiceStatus } from '@/lib/api/voice';
@@ -68,14 +68,6 @@ vi.mock('@/lib/api/voice', async (importOriginal) => {
 
 const { default: PoliciesView } = await import('@/pages/telephony/_components/policies/PoliciesView');
 const { default: VoiceSettingsView } = await import('@/pages/telephony/_components/settings/VoiceSettingsView');
-
-beforeAll(() => {
-  // Radix drives pointer capture and scrolling; jsdom implements neither.
-  Element.prototype.hasPointerCapture = () => false;
-  Element.prototype.setPointerCapture = () => {};
-  Element.prototype.releasePointerCapture = () => {};
-  Element.prototype.scrollIntoView = () => {};
-});
 
 beforeEach(() => {
   dncEntries = [

@@ -5,11 +5,35 @@ Pincer's runtime settings have two levels a person can change in the UI:
 | Level | Who | Route | UI |
 |---|---|---|---|
 | Application | Admins, in a signed-in session | `GET`/`PATCH /api/settings/app/{namespace}` | Application settings page — planned (#41) |
-| User | Each identity, for itself | `GET`/`PATCH /api/me/settings/{namespace}` | User settings slide-over — planned (#40) |
+| User | Each identity, for itself | `GET`/`PATCH /api/me/settings/{namespace}` | "My settings" slide-over (`SettingsPanel`) |
 
 A third level, env vars, is set by the operator and only shown as a value's source.
 
-What exists today is the groundwork both screens build on: the admin flag, the API layer and the form renderer below. Nothing renders them yet.
+Both screens build on the same groundwork: the admin flag, the API layer and the form renderer below. The user panel is in place; the application page is still planned.
+
+## User settings panel — `src/components/account/SettingsPanel.tsx`
+
+**Entry points.** "My settings" / "Meine Einstellungen" sits right under Profile in every user menu:
+- the platform sidebar (`AppSidebar`);
+- the telephony rail (`UserMenu`);
+- the telephony "Mehr" sheet on phones (`MobileTabBar`).
+
+The three menus take their account items and panels from `useAccountPanels`, so a new account panel is added there only.
+
+The admin's application settings page keeps the plain name "Settings", so the two never share a label. `LazySettingsPanel` loads the panel (and the form library) on first open, so it stays out of the owner app's initial bundle. If it cannot be loaded (a tab older than the last deploy, no network), a toast asks to reload the page, and the next open tries again.
+
+**Shell.** `AccountSheet`, shared with the Profile panel: a right-side sheet, `sm:max-w-md`, paper background, `plat-display` header.
+
+**Sections.** One accordion item per namespace in `GET /api/settings/schema?scope=user`. The first one starts open. The schema is asked for only while the panel is open, and only namespaces it lists are requested, so an admin-only namespace such as `system.mail` never is. There are three states: loading, a load error, and "nothing to set up yet" for an empty schema.
+
+**Email today.** One section, the identity's own mailbox (`tools.email` → `accounts.primary`):
+- The IMAP and SMTP host and port show the application's values as placeholders until the user sets their own.
+- Username and password are the user's own and never inherited. The password is write-only and reads "stored" once saved.
+- The sender address is optional.
+- The section shows "needs setup" while the backend reports a field of the mailbox missing. With no mailbox at all, the backend reports nothing missing; the section says there is no mailbox yet instead.
+- "Remove mailbox" asks first, then deletes the entry (`{accounts: {primary: null}}`).
+
+**Late answers.** The sheet's content unmounts when the panel closes, and every form, typed value and field error goes with it. A save that answers after a close only updates the query cache. The reopened panel starts from that view and never shows the old form's error. The panel sends no request of its own, so unlike Profile it keeps no count of closings.
 
 ## Admin flag
 

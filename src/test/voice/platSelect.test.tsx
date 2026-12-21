@@ -3,18 +3,10 @@
  * reaches it. This pins the property that fixes it: the options are ordinary
  * DOM in our document, wearing our classes.
  */
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PlatSelect from '@/pages/telephony/_components/shared/PlatSelect';
-
-beforeAll(() => {
-  // Radix drives pointer capture and scrolling; jsdom implements neither.
-  Element.prototype.hasPointerCapture = () => false;
-  Element.prototype.setPointerCapture = () => {};
-  Element.prototype.releasePointerCapture = () => {};
-  Element.prototype.scrollIntoView = () => {};
-});
 
 function Harness({ onChange = vi.fn() }: { onChange?: (v: string) => void }) {
   return (

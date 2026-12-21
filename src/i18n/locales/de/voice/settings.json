@@ -159,5 +159,12 @@
   "resetFor": "{{field}} zurücksetzen",
   "leaveEmpty": "Leer lassen",
   "leaveEmptyFor": "{{field}} leer lassen",
-  "unsupported": "Einige Einstellungen dieses Bereichs können hier nicht bearbeitet werden: {{names}}."
+  "unsupported": "Einige Einstellungen dieses Bereichs können hier nicht bearbeitet werden: {{names}}.",
+  "panel": {
+    "title": "Meine Einstellungen",
+    "description": "Einstellungen, die nur für Sie gelten. Was Sie nicht setzen, kommt aus den Anwendungseinstellungen.",
+    "empty": "Für Sie gibt es noch nichts einzurichten.",
+    "schemaError": "Ihre Einstellungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "loadError": "„Meine Einstellungen“ konnte nicht geladen werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
+  }
 }

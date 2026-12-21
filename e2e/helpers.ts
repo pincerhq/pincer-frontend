@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { EMPTY_MAILBOX } from "../src/test/settings/fixtures/mailbox";
 
 /**
  * The owner app talks to `auth.apiUrl + path`. For backend-free e2e the
@@ -33,6 +35,9 @@ const authError = (code: string, status = 401) => ({
 
 const NOW = new Date();
 const iso = (minutesAgo: number) => new Date(NOW.getTime() - minutesAgo * 60_000).toISOString();
+
+/** The user scope's settings schema, as the backend dumped it for the unit tests. */
+const USER_SETTINGS_SCHEMA: unknown = JSON.parse(readFileSync(new URL("../src/test/settings/fixtures/schema.user.json", import.meta.url), "utf8"));
 
 export const FIXTURES: Record<string, unknown> = {
   "/api/health": { status: "ok", version: "0.8.0" },
@@ -84,8 +89,16 @@ export const FIXTURES: Record<string, unknown> = {
   "/api/costs/today": { date: "2026-09-07", total_usd: 1.23, request_count: 14 },
   "/api/integrations": { integrations: [{ slug: "google", name: "Google Workspace", active: true }] },
   "/api/identity/me": { pincer_user_id: E2E_USER.name, display_name: "Alice Owner", email: E2E_USER.email, auth_method: "session" },
+  // Keyed with its query: each scope has its own schema.
+  "/api/settings/schema?scope=user": USER_SETTINGS_SCHEMA,
+  "/api/me/settings/tools.email": { namespace: "tools.email", values: { accounts: {} }, inherited: { accounts: { primary: EMPTY_MAILBOX } }, missing: [] },
 };
 
+/**
+ * Answers every `/api/*` call. A key may carry a query string and then answers
+ * that query only; a key without one answers any query. An override always wins
+ * over a fixture, and `null` answers 404.
+ */
 export async function mockBackend(page: Page, overrides: Record<string, unknown | null> = {}) {
   let issued = 1;
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
@@ -93,7 +106,9 @@ export async function mockBackend(page: Page, overrides: Record<string, unknown 
     (url) => url.origin === MOCK_API || url.pathname.startsWith("/api/"),
     async (route) => {
       const request = route.request();
-      const path = new URL(request.url()).pathname;
+      const url = new URL(request.url());
+      const path = url.pathname;
+      const full = `${path}${url.search}`;
       const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
       if (path === "/api/approvals/stream") return route.abort();
@@ -107,9 +122,10 @@ export async function mockBackend(page: Page, overrides: Record<string, unknown 
         if (path === "/api/auth/refresh") return json(tokenPair(issued++));
         if (path === "/api/auth/logout") return route.fulfill({ status: 204, headers: cors });
       }
-      const body = path in overrides ? overrides[path] : FIXTURES[path];
+      const source = [overrides, FIXTURES].find((fixtures) => full in fixtures || path in fixtures);
+      const body = source?.[full in source ? full : path];
       if (body === null) return json({ detail: "Not found" }, 404);
-      if (body === undefined) return json({ detail: `no fixture for ${path}` }, 404);
+      if (body === undefined) return json({ detail: `no fixture for ${full}` }, 404);
       return json(body);
     },
   );
