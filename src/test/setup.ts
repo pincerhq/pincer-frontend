@@ -31,6 +31,13 @@ if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {};
 }
 
+// Radix menus and selects capture the pointer; jsdom does not implement that either.
+if (!Element.prototype.hasPointerCapture) {
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+}
+
 /**
  * jsdom in this configuration exposes a `localStorage` object with no methods
  * on it, so every `getItem`/`setItem` throws a TypeError rather than returning

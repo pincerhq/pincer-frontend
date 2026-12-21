@@ -4,7 +4,7 @@
  * opens the user settings panel.
  */
 import type { ReactNode } from "react";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -14,13 +14,6 @@ import { AppSidebar } from "@/components/dashboard/AppSidebar";
 import { UserMenu } from "@/pages/telephony/_components/sidebar/UserMenu";
 import MobileTabBar from "@/pages/telephony/_components/sidebar/MobileTabBar";
 import { useSession } from "@/stores/session";
-
-beforeAll(() => {
-  // Radix drives pointer capture and scrolling; jsdom implements neither.
-  Element.prototype.hasPointerCapture = () => false;
-  Element.prototype.setPointerCapture = () => {};
-  Element.prototype.releasePointerCapture = () => {};
-});
 
 beforeEach(() => {
   useSession.setState({ locale: "en", identity: { id: "alice", displayName: "Alice", email: null, isAdmin: false } });

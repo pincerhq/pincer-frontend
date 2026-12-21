@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,13 +15,6 @@ import { useSession } from '@/stores/session';
 import { mockOS } from './osColorScheme';
 
 let os: ReturnType<typeof mockOS> | undefined;
-
-beforeAll(() => {
-  // Radix drives pointer capture and scrolling; jsdom implements neither.
-  Element.prototype.hasPointerCapture = () => false;
-  Element.prototype.setPointerCapture = () => {};
-  Element.prototype.releasePointerCapture = () => {};
-});
 
 beforeEach(() => {
   localStorage.clear();

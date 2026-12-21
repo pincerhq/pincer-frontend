@@ -18,9 +18,11 @@ Both screens build on the same groundwork: the admin flag, the API layer and the
 - the telephony rail (`UserMenu`);
 - the telephony "Mehr" sheet on phones (`MobileTabBar`).
 
-The admin's application settings page keeps the plain name "Settings", so the two never share a label. Each menu mounts it through `LazySettingsPanel`, which loads the panel (and the form library) on first open, so it stays out of the owner app's initial bundle.
+The three menus take their account items and panels from `useAccountPanels`, so a new account panel is added there only.
 
-**Shell.** Same as the Profile panel: a right-side sheet, `sm:max-w-md`, paper background, `plat-display` header.
+The admin's application settings page keeps the plain name "Settings", so the two never share a label. `LazySettingsPanel` loads the panel (and the form library) on first open, so it stays out of the owner app's initial bundle. If it cannot be loaded (a tab older than the last deploy, no network), a toast asks to reload the page, and the next open tries again.
+
+**Shell.** `AccountSheet`, shared with the Profile panel: a right-side sheet, `sm:max-w-md`, paper background, `plat-display` header.
 
 **Sections.** One accordion item per namespace in `GET /api/settings/schema?scope=user`. The first one starts open. The schema is asked for only while the panel is open, and only namespaces it lists are requested, so an admin-only namespace such as `system.mail` never is. There are three states: loading, a load error, and "nothing to set up yet" for an empty schema.
 

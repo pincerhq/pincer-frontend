@@ -1,7 +1,7 @@
 /**
  * Profile panel: who is signed in, and a form to change the password. Opened
- * from the user menu of both shells (platform sidebar and owner app), so it
- * lives outside either and brings its own design tokens.
+ * from the user menu of both shells (platform sidebar and owner app), in the
+ * shared `AccountSheet`.
  *
  * The API takes the current and the new password only; the confirmation is
  * checked here. A successful change replaces the session's token pair
@@ -9,16 +9,15 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "@/i18n/voice";
-import "@/styles/platform.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useToast } from "@/hooks/use-toast";
 import { ApiError } from "@/lib/api/client";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordChangeErrorKind } from "@/lib/api/auth";
 import { useSession } from "@/stores/session";
 import { useVoiceT } from "@/i18n/voice";
+import { AccountSheet } from "./AccountSheet";
 
 type Field = "current" | "next" | "confirm";
 type Errors = Partial<Record<Field | "form", string>>;
@@ -137,93 +136,81 @@ export function ProfilePanel({ open, onOpenChange }: { open: boolean; onOpenChan
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        /* Radix portals to <body>, outside `.platform` — `plat` re-declares the
-           design tokens so the vars below resolve inside the portal. */
-        className="plat flex w-full flex-col gap-0 overflow-y-auto border-[var(--line)] sm:max-w-md"
-        style={{ background: "var(--paper)" }}
-      >
-        <SheetHeader className="pb-4 text-left">
-          <SheetTitle className="plat-display text-[19px] text-[var(--ink)]">{t("title")}</SheetTitle>
-          <SheetDescription className="text-xs text-[var(--text-4)]">{t("description")}</SheetDescription>
-        </SheetHeader>
+    <AccountSheet open={open} onOpenChange={onOpenChange} title={t("title")} description={t("description")}>
 
-        <section aria-labelledby="profile-account-heading" className="border-t border-[var(--line-soft)] py-4">
-          <h3 id="profile-account-heading" className="plat-eyebrow !text-[var(--text-3)] mb-3">
-            {t("account.heading")}
-          </h3>
-          <dl className="space-y-2 text-sm">
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="shrink-0 text-[var(--text-3)]">{t("account.nameLabel")}</dt>
-              <dd className="min-w-0 truncate text-[var(--ink)]">{identity?.displayName || identity?.id || t("account.none")}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="shrink-0 text-[var(--text-3)]">{t("account.emailLabel")}</dt>
-              <dd className="min-w-0 truncate text-[var(--ink)]">{identity?.email || t("account.none")}</dd>
-            </div>
-          </dl>
-        </section>
+      <section aria-labelledby="profile-account-heading" className="border-t border-[var(--line-soft)] py-4">
+        <h3 id="profile-account-heading" className="plat-eyebrow !text-[var(--text-3)] mb-3">
+          {t("account.heading")}
+        </h3>
+        <dl className="space-y-2 text-sm">
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="shrink-0 text-[var(--text-3)]">{t("account.nameLabel")}</dt>
+            <dd className="min-w-0 truncate text-[var(--ink)]">{identity?.displayName || identity?.id || t("account.none")}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="shrink-0 text-[var(--text-3)]">{t("account.emailLabel")}</dt>
+            <dd className="min-w-0 truncate text-[var(--ink)]">{identity?.email || t("account.none")}</dd>
+          </div>
+        </dl>
+      </section>
 
-        <section aria-labelledby="profile-password-heading" className="border-t border-[var(--line-soft)] py-4">
-          <h3 id="profile-password-heading" className="plat-eyebrow !text-[var(--text-3)] mb-3">
-            {t("password.heading")}
-          </h3>
-          <form onSubmit={onSubmit} noValidate aria-busy={busy} className="space-y-3">
-            {/* Not shown: tells a password manager which entry the new password belongs to. */}
-            <input
-              type="text"
-              name="username"
-              autoComplete="username"
-              value={identity?.email || identity?.displayName || identity?.id || ""}
-              readOnly
-              hidden
-            />
-            <PasswordField
-              id="profile-current-password"
-              label={t("password.currentLabel")}
-              value={current}
-              onChange={setCurrent}
-              autoComplete="current-password"
-              error={errors.current}
-            />
-            <PasswordField
-              id="profile-new-password"
-              label={t("password.newLabel")}
-              value={next}
-              onChange={setNext}
-              autoComplete="new-password"
-              error={errors.next}
-              hintId="profile-new-password-hint"
-            />
-            {!errors.next && (
-              <p id="profile-new-password-hint" className="!mt-1.5 text-xs text-[var(--text-3)]">
-                {t("password.lengthHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })}
-              </p>
-            )}
-            <PasswordField
-              id="profile-confirm-password"
-              label={t("password.confirmLabel")}
-              value={confirm}
-              onChange={setConfirm}
-              autoComplete="new-password"
-              error={errors.confirm}
-            />
+      <section aria-labelledby="profile-password-heading" className="border-t border-[var(--line-soft)] py-4">
+        <h3 id="profile-password-heading" className="plat-eyebrow !text-[var(--text-3)] mb-3">
+          {t("password.heading")}
+        </h3>
+        <form onSubmit={onSubmit} noValidate aria-busy={busy} className="space-y-3">
+          {/* Not shown: tells a password manager which entry the new password belongs to. */}
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={identity?.email || identity?.displayName || identity?.id || ""}
+            readOnly
+            hidden
+          />
+          <PasswordField
+            id="profile-current-password"
+            label={t("password.currentLabel")}
+            value={current}
+            onChange={setCurrent}
+            autoComplete="current-password"
+            error={errors.current}
+          />
+          <PasswordField
+            id="profile-new-password"
+            label={t("password.newLabel")}
+            value={next}
+            onChange={setNext}
+            autoComplete="new-password"
+            error={errors.next}
+            hintId="profile-new-password-hint"
+          />
+          {!errors.next && (
+            <p id="profile-new-password-hint" className="!mt-1.5 text-xs text-[var(--text-3)]">
+              {t("password.lengthHint", { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })}
+            </p>
+          )}
+          <PasswordField
+            id="profile-confirm-password"
+            label={t("password.confirmLabel")}
+            value={confirm}
+            onChange={setConfirm}
+            autoComplete="new-password"
+            error={errors.confirm}
+          />
 
-            {errors.form && (
-              <p role="alert" className="rounded-[10px] border border-[var(--line)] px-3 py-2 text-xs text-[var(--bad-fg)]">
-                {errors.form}
-              </p>
-            )}
+          {errors.form && (
+            <p role="alert" className="rounded-[10px] border border-[var(--line)] px-3 py-2 text-xs text-[var(--bad-fg)]">
+              {errors.form}
+            </p>
+          )}
 
-            <Button type="submit" disabled={busy} className="!mt-5 w-full rounded-[12px]">
-              {busy ? t("password.submitting") : t("password.submit")}
-            </Button>
-            <p className="text-xs leading-relaxed text-[var(--text-3)]">{t("password.devicesHint")}</p>
-          </form>
-        </section>
-      </SheetContent>
-    </Sheet>
+          <Button type="submit" disabled={busy} className="!mt-5 w-full rounded-[12px]">
+            {busy ? t("password.submitting") : t("password.submit")}
+          </Button>
+          <p className="text-xs leading-relaxed text-[var(--text-3)]">{t("password.devicesHint")}</p>
+        </form>
+      </section>
+    </AccountSheet>
   );
 }

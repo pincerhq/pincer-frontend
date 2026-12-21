@@ -2,7 +2,7 @@
  * "My settings": the signed-in identity's own settings, one accordion section
  * per namespace of the user schema (today: Email, the identity's mailbox).
  * Opened from the user menu of both shells, next to Profile, and built in
- * the same shell: a right-side sheet that brings its own design tokens.
+ * the same `AccountSheet`.
  *
  * Only namespaces the user schema lists are asked for, so an admin-only
  * namespace such as `system.mail` is never requested here.
@@ -15,12 +15,11 @@
  * no counter of closings.
  */
 import "@/i18n/voice";
-import "@/styles/platform.css";
 import { Accordion } from "@/components/ui/accordion";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { namespacesOf, useSettingsSchema } from "@/lib/api/settings";
 import { useVoiceT } from "@/i18n/voice";
+import { AccountSheet } from "./AccountSheet";
 
 /** The panel's body: mounted only while the sheet is open, so a closed panel asks for nothing. */
 function SettingsSections() {
@@ -56,20 +55,8 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
   const t = useVoiceT("voice-settings");
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        /* Radix portals to <body>, outside `.platform` — `plat` re-declares the
-           design tokens so the vars below resolve inside the portal. */
-        className="plat flex w-full flex-col gap-0 overflow-y-auto border-[var(--line)] sm:max-w-md"
-        style={{ background: "var(--paper)" }}
-      >
-        <SheetHeader className="pb-4 text-left">
-          <SheetTitle className="plat-display text-[19px] text-[var(--ink)]">{t("panel.title")}</SheetTitle>
-          <SheetDescription className="text-xs text-[var(--text-4)]">{t("panel.description")}</SheetDescription>
-        </SheetHeader>
-        <SettingsSections />
-      </SheetContent>
-    </Sheet>
+    <AccountSheet open={open} onOpenChange={onOpenChange} title={t("panel.title")} description={t("panel.description")}>
+      <SettingsSections />
+    </AccountSheet>
   );
 }

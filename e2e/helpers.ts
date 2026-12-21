@@ -94,6 +94,11 @@ export const FIXTURES: Record<string, unknown> = {
   "/api/me/settings/tools.email": { namespace: "tools.email", values: { accounts: {} }, inherited: { accounts: { primary: EMPTY_MAILBOX } }, missing: [] },
 };
 
+/**
+ * Answers every `/api/*` call. A key may carry a query string and then answers
+ * that query only; a key without one answers any query. An override always wins
+ * over a fixture, and `null` answers 404.
+ */
 export async function mockBackend(page: Page, overrides: Record<string, unknown | null> = {}) {
   let issued = 1;
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
@@ -103,8 +108,7 @@ export async function mockBackend(page: Page, overrides: Record<string, unknown 
       const request = route.request();
       const url = new URL(request.url());
       const path = url.pathname;
-      // A fixture keyed with its query string answers that query only.
-      const key = `${path}${url.search}` in overrides || `${path}${url.search}` in FIXTURES ? `${path}${url.search}` : path;
+      const full = `${path}${url.search}`;
       const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
       if (path === "/api/approvals/stream") return route.abort();
@@ -118,9 +122,10 @@ export async function mockBackend(page: Page, overrides: Record<string, unknown 
         if (path === "/api/auth/refresh") return json(tokenPair(issued++));
         if (path === "/api/auth/logout") return route.fulfill({ status: 204, headers: cors });
       }
-      const body = key in overrides ? overrides[key] : FIXTURES[key];
+      const source = [overrides, FIXTURES].find((fixtures) => full in fixtures || path in fixtures);
+      const body = source?.[full in source ? full : path];
       if (body === null) return json({ detail: "Not found" }, 404);
-      if (body === undefined) return json({ detail: `no fixture for ${key}` }, 404);
+      if (body === undefined) return json({ detail: `no fixture for ${full}` }, 404);
       return json(body);
     },
   );

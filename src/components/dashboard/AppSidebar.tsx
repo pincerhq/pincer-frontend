@@ -29,8 +29,6 @@ import {
   Pencil,
   MessageSquare,
   Phone,
-  UserRound,
-  SlidersHorizontal,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -47,8 +45,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
-import { ProfilePanel } from '@/components/account/ProfilePanel';
-import { LazySettingsPanel } from '@/components/account/LazySettingsPanel';
+import { useAccountPanels } from '@/components/account/useAccountPanels';
 import { useVoiceT } from '@/i18n/voice';
 import { THEMES, useTheme, type Theme } from '@/contexts/ThemeContext';
 
@@ -132,10 +129,8 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
   const navigate = useNavigate();
   const isChat = location.pathname === '/chat';
   const [selectedLanguage, setSelectedLanguage] = useState('en');
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
   const ta = useVoiceT('voice-account');
-  const ts = useVoiceT('voice-settings');
   const { theme, setTheme } = useTheme();
 
   const identity = useSession((s) => s.identity);
@@ -307,14 +302,12 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align={state === "expanded" ? "end" : "center"} className="w-64 bg-[color:var(--paper)] border shadow-lg">
-              <DropdownMenuItem onSelect={() => setProfileOpen(true)} className="flex items-center space-x-2 cursor-pointer">
-                <UserRound className="h-4 w-4" />
-                <span>{ta('menu')}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setSettingsOpen(true)} className="flex items-center space-x-2 cursor-pointer">
-                <SlidersHorizontal className="h-4 w-4" />
-                <span>{ts('panel.menu')}</span>
-              </DropdownMenuItem>
+              {accountEntries.map(({ key, label, icon: Icon, open }) => (
+                <DropdownMenuItem key={key} onSelect={open} className="flex items-center space-x-2 cursor-pointer">
+                  <Icon className="h-4 w-4" />
+                  <span>{label}</span>
+                </DropdownMenuItem>
+              ))}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="flex items-center space-x-2 cursor-pointer">
                   <Globe className="h-4 w-4" />
@@ -366,8 +359,7 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <ProfilePanel open={profileOpen} onOpenChange={setProfileOpen} />
-          <LazySettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} />
+          {accountPanels}
 
         </div>
       </SidebarFooter>

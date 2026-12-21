@@ -84,6 +84,13 @@ test("a user completes their mailbox in Meine Einstellungen", async ({ page, isM
   expect(patches).toEqual([{ accounts: { primary: { password: "hunter2" } } }]);
 });
 
+test("an override without a query string answers the settings schema too", async ({ page, isMobile }) => {
+  await mockBackend(page, { "/api/settings/schema": { type: "object", properties: {} } });
+  await loginAsOwner(page);
+  const panel = await openMySettings(page, isMobile);
+  await expect(panel.getByText("Für Sie gibt es noch nichts einzurichten.")).toBeVisible();
+});
+
 test("axe: no serious or critical violations in Meine Einstellungen", async ({ page, isMobile }) => {
   await mockBackend(page);
   await mailboxBackend(page);

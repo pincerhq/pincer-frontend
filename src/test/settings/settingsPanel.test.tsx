@@ -16,9 +16,8 @@ import type { SettingsView } from "@/lib/api/settings";
 import { clearAuth, setAuth } from "@/lib/pincerClient";
 import { useSession } from "@/stores/session";
 import { EMPTY_MAILBOX, missingOf, type MailboxField } from "./fixtures/mailbox";
+import { json } from "./fixtures/response";
 import userSchema from "./fixtures/schema.user.json";
-
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 type Primary = Record<string, MailboxField>;
 
@@ -192,6 +191,7 @@ describe("SettingsPanel", () => {
     backend();
     renderPanel();
     await user.type(await screen.findByLabelText(/^Username/), "alice");
+    expect(screen.getByLabelText(/^Username/)).toHaveValue("alice");
     await close(user);
     const dialog = await reopen(user);
     expect(await within(dialog).findByLabelText(/^Username/)).toHaveValue("");

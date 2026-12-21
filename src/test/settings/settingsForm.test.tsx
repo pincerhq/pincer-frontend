@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api/client";
 import { namespacesOf, settingsKeys, type FieldView, type SettingsPatch, type SettingsSchemaNode, type SettingsView } from "@/lib/api/settings";
 import { clearAuth, setAuth } from "@/lib/pincerClient";
 import { useSession } from "@/stores/session";
+import { json } from "./fixtures/response";
 import appSchema from "./fixtures/schema.app.json";
 import userSchema from "./fixtures/schema.user.json";
 
@@ -355,7 +356,6 @@ describe("SettingsForm edge cases", () => {
 
 describe("SettingsSection", () => {
   const fetchMock = vi.fn<typeof fetch>();
-  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);

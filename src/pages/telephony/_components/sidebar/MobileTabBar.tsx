@@ -7,9 +7,8 @@
  */
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Brain, ClipboardCheck, LayoutDashboard, LogOut, MessageCircle, MoreHorizontal, Puzzle, SlidersHorizontal, UserRound } from 'lucide-react';
-import { ProfilePanel } from '@/components/account/ProfilePanel';
-import { LazySettingsPanel } from '@/components/account/LazySettingsPanel';
+import { Brain, ClipboardCheck, LayoutDashboard, LogOut, MessageCircle, MoreHorizontal, Puzzle } from 'lucide-react';
+import { useAccountPanels } from '@/components/account/useAccountPanels';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useSession, type VoiceLocale } from '@/stores/session';
@@ -35,7 +34,6 @@ export default function MobileTabBar() {
   const tc = useVoiceT('voice-common');
   const ta = useVoiceT('voice-auth');
   const tp = useVoiceT('voice-account');
-  const ts = useVoiceT('voice-settings');
   const groups = useVisibleNavGroups();
   const { badgeFor } = useNavBadges();
   const locale = useSession((s) => s.locale);
@@ -43,8 +41,7 @@ export default function MobileTabBar() {
   const doLogout = useLogout();
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
 
   const primaryKeys = new Set(PRIMARY_ITEMS.map((i) => i.key));
   const locales: VoiceLocale[] = ['de', 'en'];
@@ -197,28 +194,20 @@ export default function MobileTabBar() {
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setProfileOpen(true);
-                }}
-                className="mt-4 flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-[var(--text-2)] hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)]"
-              >
-                <UserRound className="h-4 w-4 text-[var(--text-4)]" aria-hidden="true" />
-                {tp('menu')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setSettingsOpen(true);
-                }}
-                className="mt-1 flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-[var(--text-2)] hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)]"
-              >
-                <SlidersHorizontal className="h-4 w-4 text-[var(--text-4)]" aria-hidden="true" />
-                {ts('panel.menu')}
-              </button>
+              {accountEntries.map(({ key, label, icon: Icon, open: openPanel }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    openPanel();
+                  }}
+                  className="mt-1 flex items-center gap-2 rounded-[10px] px-3 py-2 text-sm text-[var(--text-2)] first-of-type:mt-4 hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)]"
+                >
+                  <Icon className="h-4 w-4 text-[var(--text-4)]" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={() => {
@@ -234,8 +223,7 @@ export default function MobileTabBar() {
           </div>
         </SheetContent>
       </Sheet>
-      <ProfilePanel open={profileOpen} onOpenChange={setProfileOpen} />
-      <LazySettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen} />
+      {accountPanels}
     </>
   );
 }
