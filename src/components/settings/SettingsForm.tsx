@@ -46,6 +46,7 @@ import {
   asText,
   effectiveValue,
   fallbackValue,
+  keptValue,
   useSettingsForm,
   type FieldState,
   type InvalidNumber,
@@ -112,7 +113,7 @@ function FieldRow({ field, id, scope, state, mark, missing, error, form }: Field
   let sourceLine: string | null = null;
   if (mark === "reset") sourceLine = t("source.willReset", { source: fallbackSource });
   else if (mark === "empty") sourceLine = t("source.willBeEmpty");
-  else if (mark === "keep") sourceLine = t("source.willKeep");
+  else if (keptValue(mark) !== undefined) sourceLine = t("source.willKeep");
   else if (field.kind !== "secret") sourceLine = showsOwn ? t("source.own") : currentSource;
 
   let placeholder = "";
@@ -139,7 +140,7 @@ function FieldRow({ field, id, scope, state, mark, missing, error, form }: Field
         render={({ field: f }) => (
           <Switch
             {...common}
-            checked={Boolean(f.value)}
+            checked={keptValue(mark) ?? Boolean(f.value)}
             onCheckedChange={(v) => {
               f.onChange(v);
               onEdit();

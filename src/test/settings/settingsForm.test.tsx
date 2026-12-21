@@ -292,6 +292,27 @@ describe("SettingsForm edge cases", () => {
     expect(screen.queryByRole("button", { name: /^Keep / })).toBeNull();
   });
 
+  it("keeps the value the person saw, even if the inherited one changes before Save", async () => {
+    const inheriting = (value: boolean) => miscView({ feeds: {} }, { feeds: { main: { enabled: { value, source: "app" } } } });
+    const { onSave, rerender } = renderForm({ scope: "user", node: MISC, view: inheriting(false) });
+    await userEvent.click(screen.getByRole("button", { name: "Keep Enabled off" }));
+    rerender(inheriting(true));
+    const toggle = screen.getByRole("switch", { name: "Enabled" });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/^Saved as your own value/)).toBeInTheDocument();
+
+    // Using the switch takes the mark back: on is what it inherits now.
+    await userEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    rerender(inheriting(false));
+    await userEvent.click(screen.getByRole("button", { name: "Keep Enabled off" }));
+    rerender(inheriting(true));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith({ feeds: { main: { enabled: false } } });
+  });
+
   it("does not count a stored empty value as a change", () => {
     renderForm({ scope: "user", node: MISC, view: miscView({ signature: { value: "", source: "user" }, feeds: {} }, { signature: { value: "Regards", source: "app" } }) });
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();

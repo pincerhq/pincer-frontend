@@ -33,7 +33,17 @@ import {
 export type FormValue = string | boolean;
 export type FormValues = Record<string, FormValue>;
 
-export type Mark = "reset" | "empty" | "keep";
+/**
+ * What Save does with a field besides its typed value. `keepOn` / `keepOff`
+ * hold the value seen when the person asked: the inherited one may change before Save.
+ */
+export type Mark = "reset" | "empty" | "keepOn" | "keepOff";
+
+/** The value a switch is kept at, if it is. */
+export function keptValue(mark: Mark | undefined): boolean | undefined {
+  if (mark === "keepOn") return true;
+  return mark === "keepOff" ? false : undefined;
+}
 
 /** How one field stands in a view, for the form's scope. */
 export interface FieldState {
@@ -118,7 +128,8 @@ function textChange(field: SettingsField, typed: FormValue, state: FieldState): 
 function changeOf(field: SettingsField, typed: FormValue, state: FieldState, mark: Mark | undefined): Change {
   if (mark === "reset") return state.own ? set(null) : NONE;
   if (mark === "empty") return effectiveValue(field, state) === "" ? NONE : set("");
-  if (mark === "keep") return state.own ? NONE : set(Boolean(effectiveValue(field, state)));
+  const kept = keptValue(mark);
+  if (kept !== undefined) return state.own && Boolean(state.current?.value) === kept ? NONE : set(kept);
   switch (field.kind) {
     case "boolean":
       return booleanChange(field, typed, state);
@@ -257,8 +268,7 @@ export function useSettingsForm({
       form.setValue(field.path, "", { shouldDirty: true });
     },
     keep: (field) => {
-      mark(field, "keep");
-      form.setValue(field.path, Boolean(effectiveValue(field, stateOf(field))), { shouldDirty: true });
+      mark(field, effectiveValue(field, stateOf(field)) ? "keepOn" : "keepOff");
     },
     edited: (field) => mark(field, null),
     submit: async () => {
