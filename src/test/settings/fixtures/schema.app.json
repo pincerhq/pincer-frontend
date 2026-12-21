@@ -38,6 +38,19 @@
                 "PINCER_EMAIL_SMTP_PORT"
               ]
             },
+            "smtp_allow_insecure": {
+              "default": false,
+              "description": "Not recommended. When the secure SMTP connection fails, connect without checking the certificate, or unencrypted: others on the network could read the password and mail",
+              "title": "Allow insecure connection (SMTP)",
+              "type": "boolean",
+              "x-pincer-key": "system.mail.smtp_allow_insecure",
+              "x-pincer-scopes": [
+                "app"
+              ],
+              "x-pincer-env": [
+                "PINCER_SYSTEM__MAIL__SMTP_ALLOW_INSECURE"
+              ]
+            },
             "username": {
               "default": "",
               "description": "SMTP username",
@@ -125,6 +138,19 @@
                 "PINCER_EMAIL_IMAP_PORT"
               ]
             },
+            "imap_allow_insecure": {
+              "default": false,
+              "description": "Not recommended. When the secure IMAP connection fails, connect without checking the certificate, or unencrypted: others on the network could read the password and mail. Every account uses this unless it sets its own",
+              "title": "Allow insecure connection (IMAP)",
+              "type": "boolean",
+              "x-pincer-key": "tools.email.imap_allow_insecure",
+              "x-pincer-scopes": [
+                "app"
+              ],
+              "x-pincer-env": [
+                "PINCER_TOOLS__EMAIL__IMAP_ALLOW_INSECURE"
+              ]
+            },
             "smtp_host": {
               "default": "",
               "description": "SMTP server host every account uses unless it sets its own",
@@ -151,6 +177,19 @@
               ],
               "x-pincer-env": [
                 "PINCER_TOOLS__EMAIL__SMTP_PORT"
+              ]
+            },
+            "smtp_allow_insecure": {
+              "default": false,
+              "description": "Not recommended. When the secure SMTP connection fails, connect without checking the certificate, or unencrypted: others on the network could read the password and mail. Every account uses this unless it sets its own",
+              "title": "Allow insecure connection (SMTP)",
+              "type": "boolean",
+              "x-pincer-key": "tools.email.smtp_allow_insecure",
+              "x-pincer-scopes": [
+                "app"
+              ],
+              "x-pincer-env": [
+                "PINCER_TOOLS__EMAIL__SMTP_ALLOW_INSECURE"
               ]
             },
             "use_system_mailbox": {

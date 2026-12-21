@@ -10,8 +10,10 @@ export type MailboxField = { value: unknown; source: string };
 export const EMPTY_MAILBOX: Record<string, MailboxField> = {
   imap_host: { value: "imap.example.com", source: "app" },
   imap_port: { value: 993, source: "default" },
+  imap_allow_insecure: { value: false, source: "default" },
   smtp_host: { value: "smtp.example.com", source: "app" },
   smtp_port: { value: 587, source: "default" },
+  smtp_allow_insecure: { value: false, source: "default" },
   username: { value: "", source: "default" },
   password: { value: { set: false }, source: "default" },
   from_addr: { value: "", source: "default" },

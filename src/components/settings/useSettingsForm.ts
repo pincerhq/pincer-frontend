@@ -33,7 +33,7 @@ import {
 export type FormValue = string | boolean;
 export type FormValues = Record<string, FormValue>;
 
-export type Mark = "reset" | "empty";
+export type Mark = "reset" | "empty" | "keep";
 
 /** How one field stands in a view, for the form's scope. */
 export interface FieldState {
@@ -118,6 +118,7 @@ function textChange(field: SettingsField, typed: FormValue, state: FieldState): 
 function changeOf(field: SettingsField, typed: FormValue, state: FieldState, mark: Mark | undefined): Change {
   if (mark === "reset") return state.own ? set(null) : NONE;
   if (mark === "empty") return effectiveValue(field, state) === "" ? NONE : set("");
+  if (mark === "keep") return state.own ? NONE : set(Boolean(effectiveValue(field, state)));
   switch (field.kind) {
     case "boolean":
       return booleanChange(field, typed, state);
@@ -146,6 +147,8 @@ export interface SettingsFormState {
   showInvalid: (messages: Record<string, string>, message: string) => void;
   reset: (field: SettingsField) => void;
   leaveEmpty: (field: SettingsField) => void;
+  /** Store a switch's inherited value as this scope's own, so a later change above does not reach it. */
+  keep: (field: SettingsField) => void;
   /** The person typed into the field: its mark no longer applies. */
   edited: (field: SettingsField) => void;
   /** Save every change. */
@@ -252,6 +255,10 @@ export function useSettingsForm({
     leaveEmpty: (field) => {
       mark(field, "empty");
       form.setValue(field.path, "", { shouldDirty: true });
+    },
+    keep: (field) => {
+      mark(field, "keep");
+      form.setValue(field.path, Boolean(effectiveValue(field, stateOf(field))), { shouldDirty: true });
     },
     edited: (field) => mark(field, null),
     submit: async () => {

@@ -27,8 +27,10 @@ Both screens build on the same groundwork: the admin flag, the API layer and the
 An admin who opens `/settings` directly is never bounced before `/me` answers. If the flag is withdrawn while the page is open (the refocus reload), the page redirects.
 
 **Sections.** One accordion item per namespace in `GET /api/settings/schema?scope=app`, all open:
-- **System mail** (`system.mail`): the instance's own sender for invitations and alerts: SMTP host and port, username, password (write-only), from address.
-- **Email tools** (`tools.email`): the IMAP and SMTP host and port every mailbox inherits, and the "Use the system mailbox as a fallback" switch. Its hint says it is temporary, and that while it is on, identities without a complete mailbox of their own share the system mailbox.
+- **System mail** (`system.mail`): the instance's own sender for invitations and alerts: SMTP host and port, "Allow insecure connection (SMTP)", username, password (write-only), from address.
+- **Email tools** (`tools.email`): the IMAP and SMTP host and port and "Allow insecure connection" (one switch per protocol) every mailbox inherits, and the "Use the system mailbox as a fallback" switch. Its hint says it is temporary, and that while it is on, identities without a complete mailbox of their own share the system mailbox.
+
+**"Allow insecure connection"** sits right after its port, here and in "My settings". It is off by default and its hint says it is not recommended: while it is on and the secure connection fails, Pincer connects without checking the certificate, or unencrypted.
 
 Each field shows its source (default, env, set here) and the env vars that can set it. Reset returns it to the env or default value. A save replaces the cached view and makes the user views fetch again, so a change applies without a reload.
 
@@ -53,6 +55,7 @@ The admin's application settings page keeps the plain name "Settings", so the tw
 
 **Email today.** One section, the identity's own mailbox (`tools.email` → `accounts.primary`):
 - The IMAP and SMTP host and port show the application's values as placeholders until the user sets their own.
+- "Allow insecure connection" (IMAP and SMTP) shows the application's value until the user sets their own; they can turn it on or off for their mailbox. The application's value applies even when the user set their own server; "Keep off" stores off as their own, so a later change by an admin does not reach them.
 - Username and password are the user's own and never inherited. The password is write-only and reads "stored" once saved.
 - The sender address is optional.
 - The section shows "needs setup" while the backend reports a field of the mailbox missing. With no mailbox at all, the backend reports nothing missing; the section says there is no mailbox yet instead.
@@ -101,6 +104,7 @@ The responses are untyped in the contract, so these types are hand-written.
   - `boolean` → switch; `integer` / `number` → text input with a numeric keyboard, checked against the schema's kind and bounds before sending; `string` → text; `writeOnly` → password input ("stored", Clear).
   - A field set in the form's scope shows its value, "Set here" and Reset. Any other field shows its inherited value as the placeholder and its source. After Reset it shows what it will fall back to.
   - Clearing a text field set in this scope resets it. "Leave empty" stores an empty value over an inherited one.
+  - An inherited switch has "Keep on" / "Keep off" in the user scope: it stores the value shown as the user's own, since there is nothing to toggle.
   - Save sends only real changes: a value typed back to what the field already is, or a switch toggled back, is no change.
   - When the view is fetched again, typed values stay and untouched fields follow the new view. After a save, a field edited again while the request ran keeps what was typed.
   - Removing a collection entry asks first; other fields keep what was typed.

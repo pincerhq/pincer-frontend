@@ -299,6 +299,30 @@ describe("AppSettingsPage", () => {
   });
 
   it.each([
+    ["system.mail", "SMTP", "smtp_port", "smtp_allow_insecure"],
+    ["tools.email", "IMAP", "imap_port", "imap_allow_insecure"],
+    ["tools.email", "SMTP", "smtp_port", "smtp_allow_insecure"],
+  ])("allows an insecure connection in %s for %s, off by default and not recommended", async (ns, protocol, port, field) => {
+    const user = userEvent.setup();
+    backend();
+    renderAt("/settings");
+    await waitFor(() => expect(section(ns)).not.toBeNull());
+    const toggle = await within(section(ns)).findByRole("switch", { name: `Allow insecure connection (${protocol})` });
+    expect(toggle).not.toBeChecked();
+    expect(within(rowOf(toggle)).getByText(/^Not recommended\./)).toBeInTheDocument();
+    expect(within(rowOf(toggle)).getByText("Default value")).toBeInTheDocument();
+    expect(rowOf(toggle).previousElementSibling).toHaveAttribute("data-field", port);
+
+    await user.click(toggle);
+    await user.click(within(section(ns)).getByRole("button", { name: "Save" }));
+    await user.click(await within(section(ns)).findByRole("button", { name: `Reset Allow insecure connection (${protocol})` }));
+    await user.click(within(section(ns)).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(rowOf(toggle)).getByText("Default value")).toBeInTheDocument());
+    expect(toggle).not.toBeChecked();
+    expect(patchesTo(ns)).toEqual([{ [field]: true }, { [field]: null }]);
+  });
+
+  it.each([
     ["system.mail", { "SMTP host": "smtp.example.com", "SMTP port": "465", Username: "pincer@example.com", Password: "hunter2", "Sender address": "noreply@example.com" },
       { smtp_host: "smtp.example.com", smtp_port: 465, username: "pincer@example.com", password: "hunter2", from_addr: "noreply@example.com" }],
     ["tools.email", { "IMAP host": "imap.example.com", "IMAP port": "143", "SMTP host": "smtp.example.com", "SMTP port": "465" },

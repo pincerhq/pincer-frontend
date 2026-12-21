@@ -10,6 +10,7 @@ export const APP_FALLBACK: Record<string, Record<string, MailboxField>> = {
   "system.mail": {
     smtp_host: { value: "", source: "default" },
     smtp_port: { value: 587, source: "default" },
+    smtp_allow_insecure: { value: false, source: "default" },
     username: { value: "", source: "default" },
     password: { value: { set: false }, source: "default" },
     from_addr: { value: "", source: "default" },
@@ -17,8 +18,10 @@ export const APP_FALLBACK: Record<string, Record<string, MailboxField>> = {
   "tools.email": {
     imap_host: { value: "imap.env.example.com", source: "env" },
     imap_port: { value: 993, source: "default" },
+    imap_allow_insecure: { value: false, source: "default" },
     smtp_host: { value: "", source: "default" },
     smtp_port: { value: 587, source: "default" },
+    smtp_allow_insecure: { value: false, source: "default" },
     use_system_mailbox: { value: false, source: "default" },
   },
 };
