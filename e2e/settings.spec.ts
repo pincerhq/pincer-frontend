@@ -227,7 +227,7 @@ test("axe: no serious or critical violations on /settings", async ({ page }) => 
   await appSettingsBackend(page);
   await loginAsOwner(page);
   await page.goto("/settings");
-  await page.locator('[data-namespace="tools.email"]').getByRole("switch").waitFor();
+  await page.locator('[data-namespace="tools.email"]').getByRole("switch").first().waitFor();
   // The platform sidebar is excluded as in a11y.spec.ts (its unlabeled bell is a known ask).
   expectNoBlockingViolations(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude('[data-sidebar="sidebar"]').analyze());
 });

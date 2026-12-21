@@ -44,6 +44,17 @@
                     ],
                     "x-pincer-fallback": "tools.email.imap_port"
                   },
+                  "imap_allow_insecure": {
+                    "default": false,
+                    "description": "Not recommended. When the secure IMAP connection fails, connect without checking the certificate, or unencrypted: others on the network could read the password and mail (default: the value an admin set)",
+                    "title": "Allow insecure connection (IMAP)",
+                    "type": "boolean",
+                    "x-pincer-key": "tools.email.accounts.*.imap_allow_insecure",
+                    "x-pincer-scopes": [
+                      "user"
+                    ],
+                    "x-pincer-fallback": "tools.email.imap_allow_insecure"
+                  },
                   "smtp_host": {
                     "default": "",
                     "description": "SMTP server host (default: the server an admin set)",
@@ -67,6 +78,17 @@
                       "user"
                     ],
                     "x-pincer-fallback": "tools.email.smtp_port"
+                  },
+                  "smtp_allow_insecure": {
+                    "default": false,
+                    "description": "Not recommended. When the secure SMTP connection fails, connect without checking the certificate, or unencrypted: others on the network could read the password and mail (default: the value an admin set)",
+                    "title": "Allow insecure connection (SMTP)",
+                    "type": "boolean",
+                    "x-pincer-key": "tools.email.accounts.*.smtp_allow_insecure",
+                    "x-pincer-scopes": [
+                      "user"
+                    ],
+                    "x-pincer-fallback": "tools.email.smtp_allow_insecure"
                   },
                   "username": {
                     "default": "",

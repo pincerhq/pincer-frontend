@@ -52,8 +52,10 @@ describe("layoutOf", () => {
     expect(layout.fields.map((f) => [f.path, f.kind])).toEqual([
       ["imap_host", "string"],
       ["imap_port", "integer"],
+      ["imap_allow_insecure", "boolean"],
       ["smtp_host", "string"],
       ["smtp_port", "integer"],
+      ["smtp_allow_insecure", "boolean"],
       ["use_system_mailbox", "boolean"],
     ]);
     const port = layout.fields.find((f) => f.path === "imap_port")!;

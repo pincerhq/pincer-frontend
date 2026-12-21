@@ -23,7 +23,8 @@
     "app": "Aus den Anwendungseinstellungen übernommen",
     "user": "Von Ihnen gesetzt",
     "willReset": "Wird beim Speichern auf den übernommenen Wert zurückgesetzt ({{source}})",
-    "willBeEmpty": "Wird leer gespeichert, statt den übernommenen Wert zu verwenden"
+    "willBeEmpty": "Wird leer gespeichert, statt den übernommenen Wert zu verwenden",
+    "willKeep": "Wird als eigener Wert gespeichert: spätere Änderungen am übernommenen Wert gelten nicht"
   },
   "namespaces": {
     "app": {
@@ -72,6 +73,10 @@
           "label": "SMTP-Port",
           "hint": "587 für STARTTLS, 465 für TLS."
         },
+        "smtp_allow_insecure": {
+          "label": "Unsichere Verbindung zulassen (SMTP)",
+          "hint": "Nicht empfohlen. Wenn die sichere Verbindung fehlschlägt, verbindet sich Pincer ohne Prüfung des Zertifikats oder unverschlüsselt. Andere im Netzwerk könnten Passwort und E-Mails mitlesen."
+        },
         "username": {
           "label": "Benutzername"
         },
@@ -94,6 +99,10 @@
           "label": "IMAP-Port",
           "hint": "Implizites TLS, meist 993."
         },
+        "imap_allow_insecure": {
+          "label": "Unsichere Verbindung zulassen (IMAP)",
+          "hint": "Nicht empfohlen. Wenn die sichere Verbindung fehlschlägt, verbindet sich Pincer ohne Prüfung des Zertifikats oder unverschlüsselt. Andere im Netzwerk könnten Passwort und E-Mails mitlesen."
+        },
         "smtp_host": {
           "label": "SMTP-Server",
           "hint": "Gilt für jedes Postfach, das keinen eigenen festlegt."
@@ -101,6 +110,10 @@
         "smtp_port": {
           "label": "SMTP-Port",
           "hint": "587 für STARTTLS, 465 für TLS."
+        },
+        "smtp_allow_insecure": {
+          "label": "Unsichere Verbindung zulassen (SMTP)",
+          "hint": "Nicht empfohlen. Wenn die sichere Verbindung fehlschlägt, verbindet sich Pincer ohne Prüfung des Zertifikats oder unverschlüsselt. Andere im Netzwerk könnten Passwort und E-Mails mitlesen."
         },
         "use_system_mailbox": {
           "label": "System-Postfach als Ersatz verwenden",
@@ -116,6 +129,10 @@
               "label": "IMAP-Port",
               "hint": "Implizites TLS, meist 993."
             },
+            "imap_allow_insecure": {
+              "label": "Unsichere Verbindung zulassen (IMAP)",
+              "hint": "Nicht empfohlen. Wenn die sichere Verbindung fehlschlägt, verbindet sich Pincer ohne Prüfung des Zertifikats oder unverschlüsselt. Andere im Netzwerk könnten Passwort und E-Mails mitlesen."
+            },
             "smtp_host": {
               "label": "SMTP-Server",
               "hint": "Leer lassen, um den Server des Unternehmens zu verwenden."
@@ -123,6 +140,10 @@
             "smtp_port": {
               "label": "SMTP-Port",
               "hint": "587 für STARTTLS, 465 für TLS."
+            },
+            "smtp_allow_insecure": {
+              "label": "Unsichere Verbindung zulassen (SMTP)",
+              "hint": "Nicht empfohlen. Wenn die sichere Verbindung fehlschlägt, verbindet sich Pincer ohne Prüfung des Zertifikats oder unverschlüsselt. Andere im Netzwerk könnten Passwort und E-Mails mitlesen."
             },
             "username": {
               "label": "Benutzername",
@@ -159,6 +180,10 @@
   "resetFor": "{{field}} zurücksetzen",
   "leaveEmpty": "Leer lassen",
   "leaveEmptyFor": "{{field}} leer lassen",
+  "keepOn": "Eingeschaltet lassen",
+  "keepOff": "Ausgeschaltet lassen",
+  "keepOnFor": "{{field}} eingeschaltet lassen",
+  "keepOffFor": "{{field}} ausgeschaltet lassen",
   "unsupported": "Einige Einstellungen dieses Bereichs können hier nicht bearbeitet werden: {{names}}.",
   "panel": {
     "title": "Meine Einstellungen",

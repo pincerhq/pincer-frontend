@@ -33,7 +33,17 @@ import {
 export type FormValue = string | boolean;
 export type FormValues = Record<string, FormValue>;
 
-export type Mark = "reset" | "empty";
+/**
+ * What Save does with a field besides its typed value. `keepOn` / `keepOff`
+ * hold the value seen when the person asked: the inherited one may change before Save.
+ */
+export type Mark = "reset" | "empty" | "keepOn" | "keepOff";
+
+/** The value a switch is kept at, if it is. */
+export function keptValue(mark: Mark | undefined): boolean | undefined {
+  if (mark === "keepOn") return true;
+  return mark === "keepOff" ? false : undefined;
+}
 
 /** How one field stands in a view, for the form's scope. */
 export interface FieldState {
@@ -118,6 +128,8 @@ function textChange(field: SettingsField, typed: FormValue, state: FieldState): 
 function changeOf(field: SettingsField, typed: FormValue, state: FieldState, mark: Mark | undefined): Change {
   if (mark === "reset") return state.own ? set(null) : NONE;
   if (mark === "empty") return effectiveValue(field, state) === "" ? NONE : set("");
+  const kept = keptValue(mark);
+  if (kept !== undefined) return state.own && Boolean(state.current?.value) === kept ? NONE : set(kept);
   switch (field.kind) {
     case "boolean":
       return booleanChange(field, typed, state);
@@ -146,6 +158,8 @@ export interface SettingsFormState {
   showInvalid: (messages: Record<string, string>, message: string) => void;
   reset: (field: SettingsField) => void;
   leaveEmpty: (field: SettingsField) => void;
+  /** Store a switch's inherited value as this scope's own, so a later change above does not reach it. */
+  keep: (field: SettingsField) => void;
   /** The person typed into the field: its mark no longer applies. */
   edited: (field: SettingsField) => void;
   /** Save every change. */
@@ -252,6 +266,9 @@ export function useSettingsForm({
     leaveEmpty: (field) => {
       mark(field, "empty");
       form.setValue(field.path, "", { shouldDirty: true });
+    },
+    keep: (field) => {
+      mark(field, effectiveValue(field, stateOf(field)) ? "keepOn" : "keepOff");
     },
     edited: (field) => mark(field, null),
     submit: async () => {

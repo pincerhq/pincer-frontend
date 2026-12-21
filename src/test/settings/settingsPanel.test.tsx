@@ -23,11 +23,11 @@ import userSchema from "./fixtures/schema.user.json";
 type Primary = Record<string, MailboxField>;
 
 /** The view the backend answers for a mailbox (or none), with its `missing`. */
-function viewOf(primary: Primary | null): SettingsView {
+function viewOf(primary: Primary | null, inherited: Primary): SettingsView {
   return {
     namespace: "tools.email",
     values: { accounts: primary ? { primary } : {} },
-    inherited: { accounts: { primary: EMPTY_MAILBOX } },
+    inherited: { accounts: { primary: inherited } },
     missing: missingOf(primary),
   } as SettingsView;
 }
@@ -40,26 +40,27 @@ const patches = () => fetchMock.mock.calls.filter((c) => c[1]?.method === "PATCH
  * A small backend for `tools.email`: PATCH applies the change to one stored
  * mailbox. `hold` lets a test answer a PATCH later, or refuse it.
  */
-function backend(opts: { hold?: (answer: () => Response) => Promise<Response>; schema?: () => Response } = {}) {
+function backend(opts: { hold?: (answer: () => Response) => Promise<Response>; schema?: () => Response; inherits?: Primary } = {}) {
+  const inherited: Primary = { ...EMPTY_MAILBOX, ...opts.inherits };
   let primary: Primary | null = null;
   fetchMock.mockImplementation(async (url, init) => {
     const { pathname, searchParams } = new URL(String(url));
     if (pathname === "/api/settings/schema" && searchParams.get("scope") === "user") return opts.schema?.() ?? json(userSchema);
     if (pathname !== "/api/me/settings/tools.email") return json({ detail: "Not found" }, 404);
-    if (init?.method !== "PATCH") return json(viewOf(primary));
+    if (init?.method !== "PATCH") return json(viewOf(primary, inherited));
     const answer = () => {
       const patch = JSON.parse(String(init.body)) as { accounts: { primary: Record<string, unknown> | null } };
       const change = patch.accounts.primary;
       if (change === null) primary = null;
       else {
-        const next: Primary = { ...EMPTY_MAILBOX, ...primary };
+        const next: Primary = { ...inherited, ...primary };
         for (const [field, value] of Object.entries(change)) {
           if (field === "password") next.password = { value: { set: value !== null }, source: value === null ? "default" : "user" };
-          else next[field] = value === null ? EMPTY_MAILBOX[field] : { value, source: "user" };
+          else next[field] = value === null ? inherited[field] : { value, source: "user" };
         }
         primary = next;
       }
-      return json(viewOf(primary));
+      return json(viewOf(primary, inherited));
     };
     return opts.hold ? opts.hold(answer) : answer();
   });
@@ -172,6 +173,55 @@ describe("SettingsPanel", () => {
       { accounts: { primary: { smtp_host: "smtp.alice.test" } } },
       { accounts: { primary: null } },
     ]);
+  });
+
+  it("shows the admin's insecure-connection switch and lets the user turn it off for their mailbox", async () => {
+    const user = setup();
+    backend({ inherits: { imap_allow_insecure: { value: true, source: "app" } } });
+    renderPanel();
+    const imap = await screen.findByRole("switch", { name: "Allow insecure connection (IMAP)" });
+    const smtp = screen.getByRole("switch", { name: "Allow insecure connection (SMTP)" });
+    expect(imap).toBeChecked();
+    expect(smtp).not.toBeChecked();
+    for (const [toggle, port] of [[imap, "imap_port"], [smtp, "smtp_port"]] as const) {
+      const row = toggle.closest("[data-field]") as HTMLElement;
+      expect(within(row).getByText(/^Not recommended\./)).toBeInTheDocument();
+      expect(row.previousElementSibling?.getAttribute("data-field")).toContain(port);
+    }
+
+    await user.click(imap);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await screen.findByRole("button", { name: "Reset Allow insecure connection (IMAP)" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patches()).toHaveLength(2));
+    expect(patches()).toEqual([
+      { accounts: { primary: { imap_allow_insecure: false } } },
+      { accounts: { primary: { imap_allow_insecure: null } } },
+    ]);
+  });
+
+  it("keeps insecure connections off for the user's mailbox, whatever the admin sets later", async () => {
+    const user = setup();
+    backend();
+    renderPanel();
+    const name = "Allow insecure connection (IMAP)";
+    const toggle = await screen.findByRole("switch", { name });
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: `Keep ${name} off` }));
+    expect(screen.getByText(/^Saved as your own value/)).toBeInTheDocument();
+    // Using the switch takes it back.
+    await user.click(toggle);
+    await user.click(toggle);
+    expect(save).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: `Keep ${name} off` }));
+    await user.click(save);
+    expect(await screen.findByRole("button", { name: `Reset ${name}` })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: `Keep ${name} off` })).toBeNull();
+    expect(toggle).not.toBeChecked();
+    expect(patches()).toEqual([{ accounts: { primary: { imap_allow_insecure: false } } }]);
   });
 
   it("badges the section while the mailbox is incomplete", async () => {

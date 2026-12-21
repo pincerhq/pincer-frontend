@@ -44,7 +44,9 @@ import {
 import { useVoiceT } from "@/i18n/voice";
 import {
   asText,
+  effectiveValue,
   fallbackValue,
+  keptValue,
   useSettingsForm,
   type FieldState,
   type InvalidNumber,
@@ -111,6 +113,7 @@ function FieldRow({ field, id, scope, state, mark, missing, error, form }: Field
   let sourceLine: string | null = null;
   if (mark === "reset") sourceLine = t("source.willReset", { source: fallbackSource });
   else if (mark === "empty") sourceLine = t("source.willBeEmpty");
+  else if (keptValue(mark) !== undefined) sourceLine = t("source.willKeep");
   else if (field.kind !== "secret") sourceLine = showsOwn ? t("source.own") : currentSource;
 
   let placeholder = "";
@@ -137,7 +140,7 @@ function FieldRow({ field, id, scope, state, mark, missing, error, form }: Field
         render={({ field: f }) => (
           <Switch
             {...common}
-            checked={Boolean(f.value)}
+            checked={keptValue(mark) ?? Boolean(f.value)}
             onCheckedChange={(v) => {
               f.onChange(v);
               onEdit();
@@ -159,6 +162,10 @@ function FieldRow({ field, id, scope, state, mark, missing, error, form }: Field
 
   const canReset = field.kind === "secret" ? isSecretSet(state.current) && state.own && mark === undefined : showsOwn;
   const ownEmpty = state.own && asText(state.current?.value) === "";
+  // An inherited switch already shows the value the person wants, so there is nothing to toggle: let them pin it.
+  const inheritedOn = Boolean(effectiveValue(field, state));
+  const canKeep =
+    scope === "user" && field.kind === "boolean" && !state.own && mark === undefined && Boolean(form.form.getValues(field.path)) === inheritedOn;
   const canLeaveEmpty = field.kind === "string" && mark === undefined && fallback !== "" && !ownEmpty;
 
   return (
@@ -177,6 +184,16 @@ function FieldRow({ field, id, scope, state, mark, missing, error, form }: Field
               className={`${LINK_BUTTON} text-[var(--text-3)] hover:text-[var(--ink)]`}
             >
               {t("leaveEmpty")}
+            </button>
+          )}
+          {canKeep && (
+            <button
+              type="button"
+              onClick={() => form.keep(field)}
+              aria-label={t(inheritedOn ? "keepOnFor" : "keepOffFor", { field: label })}
+              className={`${LINK_BUTTON} text-[var(--text-3)] hover:text-[var(--ink)]`}
+            >
+              {t(inheritedOn ? "keepOn" : "keepOff")}
             </button>
           )}
           {canReset && (

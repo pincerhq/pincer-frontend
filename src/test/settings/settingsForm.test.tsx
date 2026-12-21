@@ -6,7 +6,7 @@
  * typed when the view is fetched again.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Accordion } from "@/components/ui/accordion";
@@ -279,6 +279,38 @@ describe("SettingsForm edge cases", () => {
     renderForm({ scope: "user", node: MISC, view: miscView({ feeds: {} }, { feeds: { main: { enabled: { value: true, source: "app" } } } }) });
     expect(screen.getByRole("switch", { name: "Enabled" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("offers to keep an inherited switch only to a user", async () => {
+    const inherited = { feeds: { main: { enabled: { value: true, source: "app" } } } };
+    const { onSave } = renderForm({ scope: "user", node: MISC, view: miscView({ feeds: {} }, inherited) });
+    await userEvent.click(screen.getByRole("button", { name: "Keep Enabled on" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith({ feeds: { main: { enabled: true } } });
+    cleanup();
+    renderForm({ scope: "app", node: APP_EMAIL, view: APP_EMAIL_VIEW });
+    expect(screen.queryByRole("button", { name: /^Keep / })).toBeNull();
+  });
+
+  it("keeps the value the person saw, even if the inherited one changes before Save", async () => {
+    const inheriting = (value: boolean) => miscView({ feeds: {} }, { feeds: { main: { enabled: { value, source: "app" } } } });
+    const { onSave, rerender } = renderForm({ scope: "user", node: MISC, view: inheriting(false) });
+    await userEvent.click(screen.getByRole("button", { name: "Keep Enabled off" }));
+    rerender(inheriting(true));
+    const toggle = screen.getByRole("switch", { name: "Enabled" });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/^Saved as your own value/)).toBeInTheDocument();
+
+    // Using the switch takes the mark back: on is what it inherits now.
+    await userEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    rerender(inheriting(false));
+    await userEvent.click(screen.getByRole("button", { name: "Keep Enabled off" }));
+    rerender(inheriting(true));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith({ feeds: { main: { enabled: false } } });
   });
 
   it("does not count a stored empty value as a change", () => {
