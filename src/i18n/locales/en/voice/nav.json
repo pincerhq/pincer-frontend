@@ -23,7 +23,9 @@
     "chat": "Chat",
     "tasks": "Tasks",
     "company": "Company",
-    "integrations": "Integrations"
+    "integrations": "Integrations",
+    "settings": "Settings",
+    "telephony": "Telephony"
   },
   "badges": {
     "pastDue": "Past due: {{subjects}}",

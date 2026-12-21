@@ -2,34 +2,35 @@
  * Every namespace of a settings scope as an accordion, with what to show
  * while the schema loads, when it cannot be had and when it is empty. The
  * application settings page (scope `app`) and the "My settings" panel (scope
- * `user`) both draw their sections with it.
- *
- * `app` is asked for by an admin only: the backend answers 403 to anyone
- * else. The page's route is gated too, but this does not rely on it, and a
- * schema still cached from before the flag was withdrawn is not shown.
+ * `user`) both draw their sections with it. Who may see a scope is the
+ * caller's to say (`enabled`), and so is every text.
  */
 import { Accordion } from "@/components/ui/accordion";
 import { namespacesOf, useSettingsSchema, type SettingsScope } from "@/lib/api/settings";
 import { cn } from "@/lib/utils";
-import { useVoiceT } from "@/i18n/voice";
-import { useIsAdmin } from "@/stores/session";
 import { SettingsSection } from "./SettingsSection";
+
+export interface SettingsSectionsTexts {
+  loading: string;
+  empty: string;
+  error: string;
+  /** Not `enabled`, or refused by the backend (403). */
+  forbidden: string;
+}
 
 export interface SettingsSectionsProps {
   scope: SettingsScope;
+  /** False: nothing is asked for, and nothing still cached is shown, only `texts.forbidden`. */
+  enabled?: boolean;
   /** Which sections start open. */
   initiallyOpen: "all" | "first";
-  emptyText: string;
-  errorText: string;
-  /** Text size of the loading, empty and error lines. */
+  texts: SettingsSectionsTexts;
+  /** Text size of the lines from `texts`. */
   textClassName?: string;
 }
 
-export function SettingsSections({ scope, initiallyOpen, emptyText, errorText, textClassName = "text-sm" }: SettingsSectionsProps) {
-  const t = useVoiceT("voice-settings");
-  const isAdmin = useIsAdmin();
-  const allowed = scope === "user" || isAdmin;
-  const schema = useSettingsSchema(scope, allowed);
+export function SettingsSections({ scope, enabled = true, initiallyOpen, texts, textClassName = "text-sm" }: SettingsSectionsProps) {
+  const schema = useSettingsSchema(scope, enabled);
   const namespaces = namespacesOf(schema.data);
 
   const note = (text: string) => <p className={cn(textClassName, "text-[var(--text-3)]")}>{text}</p>;
@@ -39,13 +40,13 @@ export function SettingsSections({ scope, initiallyOpen, emptyText, errorText, t
     </p>
   );
 
-  if (!allowed || schema.error?.status === 403) return alert(t("forbidden"));
-  if (schema.isPending) return note(t("loading"));
-  if (schema.isError && namespaces.length === 0) return alert(errorText);
-  if (namespaces.length === 0) return note(emptyText);
+  if (!enabled || schema.error?.status === 403) return alert(texts.forbidden);
+  if (schema.isPending) return note(texts.loading);
+  if (schema.isError && namespaces.length === 0) return alert(texts.error);
+  if (namespaces.length === 0) return note(texts.empty);
   return (
     <>
-      {schema.isError && alert(errorText)}
+      {schema.isError && alert(texts.error)}
       <Accordion
         type="multiple"
         defaultValue={(initiallyOpen === "all" ? namespaces : namespaces.slice(0, 1)).map((n) => n.namespace)}

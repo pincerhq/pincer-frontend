@@ -20,7 +20,7 @@ Both screens build on the same groundwork: the admin flag, the API layer and the
 | Access | When | Shows |
 |---|---|---|
 | `pending` | `/me` has not answered for this identity yet | "Checking your access …"; nothing is requested |
-| `unavailable` | `/me` failed and has never answered for this identity (or took longer than 10 s, a limit of the route) | an error with Try again and a link to the dashboard |
+| `unavailable` | `/me` failed and has never answered for this identity (or took longer than 10 s, a limit of the route) | an error with Try again and a link to the dashboard (`AccessCheck`, `useAccessCheck` and `AccessError` in `src/components/account/`); it stays up, with focus on the button, while a retry runs |
 | `denied` | `/me` answered: not an admin | redirect to `/dashboard` |
 | `admin` | `/me` answered: an admin | the page |
 
@@ -32,9 +32,9 @@ An admin who opens `/settings` directly is never bounced before `/me` answers. I
 
 Each field shows its source (default, env, set here) and the env vars that can set it. Reset returns it to the env or default value. A save replaces the cached view and makes the user views fetch again, so a change applies without a reload.
 
-The page follows the session locale through `voice-settings` (`page.*`), and so does its sidebar link (`page.title`); the links beside it are still English literals.
+The page follows the session locale through `voice-settings` (`page.*`), and so do the platform sidebar's links, through `voice-nav` (`apps.*`).
 
-The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx`): sidebar, phone menu bar, crumb, title, description. Use it for new platform pages; Integrations and Tasks still spell it out.
+The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx`): sidebar, phone menu bar, crumb, title, description and an optional action. Tasks and Integrations use it too.
 
 ## User settings panel — `src/components/account/SettingsPanel.tsx`
 
@@ -94,7 +94,7 @@ The responses are untyped in the contract, so these types are hand-written.
 
 ## Form renderer — `src/components/settings/`
 
-- `SettingsSections` — every namespace of a scope as an accordion, with the loading, error and empty lines. The page and the panel both use it. For `app` it asks only when `useIsAdmin()`, whatever wraps it.
+- `SettingsSections` — every namespace of a scope as an accordion, with the loading, error and empty lines. The page and the panel both use it and pass its texts. With `enabled={false}` it asks for nothing and shows nothing cached; the page passes `useIsAdmin()`.
 - `SettingsSection` — one `AccordionItem` per namespace. It loads its view on mount, open or not, so a closed section can show "needs setup" while the backend's `missing` is not empty. The content stays mounted while closed, so typed values survive collapsing it.
 - `useSettingsForm` — the form's state on `react-hook-form`: each field's state in the view, marks, what Save would send, the save.
 - `SettingsForm` — the view:

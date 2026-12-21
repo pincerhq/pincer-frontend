@@ -154,7 +154,7 @@ test("an admin opens Settings right after Integrations and changes the applicati
   const settings = nav.getByRole("link", { name: "Einstellungen", exact: true });
   await expect(settings).toBeVisible();
   const links = await nav.getByRole("link").allTextContents();
-  const integrations = links.findIndex((l) => l.trim() === "Integrations");
+  const integrations = links.findIndex((l) => l.trim() === "Integrationen");
   expect(links[integrations + 1]?.trim()).toBe("Einstellungen");
   await settings.click();
   await expect(page).toHaveURL(/\/settings$/);
@@ -187,7 +187,7 @@ test("a non-admin has no Settings link and is sent from /settings to the dashboa
   await loginAsOwner(page);
   await openPlatformPage(page);
   const nav = await platformNav(page, isMobile);
-  await expect(nav.getByRole("link", { name: "Integrations" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Integrationen" })).toBeVisible();
   // The display name comes from `/api/identity/me`: from here on the admin flag is known, not pending.
   await expect(nav.getByRole("button", { name: /Alice Owner/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Einstellungen", exact: true })).toHaveCount(0);

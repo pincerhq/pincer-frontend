@@ -37,9 +37,7 @@ import {
   Terminal,
   Wrench,
 } from 'lucide-react';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/dashboard/AppSidebar';
-import { MobileMenuBar } from '@/components/dashboard/MobileMenuBar';
+import { PlatformShell } from '@/components/dashboard/PlatformShell';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { queryClient } from '@/lib/queryClient';
 import { isConnected } from '@/lib/pincerClient';
@@ -387,93 +385,80 @@ const IntegrationsInner = () => {
   const liveCount = connections.filter((c) => c.live).length;
 
   return (
-    <div className="plat flex min-h-screen flex-col">
-      <SidebarProvider>
-        <div className="flex w-full flex-1">
-          <AppSidebar />
-          <SidebarInset className="flex flex-1 flex-col bg-transparent">
-            <MobileMenuBar />
-            <main className="mx-auto w-full max-w-5xl flex-1 p-6 lg:p-8">
-              <div className="mb-8 flex items-start justify-between gap-4">
-                <div>
-                  <p className="plat-crumb">3days.integrations</p>
-                  <h1 className="mt-1 text-2xl">Integrations</h1>
-                  <p className="mt-1 text-sm" style={{ color: 'var(--text-4)' }}>
-                    Everything your agent can reach, and where each one stands
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void refetch()}
-                  disabled={!connected || isFetching}
-                  className="plat-btn-ghost"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-                  Refresh
-                </button>
-              </div>
-
-              {!connected && (
-                <div className="plat-panel mb-6 flex flex-wrap items-center gap-3 !py-3.5">
-                  <Plug className="h-4 w-4 shrink-0" style={{ color: 'var(--text-5)' }} />
-                  <p className="flex-1 text-xs" style={{ color: 'var(--text-3)' }}>
-                    Not connected to a Pincer backend — sign in again to see which services are
-                    authorized.
-                  </p>
-                </div>
-              )}
-
-              {connected && isLoading && (
-                <p className="text-sm" style={{ color: 'var(--text-4)' }}>
-                  Reading the agent's tool registry…
-                </p>
-              )}
-
-              {/* One grid, one block shape — live first, then everything else */}
-              <section className="mb-10">
-                <SectionHeader
-                  label="Connections"
-                  hint={
-                    connections.length
-                      ? `${liveCount} of ${connections.length} live`
-                      : undefined
-                  }
-                />
-                {connections.length ? (
-                  <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
-                    {connections.map((c) => (
-                      <ConnectionBlock key={c.key} conn={c} onOpenDetail={setDetailSlug} />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="plat-panel text-sm" style={{ color: 'var(--text-4)' }}>
-                    {connected
-                      ? 'The backend reported no services or MCP servers.'
-                      : 'Connect to the backend to see your connections.'}
-                  </div>
-                )}
-                <p className="mt-3 text-xs" style={{ color: 'var(--text-5)' }}>
-                  Authorization runs where the agent is installed — there is no browser OAuth
-                  endpoint, so the commands above are the whole flow.
-                </p>
-              </section>
-
-              <section className="mb-10">
-                <SectionHeader label="Included with the agent" hint="no connection needed" />
-                <BuiltinBlock entries={groups.builtin} />
-              </section>
-
-              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-5)' }}>
-                <Blocks className="h-3.5 w-3.5" />
-                Everything on this page comes from GET /api/integrations on the connected backend.
-              </div>
-            </main>
-          </SidebarInset>
+    <PlatformShell
+      crumb="3days.integrations"
+      title="Integrations"
+      description="Everything your agent can reach, and where each one stands"
+      contentClassName="max-w-5xl"
+      actions={
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          disabled={!connected || isFetching}
+          className="plat-btn-ghost"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
+      }
+    >
+      {!connected && (
+        <div className="plat-panel mb-6 flex flex-wrap items-center gap-3 !py-3.5">
+          <Plug className="h-4 w-4 shrink-0" style={{ color: 'var(--text-5)' }} />
+          <p className="flex-1 text-xs" style={{ color: 'var(--text-3)' }}>
+            Not connected to a Pincer backend — sign in again to see which services are
+            authorized.
+          </p>
         </div>
-      </SidebarProvider>
+      )}
+
+      {connected && isLoading && (
+        <p className="text-sm" style={{ color: 'var(--text-4)' }}>
+          Reading the agent's tool registry…
+        </p>
+      )}
+
+      {/* One grid, one block shape — live first, then everything else */}
+      <section className="mb-10">
+        <SectionHeader
+          label="Connections"
+          hint={
+            connections.length
+              ? `${liveCount} of ${connections.length} live`
+              : undefined
+          }
+        />
+        {connections.length ? (
+          <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+            {connections.map((c) => (
+              <ConnectionBlock key={c.key} conn={c} onOpenDetail={setDetailSlug} />
+            ))}
+          </div>
+        ) : (
+          <div className="plat-panel text-sm" style={{ color: 'var(--text-4)' }}>
+            {connected
+              ? 'The backend reported no services or MCP servers.'
+              : 'Connect to the backend to see your connections.'}
+          </div>
+        )}
+        <p className="mt-3 text-xs" style={{ color: 'var(--text-5)' }}>
+          Authorization runs where the agent is installed — there is no browser OAuth
+          endpoint, so the commands above are the whole flow.
+        </p>
+      </section>
+
+      <section className="mb-10">
+        <SectionHeader label="Included with the agent" hint="no connection needed" />
+        <BuiltinBlock entries={groups.builtin} />
+      </section>
+
+      <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-5)' }}>
+        <Blocks className="h-3.5 w-3.5" />
+        Everything on this page comes from GET /api/integrations on the connected backend.
+      </div>
 
       {detailSlug && <DetailModal slug={detailSlug} onClose={() => setDetailSlug(null)} />}
-    </div>
+    </PlatformShell>
   );
 };
 

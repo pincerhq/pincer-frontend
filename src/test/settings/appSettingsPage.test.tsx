@@ -6,18 +6,17 @@
  * `src/test/app/sidebarSettingsLink.test.tsx`.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AdminRoute from "@/components/AdminRoute";
-import { SettingsSections } from "@/components/settings/SettingsSections";
 import { Toaster } from "@/components/ui/toaster";
 import AppSettingsPage from "@/pages/settings/AppSettingsPage";
 import { clearAuth } from "@/lib/pincerClient";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/stores/session";
 import { signInAs, testIdentity } from "@/test/identity";
+import { json } from "./fixtures/response";
 import { APP_FALLBACK, appViewOf, applyAppPatch, emptyAppStore } from "./fixtures/appScope";
 import appSchema from "./fixtures/schema.app.json";
 
@@ -27,8 +26,6 @@ beforeAll(() => {
   Element.prototype.setPointerCapture = () => {};
   Element.prototype.releasePointerCapture = () => {};
 });
-
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const fetchMock = vi.fn<typeof fetch>();
 const requested = () => fetchMock.mock.calls.map((c) => new URL(String(c[0])).pathname + new URL(String(c[0])).search);
@@ -84,7 +81,7 @@ describe("AdminRoute", () => {
     backend();
     useSession.setState({ identity: identity({ verified: false }) });
     renderAt("/settings");
-    expect(screen.getByRole("status")).toHaveTextContent("Checking your access …");
+    expect(screen.getByText("Checking your access …")).toBeInTheDocument();
     expect(screen.queryByText("landed on the dashboard")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -136,18 +133,79 @@ describe("AdminRoute", () => {
     else expect(await screen.findByText("landed on the dashboard")).toBeInTheDocument();
   });
 
-  it("does not wait for ever for an answer that never comes", () => {
-    vi.useFakeTimers();
-    try {
-      fetchMock.mockImplementation(() => new Promise<Response>(() => {}));
+  it("keeps the focus on the retry button, and says when it fails again", async () => {
+    const user = userEvent.setup();
+    const answers: ((r: Response) => void)[] = [];
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => answers.push(resolve)));
+    useSession.setState({ identity: identity({ verified: false, failed: true }) });
+    renderAt("/settings");
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+    const retry = within(main).getByRole("button", { name: "Try again" });
+
+    await user.click(retry);
+    expect(main).toHaveAttribute("aria-busy", "true");
+    expect(within(main).getByRole("status")).toHaveTextContent("Checking your access …");
+    expect(retry).toHaveFocus();
+    // One request at a time.
+    await user.click(retry);
+    expect(answers).toHaveLength(1);
+
+    await act(async () => answers[0](json({ detail: "boom" }, 503)));
+    expect(await within(main).findByRole("alert")).toBeInTheDocument();
+    expect(retry).toHaveFocus();
+  });
+
+  describe("when /api/identity/me hangs", () => {
+    const answers: ((r: Response) => void)[] = [];
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      answers.length = 0;
+      fetchMock.mockImplementation(() => new Promise<Response>((resolve) => answers.push(resolve)));
       useSession.setState({ identity: identity({ verified: false }) });
-      renderAt("/settings");
-      expect(screen.getByRole("status")).toBeInTheDocument();
-      act(() => void vi.advanceTimersByTime(10_000));
-      expect(screen.getByRole("alert")).toHaveTextContent("Your access could not be checked.");
-    } finally {
+    });
+    afterEach(() => {
       vi.useRealTimers();
-    }
+    });
+
+    it("does not wait for ever", async () => {
+      renderAt("/settings");
+      await pass(9_999);
+      expect(screen.getByText("Checking your access …")).toBeInTheDocument();
+      await pass(1);
+      expect(screen.getByRole("alert")).toHaveTextContent("Your access could not be checked.");
+    });
+
+    it("starts over for someone else who signed in meanwhile", async () => {
+      renderAt("/settings");
+      await pass(10_000);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      act(() => useSession.setState({ identity: identity({ id: "bob", verified: false }) }));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText("Checking your access …")).toBeInTheDocument();
+    });
+
+    it("does not let an older call end a newer retry", async () => {
+      renderAt("/settings");
+      await pass(10_000);
+      const retry = () => fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      retry();
+      await pass(10_000);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      retry();
+      await pass(0);
+      expect(answers).toHaveLength(2);
+      answers[0](json({ detail: "boom" }, 503));
+      await pass(0);
+      // The second retry is still in the air.
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText("Checking your access …")).toBeInTheDocument();
+      answers[1](json({ detail: "boom" }, 503));
+      await pass(0);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
   });
 });
 
@@ -245,13 +303,14 @@ describe("AppSettingsPage", () => {
       { smtp_host: "smtp.example.com", smtp_port: 465, username: "pincer@example.com", password: "hunter2", from_addr: "noreply@example.com" }],
     ["tools.email", { "IMAP host": "imap.example.com", "IMAP port": "143", "SMTP host": "smtp.example.com", "SMTP port": "465" },
       { imap_host: "imap.example.com", imap_port: 143, smtp_host: "smtp.example.com", smtp_port: 465 }],
-  ])("saves and resets every field of %s", async (ns, typed, saved) => {
+  ] as [string, Record<string, string>, Record<string, unknown>][])("saves and resets every field of %s", async (ns, typed, saved) => {
     const user = userEvent.setup();
     backend();
     renderAt("/settings");
     await waitFor(() => expect(section(ns)).not.toBeNull());
     const field = (label: string) => within(section(ns)).getByLabelText(new RegExp(`^${label}`));
-    await waitFor(() => expect(field("SMTP host")).toBeInTheDocument());
+    const [firstLabel] = Object.keys(typed);
+    await waitFor(() => expect(field(firstLabel)).toBeInTheDocument());
 
     for (const [label, value] of Object.entries(typed)) await user.type(field(label), value);
     await user.click(within(section(ns)).getByRole("button", { name: "Save" }));
@@ -263,36 +322,5 @@ describe("AppSettingsPage", () => {
     await user.click(within(section(ns)).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(within(section(ns)).queryByText("Set here")).toBeNull());
     expect(patchesTo(ns)).toEqual([saved, Object.fromEntries(Object.keys(saved).map((f) => [f, null]))]);
-  });
-});
-
-describe("SettingsSections for the app scope", () => {
-  const renderSections = () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={client}>
-        <SettingsSections scope="app" initiallyOpen="all" emptyText="empty" errorText="failed" />
-      </QueryClientProvider>,
-    );
-    return client;
-  };
-
-  it("says so when the backend refuses the schema", async () => {
-    fetchMock.mockResolvedValue(json({ detail: "This action requires an admin identity" }, 403));
-    renderSections();
-    expect(await screen.findByText("You are not allowed to change these settings.")).toBeInTheDocument();
-  });
-
-  it("asks for nothing without the admin flag, and hides what was loaded once it is withdrawn", async () => {
-    backend();
-    useSession.setState({ identity: identity() });
-    renderSections();
-    expect(screen.getByText("You are not allowed to change these settings.")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    act(() => useSession.setState({ identity: ADMIN }));
-    expect(await screen.findByRole("button", { name: "System mail" })).toBeInTheDocument();
-    act(() => useSession.setState({ identity: identity() }));
-    expect(screen.queryByRole("button", { name: "System mail" })).toBeNull();
   });
 });

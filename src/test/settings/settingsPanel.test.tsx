@@ -13,8 +13,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazySettingsPanel } from "@/components/account/LazySettingsPanel";
 import { Toaster } from "@/components/ui/toaster";
 import type { SettingsView } from "@/lib/api/settings";
-import { clearAuth, setAuth } from "@/lib/pincerClient";
+import { clearAuth } from "@/lib/pincerClient";
 import { useSession } from "@/stores/session";
+import { signInAs } from "@/test/identity";
 import { EMPTY_MAILBOX, missingOf, type MailboxField } from "./fixtures/mailbox";
 import { json } from "./fixtures/response";
 import userSchema from "./fixtures/schema.user.json";
@@ -107,8 +108,7 @@ async function saveMailbox(user: ReturnType<typeof setup>) {
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
-  setAuth({ apiUrl: "http://api.test", token: "access-1", refreshToken: "refresh-1", expiresAt: Date.now() + 1800_000, userId: "alice" });
-  useSession.getState().refresh();
+  signInAs();
   useSession.setState({ locale: "en" });
 });
 

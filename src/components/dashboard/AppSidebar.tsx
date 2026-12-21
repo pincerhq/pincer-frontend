@@ -71,9 +71,8 @@ interface AppSidebarProps {
 }
 
 interface NavigationItem {
-  title: string;
-  /** Label from `voice-settings`; an item without one shows `title`. */
-  titleKey?: 'page.title';
+  /** Its label is `apps.<key>` in `voice-nav`, which the telephony app's links to these pages use too. */
+  key: 'dashboard' | 'chat' | 'tasks' | 'company' | 'integrations' | 'settings' | 'telephony';
   url: string;
   icon: LucideIcon;
   /** Shown to admins only (the route checks again). */
@@ -81,38 +80,12 @@ interface NavigationItem {
 }
 
 const navigationItems: NavigationItem[] = [
-  {
-    title: "Dashboard",
-    url: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Chat",
-    url: "/chat",
-    icon: MessageCircle,
-  },
-  {
-    title: "Tasks",
-    url: "/tasks",
-    icon: ClipboardCheck,
-  },
-  {
-    title: "Company",
-    url: "/company-brain",
-    icon: Brain,
-  },
-  {
-    title: "Integrations",
-    url: "/integrations",
-    icon: Puzzle,
-  },
-  {
-    title: "Settings",
-    titleKey: 'page.title',
-    url: "/settings",
-    icon: Settings,
-    adminOnly: true,
-  },
+  { key: 'dashboard', url: '/dashboard', icon: LayoutDashboard },
+  { key: 'chat', url: '/chat', icon: MessageCircle },
+  { key: 'tasks', url: '/tasks', icon: ClipboardCheck },
+  { key: 'company', url: '/company-brain', icon: Brain },
+  { key: 'integrations', url: '/integrations', icon: Puzzle },
+  { key: 'settings', url: '/settings', icon: Settings, adminOnly: true },
 ];
 
 /**
@@ -120,13 +93,7 @@ const navigationItems: NavigationItem[] = [
  * on a fixed rail down the right edge; two tiles did not earn a whole rail, so
  * they moved in here where the rest of the navigation already is.
  */
-const appItems = [
-  {
-    title: "Telephony",
-    url: "/telephony",
-    icon: Phone,
-  },
-];
+const appItems: NavigationItem[] = [{ key: 'telephony', url: '/telephony', icon: Phone }];
 
 const languages = [
   { code: 'en', label: 'English' },
@@ -150,14 +117,13 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
   const ta = useVoiceT('voice-account');
-  const ts = useVoiceT('voice-settings');
+  const tn = useVoiceT('voice-nav');
   const isAdmin = useIsAdmin();
   const { theme, setTheme } = useTheme();
 
   const identity = useSession((s) => s.identity);
   const userLabel = identity?.displayName || identity?.email || identity?.id || '';
 
-  const label = (item: NavigationItem) => (item.titleKey ? ts(item.titleKey) : item.title);
   const getInitials = (label: string) => label.slice(0, 2).toUpperCase();
 
   const handleLogout = () => {
@@ -191,15 +157,15 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
           <SidebarGroupContent>
             <SidebarMenu>
               {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.key}>
                   <SidebarMenuButton 
                     asChild 
                     isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={state === "collapsed" ? label(item) : undefined}
+                    tooltip={state === "collapsed" ? tn(`apps.${item.key}`) : undefined}
                   >
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
-                      <span>{label(item)}</span>
+                      <span>{tn(`apps.${item.key}`)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -213,15 +179,15 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
           <SidebarGroupContent>
             <SidebarMenu>
               {appItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.key}>
                   <SidebarMenuButton
                     asChild
                     isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={state === "collapsed" ? item.title : undefined}
+                    tooltip={state === "collapsed" ? tn(`apps.${item.key}`) : undefined}
                   >
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
+                      <span>{tn(`apps.${item.key}`)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

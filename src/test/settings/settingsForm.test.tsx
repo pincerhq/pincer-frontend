@@ -14,8 +14,9 @@ import { SettingsForm } from "@/components/settings/SettingsForm";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { ApiError } from "@/lib/api/client";
 import { namespacesOf, settingsKeys, type FieldView, type SettingsPatch, type SettingsSchemaNode, type SettingsView } from "@/lib/api/settings";
-import { clearAuth, setAuth } from "@/lib/pincerClient";
+import { clearAuth } from "@/lib/pincerClient";
 import { useSession } from "@/stores/session";
+import { signInAs } from "@/test/identity";
 import { json } from "./fixtures/response";
 import appSchema from "./fixtures/schema.app.json";
 import userSchema from "./fixtures/schema.user.json";
@@ -359,8 +360,7 @@ describe("SettingsSection", () => {
 
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
-    setAuth({ apiUrl: "http://api.test", token: "access-1", refreshToken: "refresh-1", expiresAt: Date.now() + 1800_000, userId: "alice" });
-    useSession.getState().refresh();
+    signInAs();
   });
 
   afterEach(() => {

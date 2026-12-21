@@ -29,8 +29,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
         <SettingsSections
           scope="user"
           initiallyOpen="first"
-          emptyText={t("panel.empty")}
-          errorText={t("panel.schemaError")}
+          texts={{ loading: t("loading"), empty: t("panel.empty"), error: t("panel.schemaError"), forbidden: t("forbidden") }}
           textClassName="text-xs"
         />
       </div>

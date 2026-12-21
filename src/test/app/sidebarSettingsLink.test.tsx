@@ -29,13 +29,13 @@ beforeEach(() => {
 
 describe('Settings in the platform sidebar', () => {
   it.each([
-    ['en', 'Settings'],
-    ['de', 'Einstellungen'],
-  ] as const)('sits right after Integrations for an admin (%s)', (locale, name) => {
+    ['en', 'Integrations', 'Settings'],
+    ['de', 'Integrationen', 'Einstellungen'],
+  ] as const)('sits right after Integrations for an admin (%s)', (locale, before, name) => {
     useSession.setState({ locale });
     renderSidebar();
     const links = screen.getAllByRole('link').map((l) => l.textContent?.trim());
-    expect(links[links.indexOf('Integrations') + 1]).toBe(name);
+    expect(links[links.indexOf(before) + 1]).toBe(name);
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/settings');
   });
 

@@ -38,6 +38,7 @@ describe("login", () => {
     localStorage.clear();
     sessionStorage.clear();
     useSession.getState().refresh();
+    useSession.setState({ lastDisconnect: null });
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -131,6 +132,7 @@ describe("login", () => {
 
   describe("signing in over an admin's session", () => {
     const ADMIN = { ...ME, is_admin: true, active: true, auth_method: "jwt" };
+    afterEach(() => queryClient.clear());
 
     it.each([
       ["someone else", "bob", "http://api.test", true],
@@ -155,7 +157,6 @@ describe("login", () => {
       expect(queryClient.getQueryData(["probe"])).toBe(clearsCache ? undefined : "what alice loaded");
       answer!(json({ ...ME, pincer_user_id: userId }));
       await again;
-      queryClient.clear();
     });
   });
 

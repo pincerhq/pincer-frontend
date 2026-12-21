@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { clearAuth, setAuth } from '@/lib/pincerClient';
+import { clearAuth } from '@/lib/pincerClient';
 import { useSession } from '@/stores/session';
+import { signInAs } from '@/test/identity';
 
 function Where() {
   const location = useLocation();
@@ -66,8 +67,7 @@ describe('ProtectedRoute', () => {
   });
 
   it('renders the screen for a signed-in session and reacts when it ends', async () => {
-    setAuth({ apiUrl: 'http://api.test', token: 'a', refreshToken: 'r', expiresAt: Date.now() + 600_000, userId: 'alice' }, { persist: false });
-    useSession.getState().refresh();
+    signInAs();
     renderAt('/dashboard');
     expect(screen.getByText('secret screen')).toBeInTheDocument();
     useSession.getState().disconnect('unauthorized');
