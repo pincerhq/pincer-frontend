@@ -22,7 +22,7 @@ export function AccessError({ retrying, onRetry }: { retrying: boolean; onRetry:
         </p>
       )}
       <div className="flex items-center gap-3">
-        <button type="button" aria-disabled={retrying} onClick={retrying ? undefined : onRetry} className="plat-btn aria-disabled:cursor-not-allowed">
+        <button type="button" aria-disabled={retrying} onClick={retrying ? undefined : onRetry} className="plat-btn">
           {t("page.retry")}
         </button>
         <Link to="/dashboard" className="plat-btn-ghost">

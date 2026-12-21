@@ -32,7 +32,7 @@ An admin who opens `/settings` directly is never bounced before `/me` answers. I
 
 Each field shows its source (default, env, set here) and the env vars that can set it. Reset returns it to the env or default value. A save replaces the cached view and makes the user views fetch again, so a change applies without a reload.
 
-The page follows the session locale through `voice-settings` (`page.*`), and so do the platform sidebar's links, through `voice-nav` (`apps.*`).
+The page follows the session locale through `voice-settings` (`page.*`), and so do the platform sidebar's links, through `voice-nav` (`apps.*`). The Language picker in the platform sidebar's user menu sets that locale (`setLocale`), like the telephony app's pickers.
 
 The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx`): sidebar, phone menu bar, crumb, title, description and an optional action. Tasks and Integrations use it too.
 

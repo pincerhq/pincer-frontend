@@ -196,6 +196,32 @@ test("a non-admin has no Settings link and is sent from /settings to the dashboa
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
+test("the retry button looks disabled while the admin check runs again", async ({ page }) => {
+  await mockBackend(page);
+  await loginAsOwner(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let retrying = false;
+  await page.route(
+    (url) => url.pathname === "/api/identity/me",
+    async (route) => {
+      if (retrying) await held;
+      await route.fulfill({ status: 503, headers: cors });
+    },
+  );
+  await page.goto("/settings");
+  const retry = page.getByRole("button", { name: "Erneut versuchen" });
+  await expect(retry).toHaveCSS("opacity", "1");
+
+  retrying = true;
+  await retry.click();
+  await expect(retry).toHaveAttribute("aria-disabled", "true");
+  await expect(retry).toHaveCSS("opacity", "0.35");
+
+  release();
+  await expect(retry).toHaveCSS("opacity", "1");
+});
+
 test("axe: no serious or critical violations on /settings", async ({ page }) => {
   await mockBackend(page, { "/api/identity/me": ADMIN_ME });
   await appSettingsBackend(page);

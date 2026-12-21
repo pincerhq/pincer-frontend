@@ -1,7 +1,6 @@
 
 import { useLocation, Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { useIsAdmin, useSession } from '@/stores/session';
+import { useIsAdmin, useSession, type VoiceLocale } from '@/stores/session';
 import {
   Sidebar,
   SidebarContent,
@@ -24,7 +23,6 @@ import {
   Brain,
   LogOut,
   Globe,
-  Check,
   SunMoon,
   Pencil,
   MessageSquare,
@@ -95,29 +93,20 @@ const navigationItems: NavigationItem[] = [
  */
 const appItems: NavigationItem[] = [{ key: 'telephony', url: '/telephony', icon: Phone }];
 
-const languages = [
-  { code: 'en', label: 'English' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'fr', label: 'Français' },
-  { code: 'es', label: 'Español' },
-  { code: 'it', label: 'Italiano' },
-  { code: 'pt', label: 'Português' },
-  { code: 'nl', label: 'Nederlands' },
-  { code: 'pl', label: 'Polski' },
-  { code: 'sv', label: 'Svenska' },
-  { code: 'no', label: 'Norsk' },
-];
-
+/** The languages the app is translated into, as in the telephony app's pickers. */
+const LOCALES: VoiceLocale[] = ['de', 'en'];
 
 export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChatId, onSelectChat, onNewChat }: AppSidebarProps = {}) {
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const navigate = useNavigate();
   const isChat = location.pathname === '/chat';
-  const [selectedLanguage, setSelectedLanguage] = useState('en');
+  const locale = useSession((s) => s.locale);
+  const setLocale = useSession((s) => s.setLocale);
   const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
   const ta = useVoiceT('voice-account');
   const tn = useVoiceT('voice-nav');
+  const tc = useVoiceT('voice-common');
   const isAdmin = useIsAdmin();
   const { theme, setTheme } = useTheme();
 
@@ -299,24 +288,22 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="flex items-center space-x-2 cursor-pointer">
                   <Globe className="h-4 w-4" />
-                  <span>Language</span>
+                  <span>{tc('language.label')}</span>
                   <span className="ml-auto text-xs text-[color:var(--text-5)] mr-1">
-                    {languages.find(l => l.code === selectedLanguage)?.label}
+                    {tc(`language.${locale}`)}
                   </span>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-44 bg-[color:var(--paper)] border shadow-lg">
-                  {languages.map((lang) => (
-                    <DropdownMenuItem
-                      key={lang.code}
-                      onClick={() => setSelectedLanguage(lang.code)}
-                      className="flex items-center justify-between cursor-pointer"
-                    >
-                      <span>{lang.label}</span>
-                      {selectedLanguage === lang.code && (
-                        <Check className="h-3.5 w-3.5 text-[color:var(--ink)]" />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
+                  <DropdownMenuRadioGroup
+                    value={locale}
+                    onValueChange={(value) => setLocale(value as VoiceLocale)}
+                  >
+                    {LOCALES.map((option) => (
+                      <DropdownMenuRadioItem key={option} value={option} className="cursor-pointer">
+                        {tc(`language.${option}`)}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSub>
