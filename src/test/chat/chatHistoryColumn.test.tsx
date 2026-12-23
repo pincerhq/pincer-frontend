@@ -205,7 +205,7 @@ describe('chat history column', () => {
     expect(sectionTitles(column(), 'Yesterday')).toEqual(['today chat']);
   });
 
-  it('closes the slide-over, overlay and all, once the window is wider than a phone', async () => {
+  it('closes the slide-over once the window is wider than a phone, and keeps it closed when narrowed again', async () => {
     setWidth(375);
     const listeners: (() => void)[] = [];
     vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -225,6 +225,11 @@ describe('chat history column', () => {
     setWidth(1024);
     act(() => listeners.forEach((cb) => cb()));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Narrowed back, it stays closed until History is opened again.
+    setWidth(375);
+    act(() => listeners.forEach((cb) => cb()));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('offers the same list in a slide-over that closes once a chat is picked', async () => {

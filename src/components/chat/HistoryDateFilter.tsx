@@ -3,7 +3,7 @@
  * last week, last month, one day or a period. Filtering happens in the
  * browser over the chats already loaded (src/lib/chatHistoryDates.ts).
  */
-import { Suspense, lazy, useState } from 'react';
+import { Component, Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { CalendarDays, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -19,7 +19,44 @@ import {
 import { FOCUS_RING, iconButton, toggleTone } from './historyStyles';
 
 // The date picker is only needed once someone picks a day, so it loads then.
-const Calendar = lazy(() => import('@/components/ui/calendar').then((m) => ({ default: m.Calendar })));
+// A rejected load stays rejected inside one lazy(), so a retry needs a new one.
+const loadCalendar = () => lazy(() => import('@/components/ui/calendar').then((m) => ({ default: m.Calendar })));
+
+/**
+ * Keeps a failed calendar load (offline, or a chunk gone after a deploy) inside
+ * the popover, instead of letting it unmount the whole chat page.
+ */
+class CalendarBoundary extends Component<{ onRetry: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('[chat] calendar failed to load', error);
+  }
+
+  render() {
+    return this.state.failed ? <CalendarLoadError onRetry={this.props.onRetry} /> : this.props.children;
+  }
+}
+
+function CalendarLoadError({ onRetry }: { onRetry: () => void }) {
+  const t = useVoiceT('voice-chat');
+  return (
+    <div role="alert" className="flex w-[15rem] flex-col items-start gap-2 px-1 py-3 text-xs text-[color:var(--text-3)]">
+      {t('history.filter.calendarFailed')}
+      <button
+        type="button"
+        onClick={onRetry}
+        className={cn('rounded-md px-2 py-1 font-medium', toggleTone(false), FOCUS_RING)}
+      >
+        {t('history.filter.retry')}
+      </button>
+    </div>
+  );
+}
 
 interface HistoryDateFilterProps {
   value: DateFilter | null;
@@ -35,6 +72,9 @@ export function HistoryDateFilter({ value, onChange, now }: HistoryDateFilterPro
   // The period being picked. Undefined until its first day is clicked: reopening
   // with a period active shows that period, and the next click starts a new one.
   const [draft, setDraft] = useState<DateRange | undefined>(undefined);
+  // Bumped by "Try again" after a failed calendar load: a new lazy() and a reset boundary.
+  const [calendarAttempt, setCalendarAttempt] = useState(0);
+  const Calendar = useMemo(loadCalendar, [calendarAttempt]);
   const days = value ? pickedDays(value) : [];
 
   const apply = (filter: DateFilter | null) => {
@@ -116,24 +156,26 @@ export function HistoryDateFilter({ value, onChange, now }: HistoryDateFilterPro
             <p className="px-1 pb-1 text-[11px] text-[color:var(--text-4)]">
               {t(mode === 'day' ? 'history.filter.pickDay' : 'history.filter.pickRange')}
             </p>
-            <Suspense fallback={<div className="h-[17rem] w-[15rem]" aria-busy="true" />}>
-              {mode === 'day' ? (
-                <Calendar
-                  mode="single"
-                  selected={value?.kind === 'day' ? value.day : undefined}
-                  // The clicked day, also when it is the one already chosen (the picker would unselect it).
-                  onSelect={(_selected, day) => apply({ kind: 'day', day })}
-                  {...calendarProps}
-                />
-              ) : (
-                <Calendar
-                  mode="range"
-                  selected={draft ?? (value?.kind === 'range' ? { from: days[0], to: days[1] } : undefined)}
-                  onSelect={pickRangeDay}
-                  {...calendarProps}
-                />
-              )}
-            </Suspense>
+            <CalendarBoundary key={calendarAttempt} onRetry={() => setCalendarAttempt((n) => n + 1)}>
+              <Suspense fallback={<div className="h-[17rem] w-[15rem]" aria-busy="true" />}>
+                {mode === 'day' ? (
+                  <Calendar
+                    mode="single"
+                    selected={value?.kind === 'day' ? value.day : undefined}
+                    // The clicked day, also when it is the one already chosen (the picker would unselect it).
+                    onSelect={(_selected, day) => apply({ kind: 'day', day })}
+                    {...calendarProps}
+                  />
+                ) : (
+                  <Calendar
+                    mode="range"
+                    selected={draft ?? (value?.kind === 'range' ? { from: days[0], to: days[1] } : undefined)}
+                    onSelect={pickRangeDay}
+                    {...calendarProps}
+                  />
+                )}
+              </Suspense>
+            </CalendarBoundary>
           </div>
         )}
 

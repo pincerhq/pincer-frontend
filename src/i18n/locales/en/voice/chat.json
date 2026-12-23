@@ -25,7 +25,9 @@
       "rangeLabel": "{{from}} – {{to}}",
       "empty": "No chats in this period",
       "previousMonth": "Previous month",
-      "nextMonth": "Next month"
+      "nextMonth": "Next month",
+      "calendarFailed": "Could not load the calendar.",
+      "retry": "Try again"
     }
   }
 }

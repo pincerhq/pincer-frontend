@@ -65,6 +65,10 @@ export function ChatHistoryColumn({ mobileOpen, onMobileOpenChange, ...props }: 
   const isMobile = useIsMobile();
   // One filter for the column and the slide-over; it is not kept across reloads.
   const [filter, setFilter] = useState<DateFilter | null>(null);
+  // Leaving phone width closes the slide-over for good, so narrowing again does not reopen it.
+  useEffect(() => {
+    if (!isMobile && mobileOpen) onMobileOpenChange(false);
+  }, [isMobile, mobileOpen, onMobileOpenChange]);
   const panel = (onPicked?: () => void) => (
     <ChatHistoryPanel {...props} now={now} filter={filter} onFilterChange={setFilter} onPicked={onPicked} />
   );
@@ -77,7 +81,7 @@ export function ChatHistoryColumn({ mobileOpen, onMobileOpenChange, ...props }: 
       >
         {panel()}
       </aside>
-      {/* Only at phone width: widened past it, the slide-over (and its overlay) closes. */}
+      {/* Only at phone width; `&& isMobile` also hides it on the render before the reset above. */}
       <Sheet open={mobileOpen && isMobile} onOpenChange={onMobileOpenChange}>
         <SheetContent
           side="left"
