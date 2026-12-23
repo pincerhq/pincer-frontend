@@ -3,11 +3,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { MobileMenuBar } from '@/components/dashboard/MobileMenuBar';
+import { ChatHistoryColumn, type ChatHistoryItem } from '@/components/chat/ChatHistoryColumn';
+import { useVoiceT } from '@/i18n/voice';
 import {
   Send, Mic,
   Paperclip, X, FileText, Image, Plus, Link2, Unlink, WifiOff,
   ShieldAlert, Check, AlertCircle, Loader2, Wrench,
-  Megaphone, BarChart3, CalendarRange, Wallet,
+  Megaphone, BarChart3, CalendarRange, Wallet, MessageSquare,
 } from 'lucide-react';
 import '@/styles/platform.css';
 import { useToast } from '@/hooks/use-toast';
@@ -63,13 +65,7 @@ interface ChatMessage {
   chain?: ChainStep[];
 }
 
-interface ChatHistory {
-  id: string;
-  title: string;
-  lastMessage: string;
-  timestamp: Date;
-  messageCount: number;
-}
+type ChatHistory = ChatHistoryItem;
 
 const SUGGESTIONS = [
   { title: 'Create a marketing plan',   sub: 'for my new product launch',        icon: Megaphone     },
@@ -130,6 +126,8 @@ const ChatInner = () => {
   const [loadingChat, setLoadingChat]     = useState(false);
   const [loadError, setLoadError]         = useState<string | null>(null);
   const [historyError, setHistoryError]   = useState(false);
+  const [historyOpen, setHistoryOpen]     = useState(false);
+  const tn = useVoiceT('voice-nav');
   const [pincerOn, setPincerOn]           = useState<boolean>(() => pincerConnected());
   const health = useHealth();
   const badge = pincerBadgeState(pincerOn, health);
@@ -700,19 +698,32 @@ const ChatInner = () => {
 
   return (
     <SidebarProvider className="plat">
-      <AppSidebar
+      <AppSidebar />
+      <ChatHistoryColumn
         chatHistory={chatHistory.filter(c => c.id !== liveChatId)}
         pincerHistory={pincerHistory}
         currentChatId={currentChatId}
         liveChatId={liveChatId}
         onSelectChat={selectChat}
         onNewChat={startNewChat}
+        mobileOpen={historyOpen}
+        onMobileOpenChange={setHistoryOpen}
       />
       <SidebarInset className="flex flex-row overflow-hidden h-screen bg-transparent">
 
         {/* ────────────── Main chat column ────────────── */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <MobileMenuBar />
+          <MobileMenuBar>
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              aria-label={tn('history.open')}
+              className="ml-auto flex h-11 items-center gap-1.5 rounded-md px-3 text-sm text-[color:var(--ink)] hover:bg-[color:var(--sand)]"
+            >
+              <MessageSquare className="h-4 w-4" />
+              {tn('history.title')}
+            </button>
+          </MobileMenuBar>
 
           {historyError && (
             <div role="alert" className="flex items-center justify-center gap-2 px-4 py-2 text-xs text-[color:var(--bad-fg)] bg-[color:color-mix(in_srgb,var(--bad-fg)_8%,transparent)] border-b border-[color:color-mix(in_srgb,var(--bad-fg)_20%,transparent)]">

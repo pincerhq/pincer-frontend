@@ -14,7 +14,6 @@ import {
   SidebarFooter,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   LayoutDashboard,
   MessageCircle,
@@ -24,8 +23,6 @@ import {
   LogOut,
   Globe,
   SunMoon,
-  Pencil,
-  MessageSquare,
   Phone,
   Settings,
   type LucideIcon,
@@ -48,25 +45,6 @@ import {
 import { useAccountPanels } from '@/components/account/useAccountPanels';
 import { useVoiceT } from '@/i18n/voice';
 import { THEMES, useTheme, type Theme } from '@/contexts/ThemeContext';
-
-interface ChatHistoryItem {
-  id: string;
-  title: string;
-  lastMessage: string;
-  timestamp: Date;
-  messageCount: number;
-}
-
-interface AppSidebarProps {
-  chatHistory?: ChatHistoryItem[];
-  /** Exchanges Pincer itself stored; opened read-only. */
-  pincerHistory?: ChatHistoryItem[];
-  currentChatId?: string;
-  /** The conversation "Current Chat" opens; it is not listed again under Earlier. */
-  liveChatId?: string;
-  onSelectChat?: (id: string) => void;
-  onNewChat?: () => void;
-}
 
 interface NavigationItem {
   /** Its label is `apps.<key>` in `voice-nav`, which the telephony app's links to these pages use too. */
@@ -96,11 +74,10 @@ const appItems: NavigationItem[] = [{ key: 'telephony', url: '/telephony', icon:
 /** The languages the app is translated into, as in the telephony app's pickers. */
 const LOCALES: VoiceLocale[] = ['de', 'en'];
 
-export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChatId, onSelectChat, onNewChat }: AppSidebarProps = {}) {
+export function AppSidebar() {
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const navigate = useNavigate();
-  const isChat = location.pathname === '/chat';
   const locale = useSession((s) => s.locale);
   const setLocale = useSession((s) => s.setLocale);
   const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
@@ -184,82 +161,6 @@ export function AppSidebar({ chatHistory, pincerHistory, currentChatId, liveChat
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        {isChat && state === 'expanded' && (
-          <SidebarGroup className="flex-1 min-h-0">
-            <div className="flex items-center justify-between px-2 pb-1">
-              <SidebarGroupLabel className="flex items-center gap-1.5 p-0">
-                <MessageSquare className="h-3 w-3" />
-                History
-              </SidebarGroupLabel>
-              {onNewChat && (
-                <button
-                  onClick={onNewChat}
-                  title="New chat"
-                  className="flex items-center justify-center h-5 w-5 rounded text-[color:var(--text-5)] hover:text-[color:var(--text-1)] hover:bg-[color:var(--sand)] transition-colors"
-                >
-                  <Pencil className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-            <SidebarGroupContent className="flex-1 min-h-0">
-              <ScrollArea className="h-full max-h-64">
-                <div className="px-1 space-y-0.5">
-                  <p className="text-[10px] font-semibold text-[color:var(--text-5)] uppercase tracking-widest px-2 pt-1 pb-1.5">Today</p>
-                  <button
-                    onClick={() => onSelectChat?.('current')}
-                    className={`w-full text-left px-2 py-1.5 rounded-md transition-colors text-xs flex items-center gap-1.5 ${
-                      currentChatId === (liveChatId ?? 'current')
-                        ? 'bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] font-semibold text-[color:var(--ink)]'
-                        : 'hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] text-[color:var(--text-2)]'
-                    }`}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--ink)] shrink-0" />
-                    <span className="truncate">Current Chat</span>
-                  </button>
-
-                  {chatHistory && chatHistory.length > 0 && (
-                    <>
-                      <p className="text-[10px] font-semibold text-[color:var(--text-5)] uppercase tracking-widest px-2 pt-3 pb-1">Earlier</p>
-                      {chatHistory.map(chat => (
-                        <button
-                          key={chat.id}
-                          onClick={() => onSelectChat?.(chat.id)}
-                          className={`w-full text-left px-2 py-1.5 rounded-md transition-colors text-xs truncate ${
-                            currentChatId === chat.id
-                              ? 'bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] font-semibold text-[color:var(--ink)]'
-                              : 'hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] text-[color:var(--text-2)]'
-                          }`}
-                        >
-                          {chat.title}
-                        </button>
-                      ))}
-                    </>
-                  )}
-
-                  {pincerHistory && pincerHistory.length > 0 && (
-                    <>
-                      <p className="text-[10px] font-semibold text-[color:var(--text-5)] uppercase tracking-widest px-2 pt-3 pb-1" title="Single exchanges saved by Pincer. Writing in one continues it as a new chat.">Saved in Pincer</p>
-                      {pincerHistory.map(chat => (
-                        <button
-                          key={chat.id}
-                          onClick={() => onSelectChat?.(chat.id)}
-                          className={`w-full text-left px-2 py-1.5 rounded-md transition-colors text-xs truncate ${
-                            currentChatId === chat.id
-                              ? 'bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] font-semibold text-[color:var(--ink)]'
-                              : 'hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)] text-[color:var(--text-2)]'
-                          }`}
-                        >
-                          {chat.title}
-                        </button>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </ScrollArea>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
 
       </SidebarContent>
       

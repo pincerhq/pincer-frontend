@@ -4,6 +4,7 @@ The owner-facing version of this file is the "Was ist neu" page in the app (`src
 
 ## Unreleased
 
+- Chat history is a column of its own beside the left menu, like the Company Brain column, and stays when the menu is collapsed. It runs the full window height, shows its scrollbar whenever there are more chats than fit, and groups chats under Today, Yesterday, Last week and Earlier, with Current Chat pinned on top. A calendar icon filters it to last week, last month, one day or a period. At phone width it opens from the top bar as a slide-over.
 - "My settings" in every user menu, under Profile: a slide-over where each identity sets up its own mailbox for the email tools. The company mail server shows as inherited until the user sets their own; the password is write-only; the section shows "needs setup" until the mailbox is complete.
 - Settings, for admins only, right after Integrations: the application settings at `/settings` — the instance's system mail sender and the company mail server every mailbox inherits, with the temporary system-mailbox switch. Each field shows its source and env vars; Reset returns it to the env or default value. Others do not see the link and are sent from `/settings` to the dashboard.
 - "Allow insecure connection" for IMAP and SMTP, on the application settings page and in "My settings": off by default, with a hint that it is not recommended. In "My settings", an inherited switch has "Keep on" / "Keep off", which saves the value shown as the user's own.

@@ -38,6 +38,11 @@ export default defineConfig(({ mode }) => ({
     strictPort: true,
   },
   plugins: [react(), runtimeEnv(mode)],
+  // Behind a lazy import (the chat history's date filter), so the dev server
+  // would only find it on first use and reload the page to bundle it.
+  optimizeDeps: {
+    include: ["react-day-picker"],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
