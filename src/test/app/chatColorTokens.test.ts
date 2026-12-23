@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 
 const SRC = path.resolve(__dirname, '../..');
 
-const DIRS = ['pages/telephony', 'components/voice'];
+const DIRS = ['pages/telephony', 'components/voice', 'components/chat'];
 
 const FAMILIES = 'gray|slate|zinc|neutral|stone|blue|indigo|sky|white|black';
 const HARDCODED = new RegExp(
@@ -57,7 +57,7 @@ function walk(dir: string): string[] {
   });
 }
 
-const FILES = ['pages/Chat.tsx', 'lib/formatChat.tsx', 'components/dashboard/AppSidebar.tsx', ...DIRS.flatMap(walk)];
+const FILES = ['pages/Chat.tsx', 'lib/formatChat.tsx', 'components/dashboard/AppSidebar.tsx', 'components/ui/calendar.tsx', ...DIRS.flatMap(walk)];
 
 function hardcoded(file: string): string[] {
   const allowed = EXCEPTIONS[file] ?? [];
