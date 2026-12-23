@@ -40,28 +40,47 @@ export function groupByDate<T extends { timestamp: Date }>(
   return DATE_GROUPS.filter(g => byGroup.has(g)).map(group => ({ group, items: byGroup.get(group)! }));
 }
 
+/** A span back from today; it needs no days picked. */
+export type PresetKind = 'lastWeek' | 'lastMonth';
+
 export type DateFilter =
-  | { kind: 'lastWeek' }
-  | { kind: 'lastMonth' }
+  | { kind: PresetKind }
   | { kind: 'day'; day: Date }
   | { kind: 'range'; from: Date; to: Date };
 
+export type DateFilterKind = DateFilter['kind'];
+
+export const FILTER_KINDS: readonly DateFilterKind[] = ['lastWeek', 'lastMonth', 'day', 'range'];
+
+/** Where each preset starts, from the start of today; it runs to now. */
+const PRESET_START: Record<PresetKind, (today: Date) => Date> = {
+  lastWeek: today => subDays(today, WEEK_DAYS - 1),
+  lastMonth: today => subMonths(today, 1),
+};
+
+export function isPreset(kind: DateFilterKind): kind is PresetKind {
+  return kind in PRESET_START;
+}
+
+/**
+ * The days a filter was picked with, earliest first: none for a preset, one
+ * for an exact date, two for a period (given end-first, it means the same days).
+ * Labels, bounds and the calendar's opening month all derive from this.
+ */
+export function pickedDays(filter: DateFilter): Date[] {
+  if (filter.kind === 'day') return [filter.day];
+  if (filter.kind === 'range') {
+    return isAfter(filter.from, filter.to) ? [filter.to, filter.from] : [filter.from, filter.to];
+  }
+  return [];
+}
+
 /** The half-open [start, end) span a filter covers; `end` is null when it runs to now. */
 export function filterBounds(filter: DateFilter, now: Date): { start: Date; end: Date | null } {
-  const today = startOfDay(now);
-  switch (filter.kind) {
-    case 'lastWeek':
-      return { start: subDays(today, WEEK_DAYS - 1), end: null };
-    case 'lastMonth':
-      return { start: subMonths(today, 1), end: null };
-    case 'day':
-      return { start: startOfDay(filter.day), end: addDays(startOfDay(filter.day), 1) };
-    case 'range': {
-      // Both ends are included; a period picked end-first still means the same days.
-      const [a, b] = isAfter(filter.from, filter.to) ? [filter.to, filter.from] : [filter.from, filter.to];
-      return { start: startOfDay(a), end: addDays(startOfDay(b), 1) };
-    }
-  }
+  if (isPreset(filter.kind)) return { start: PRESET_START[filter.kind](startOfDay(now)), end: null };
+  // Both picked ends are whole days, both included.
+  const days = pickedDays(filter);
+  return { start: startOfDay(days[0]), end: addDays(startOfDay(days[days.length - 1]), 1) };
 }
 
 export function matchesFilter(at: Date, filter: DateFilter | null, now: Date): boolean {

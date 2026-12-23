@@ -54,32 +54,5 @@
     "collapse": "Collapse navigation",
     "expand": "Expand navigation",
     "userMenu": "Account and language"
-  },
-  "history": {
-    "title": "History",
-    "open": "Chat history",
-    "newChat": "New chat",
-    "currentChat": "Current Chat",
-    "groups": {
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "lastWeek": "Last week",
-      "earlier": "Earlier"
-    },
-    "saved": "Saved in Pincer",
-    "savedHint": "Single exchanges saved by Pincer. Writing in one continues it as a new chat.",
-    "filter": {
-      "open": "Filter by date",
-      "lastWeek": "Last week",
-      "lastMonth": "Last month",
-      "day": "Exact date",
-      "range": "Period",
-      "clear": "Clear filter",
-      "remove": "Remove filter: {{label}}",
-      "pickDay": "Choose a day",
-      "pickRange": "Choose the first and last day",
-      "rangeLabel": "{{from}} – {{to}}",
-      "empty": "No chats in this period"
-    }
   }
 }

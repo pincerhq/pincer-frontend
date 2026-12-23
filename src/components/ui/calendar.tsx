@@ -2,15 +2,26 @@ import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { DayPicker } from "react-day-picker"
 
+import { formatMonthYear, formatWeekdayShort } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
-/** react-day-picker v8 in the platform palette (the shadcn wrapper, on our colour tokens). */
-function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
+/**
+ * react-day-picker v8 in the platform palette (the shadcn wrapper, on our
+ * colour tokens). The caption and weekday names go through src/lib/format.ts,
+ * in the owner app's locale; weeks start on Monday.
+ */
+function Calendar({ className, classNames, formatters, showOutsideDays = true, weekStartsOn = 1, ...props }: CalendarProps) {
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      weekStartsOn={weekStartsOn}
+      formatters={{
+        formatCaption: (month) => formatMonthYear(month),
+        formatWeekdayName: (day) => formatWeekdayShort(day),
+        ...formatters,
+      }}
       className={cn("p-1", className)}
       classNames={{
         months: "flex flex-col",
@@ -57,4 +68,3 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
 Calendar.displayName = "Calendar"
 
 export { Calendar }
-export default Calendar

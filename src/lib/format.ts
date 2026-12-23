@@ -39,6 +39,20 @@ export function formatDate(value: DateInput, opts?: FormatOptions): string {
   return new Intl.DateTimeFormat(intlLocale(opts?.locale), { dateStyle: "medium", ...tz(opts) }).format(d);
 }
 
+/** "Dezember 2026": a calendar's caption. */
+export function formatMonthYear(value: DateInput, opts?: FormatOptions): string {
+  const d = toDate(value);
+  if (!d) return "";
+  return new Intl.DateTimeFormat(intlLocale(opts?.locale), { month: "long", year: "numeric", ...tz(opts) }).format(d);
+}
+
+/** "Mo.": a calendar's weekday column. */
+export function formatWeekdayShort(value: DateInput, opts?: FormatOptions): string {
+  const d = toDate(value);
+  if (!d) return "";
+  return new Intl.DateTimeFormat(intlLocale(opts?.locale), { weekday: "short", ...tz(opts) }).format(d);
+}
+
 /** 14:05 */
 export function formatTime(value: DateInput, opts?: FormatOptions): string {
   const d = toDate(value);

@@ -54,32 +54,5 @@
     "collapse": "Navigation einklappen",
     "expand": "Navigation ausklappen",
     "userMenu": "Konto und Sprache"
-  },
-  "history": {
-    "title": "Verlauf",
-    "open": "Chatverlauf",
-    "newChat": "Neuer Chat",
-    "currentChat": "Aktueller Chat",
-    "groups": {
-      "today": "Heute",
-      "yesterday": "Gestern",
-      "lastWeek": "Letzte Woche",
-      "earlier": "Älter"
-    },
-    "saved": "In Pincer gespeichert",
-    "savedHint": "Einzelne Wortwechsel, die Pincer gespeichert hat. Wer darin schreibt, setzt sie als neuen Chat fort.",
-    "filter": {
-      "open": "Nach Datum filtern",
-      "lastWeek": "Letzte Woche",
-      "lastMonth": "Letzter Monat",
-      "day": "Bestimmter Tag",
-      "range": "Zeitraum",
-      "clear": "Filter entfernen",
-      "remove": "Filter entfernen: {{label}}",
-      "pickDay": "Tag wählen",
-      "pickRange": "Ersten und letzten Tag wählen",
-      "rangeLabel": "{{from}} – {{to}}",
-      "empty": "Keine Chats in diesem Zeitraum"
-    }
   }
 }

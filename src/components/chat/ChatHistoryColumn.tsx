@@ -9,14 +9,17 @@
  * (src/lib/chatHistoryDates.ts). "Current Chat" is pinned above the groups:
  * after a reload it can be a chat from weeks ago, so no date heading fits it.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { startOfTomorrow } from 'date-fns';
 import { MessageSquare, Pencil, X } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useVoiceT } from '@/i18n/voice';
 import { groupByDate, matchesFilter, type DateFilter } from '@/lib/chatHistoryDates';
 import { cn } from '@/lib/utils';
 import { HistoryDateFilter } from './HistoryDateFilter';
+import { FOCUS_RING, iconButton, toggleTone } from './historyStyles';
 import { useFilterLabel } from './useFilterLabel';
 
 export interface ChatHistoryItem {
@@ -46,26 +49,39 @@ interface ChatHistoryColumnProps extends ChatHistoryProps {
   onMobileOpenChange: (open: boolean) => void;
 }
 
+/** The current time, renewed just after each local midnight so Today moves on to Yesterday. */
+function useClock(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setTimeout(() => setNow(new Date()), startOfTomorrow().getTime() - Date.now() + 1000);
+    return () => window.clearTimeout(id);
+  }, [now]);
+  return now;
+}
+
 export function ChatHistoryColumn({ mobileOpen, onMobileOpenChange, ...props }: ChatHistoryColumnProps) {
-  const t = useVoiceT('voice-nav');
+  const t = useVoiceT('voice-chat');
+  const now = useClock();
+  const isMobile = useIsMobile();
   // One filter for the column and the slide-over; it is not kept across reloads.
   const [filter, setFilter] = useState<DateFilter | null>(null);
   const panel = (onPicked?: () => void) => (
-    <ChatHistoryPanel {...props} filter={filter} onFilterChange={setFilter} onPicked={onPicked} />
+    <ChatHistoryPanel {...props} now={now} filter={filter} onFilterChange={setFilter} onPicked={onPicked} />
   );
 
   return (
     <>
       <aside
         aria-label={t('history.open')}
-        className="hidden h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-[color:var(--line-soft)] md:flex"
+        className="hidden h-full w-60 shrink-0 flex-col overflow-hidden border-r border-[color:var(--line-soft)] md:flex"
       >
         {panel()}
       </aside>
-      <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
+      {/* Only at phone width: widened past it, the slide-over (and its overlay) closes. */}
+      <Sheet open={mobileOpen && isMobile} onOpenChange={onMobileOpenChange}>
         <SheetContent
           side="left"
-          className="flex w-[18rem] flex-col gap-0 border-[color:var(--line-soft)] bg-[color:var(--paper)] p-0 md:hidden"
+          className="flex w-[18rem] flex-col gap-0 border-[color:var(--line-soft)] bg-[color:var(--paper)] p-0"
         >
           <SheetTitle className="sr-only">{t('history.open')}</SheetTitle>
           <SheetDescription className="sr-only">{t('history.title')}</SheetDescription>
@@ -77,6 +93,7 @@ export function ChatHistoryColumn({ mobileOpen, onMobileOpenChange, ...props }: 
 }
 
 interface ChatHistoryPanelProps extends ChatHistoryProps {
+  now: Date;
   filter: DateFilter | null;
   onFilterChange: (filter: DateFilter | null) => void;
   /** Called after a chat or "New chat" was chosen (closes the slide-over). */
@@ -90,16 +107,20 @@ function ChatHistoryPanel({
   liveChatId,
   onSelectChat,
   onNewChat,
+  now,
   filter,
   onFilterChange,
   onPicked,
 }: ChatHistoryPanelProps) {
-  const t = useVoiceT('voice-nav');
+  const t = useVoiceT('voice-chat');
   const filterLabel = useFilterLabel();
-  const now = new Date();
-  const chats = chatHistory.filter((c) => matchesFilter(c.timestamp, filter, now));
-  const saved = pincerHistory.filter((c) => matchesFilter(c.timestamp, filter, now));
-  const groups = groupByDate(chats, now);
+  const shown = (list: ChatHistoryItem[]) => list.filter((c) => matchesFilter(c.timestamp, filter, now));
+  const chats = shown(chatHistory);
+  const saved = shown(pincerHistory);
+  const sections: { key: string; label: string; hint?: string; items: ChatHistoryItem[] }[] = [
+    ...groupByDate(chats, now).map(({ group, items }) => ({ key: group, label: t(`history.groups.${group}`), items })),
+    ...(saved.length ? [{ key: 'saved', label: t('history.saved'), hint: t('history.savedHint'), items: saved }] : []),
+  ];
 
   const select = (id: string) => {
     onSelectChat(id);
@@ -115,7 +136,7 @@ function ChatHistoryPanel({
             {t('history.title')}
           </p>
           <div className="flex items-center gap-0.5">
-            <HistoryDateFilter value={filter} onChange={onFilterChange} />
+            <HistoryDateFilter value={filter} onChange={onFilterChange} now={now} />
             <button
               type="button"
               onClick={() => {
@@ -124,7 +145,7 @@ function ChatHistoryPanel({
               }}
               aria-label={t('history.newChat')}
               title={t('history.newChat')}
-              className="flex h-6 w-6 items-center justify-center rounded text-[color:var(--text-4)] transition-colors hover:bg-[color:var(--sand)] hover:text-[color:var(--text-1)]"
+              className={iconButton()}
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -135,7 +156,10 @@ function ChatHistoryPanel({
             type="button"
             onClick={() => onFilterChange(null)}
             aria-label={t('history.filter.remove', { label: filterLabel(filter) })}
-            className="mt-2 inline-flex max-w-full items-center gap-1 rounded-full bg-[color:color-mix(in_srgb,var(--ink)_7%,transparent)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--ink)] hover:bg-[color:color-mix(in_srgb,var(--ink)_11%,transparent)]"
+            className={cn(
+              'mt-2 inline-flex max-w-full items-center gap-1 rounded-full bg-[color:color-mix(in_srgb,var(--ink)_7%,transparent)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--ink)] hover:bg-[color:color-mix(in_srgb,var(--ink)_11%,transparent)]',
+              FOCUS_RING,
+            )}
           >
             <span className="truncate">{filterLabel(filter)}</span>
             <X className="h-3 w-3 shrink-0" />
@@ -152,60 +176,42 @@ function ChatHistoryPanel({
         // Always shown when the list overflows, dark enough to be noticed.
         scrollbarClassName="w-2 [&>div]:!bg-[color:color-mix(in_srgb,var(--ink)_28%,transparent)]"
       >
-        <div className="space-y-0.5 px-3 pb-4 pr-4">
+        {/* Padding on all sides, so a row's focus ring is not cut off by the scroll viewport. */}
+        <div className="space-y-0.5 px-3 pb-4 pr-4 pt-0.5">
           <HistoryRow
-            onClick={() => select('current')}
+            onClick={() => select(liveChatId)}
             active={currentChatId === liveChatId}
             label={t('history.currentChat')}
             leading={<span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--ink)]" />}
           />
 
-          {groups.map(({ group, items }) => (
-            <Section key={group} label={t(`history.groups.${group}`)}>
-              {items.map((chat) => (
-                <HistoryRow
-                  key={chat.id}
-                  onClick={() => select(chat.id)}
-                  active={currentChatId === chat.id}
-                  label={chat.title}
-                />
-              ))}
-            </Section>
+          {sections.map(({ key, label, hint, items }) => (
+            <section key={key} aria-label={label}>
+              <p
+                className="px-2 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-[color:var(--text-5)]"
+                title={hint}
+              >
+                {label}
+              </p>
+              <div className="space-y-0.5">
+                {items.map((chat) => (
+                  <HistoryRow
+                    key={chat.id}
+                    onClick={() => select(chat.id)}
+                    active={currentChatId === chat.id}
+                    label={chat.title}
+                  />
+                ))}
+              </div>
+            </section>
           ))}
 
-          {saved.length > 0 && (
-            <Section label={t('history.saved')} hint={t('history.savedHint')}>
-              {saved.map((chat) => (
-                <HistoryRow
-                  key={chat.id}
-                  onClick={() => select(chat.id)}
-                  active={currentChatId === chat.id}
-                  label={chat.title}
-                />
-              ))}
-            </Section>
-          )}
-
-          {filter && chats.length === 0 && saved.length === 0 && (
+          {filter && sections.length === 0 && (
             <p className="px-2 pt-4 text-xs text-[color:var(--text-4)]">{t('history.filter.empty')}</p>
           )}
         </div>
       </ScrollArea>
     </>
-  );
-}
-
-function Section({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <section aria-label={label}>
-      <p
-        className="px-2 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-[color:var(--text-5)]"
-        title={hint}
-      >
-        {label}
-      </p>
-      <div className="space-y-0.5">{children}</div>
-    </section>
   );
 }
 
@@ -225,12 +231,7 @@ function HistoryRow({
       type="button"
       onClick={onClick}
       aria-current={active ? 'true' : undefined}
-      className={cn(
-        'flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs transition-colors',
-        active
-          ? 'bg-[color:color-mix(in_srgb,var(--ink)_6%,transparent)] font-semibold text-[color:var(--ink)]'
-          : 'text-[color:var(--text-2)] hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)]',
-      )}
+      className={cn('flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs', toggleTone(active))}
     >
       {leading}
       <span className="truncate">{label}</span>

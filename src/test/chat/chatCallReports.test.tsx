@@ -108,7 +108,7 @@ const renderChat = () =>
     </MemoryRouter>,
   );
 
-const main = () => within(screen.getByRole('main'));
+const main = () => within(screen.getByRole('region', { name: 'Chat' }));
 const input = () => screen.getByPlaceholderText(/Message AI assistant/);
 const sidebarChat = (title: string) => screen.getByRole('button', { name: title });
 

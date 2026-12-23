@@ -3,7 +3,7 @@
  * date, with a date filter and a phone-width slide-over.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { act, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { ChatHistoryColumn, type ChatHistoryItem } from '@/components/chat/ChatHistoryColumn';
@@ -57,9 +57,21 @@ beforeEach(() => {
   useSession.setState({ locale: 'en' });
 });
 
+const desktopWidth = window.innerWidth;
+const setWidth = (value: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value });
+
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  setWidth(desktopWidth);
 });
+
+/** Open the filter and pick `mode`; resolves to the calendar grid for a mode that shows one. */
+async function openFilter(user: ReturnType<typeof userEvent.setup>, mode: string) {
+  await user.click(column().getByRole('button', { name: 'Filter by date' }));
+  await user.click(await screen.findByRole('button', { name: mode }));
+}
+const grid = async () => within(await screen.findByRole('grid'));
 
 describe('chat history column', () => {
   it('pins Current Chat first and groups the rest by date', () => {
@@ -79,6 +91,14 @@ describe('chat history column', () => {
     expect(column().queryByRole('region', { name: 'Yesterday' })).toBeNull();
     expect(column().queryByRole('region', { name: 'Last week' })).toBeNull();
     expect(sectionTitles(column(), 'Earlier')).toEqual(['october chat']);
+  });
+
+  it('opens the live chat from Current Chat by its own id', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    render(<Harness onSelect={onSelect} current="week" />);
+    await user.click(column().getByRole('button', { name: 'Current Chat' }));
+    expect(onSelect).toHaveBeenCalledWith('live');
   });
 
   it('marks the open chat', () => {
@@ -139,7 +159,76 @@ describe('chat history column', () => {
     expect(column().getByText('week chat')).toBeInTheDocument();
   });
 
+  it('starts a new period when one is already active, and applies it only once both ends are picked', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await openFilter(user, 'Period');
+    await user.click((await grid()).getByRole('gridcell', { name: '18' }));
+    await user.click((await grid()).getByRole('gridcell', { name: '21' }));
+    await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
+
+    // Reopened, it shows the active period; the first click starts a new one and keeps the picker open.
+    await user.click(column().getByRole('button', { name: 'Filter by date' }));
+    await user.click((await grid()).getByRole('gridcell', { name: '5' }));
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    expect(column().getByText('week chat')).toBeInTheDocument();
+    await user.click((await grid()).getByRole('gridcell', { name: '7' }));
+
+    await waitFor(() => expect(column().getByText('No chats in this period')).toBeInTheDocument());
+    expect(screen.queryByRole('grid')).toBeNull();
+  });
+
+  it('applies the active day again when it is clicked again', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await openFilter(user, 'Exact date');
+    await user.click((await grid()).getByRole('gridcell', { name: '18' }));
+    await waitFor(() => expect(column().getByText('week chat')).toBeInTheDocument());
+
+    await user.click(column().getByRole('button', { name: 'Filter by date' }));
+    await user.click((await grid()).getByRole('gridcell', { name: '18' }));
+    await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
+    expect(column().getByText('week chat')).toBeInTheDocument();
+    expect(column().queryByText('today chat')).toBeNull();
+  });
+
+  it('moves today\'s chats to Yesterday at midnight', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date(2026, 11, 22, 23, 59));
+    render(<Harness chats={[CHATS[0]]} />);
+    expect(sectionTitles(column(), 'Today')).toEqual(['today chat']);
+
+    act(() => {
+      vi.advanceTimersByTime(2 * 60_000);
+    });
+    expect(column().queryByRole('region', { name: 'Today' })).toBeNull();
+    expect(sectionTitles(column(), 'Yesterday')).toEqual(['today chat']);
+  });
+
+  it('closes the slide-over, overlay and all, once the window is wider than a phone', async () => {
+    setWidth(375);
+    const listeners: (() => void)[] = [];
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          addEventListener: (_: string, cb: () => void) => listeners.push(cb),
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'open history' }));
+    expect(await screen.findByRole('dialog', { name: 'Chat history' })).toBeInTheDocument();
+
+    setWidth(1024);
+    act(() => listeners.forEach((cb) => cb()));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
   it('offers the same list in a slide-over that closes once a chat is picked', async () => {
+    setWidth(375);
     const user = userEvent.setup();
     const onSelect = vi.fn();
     render(<Harness onSelect={onSelect} />);

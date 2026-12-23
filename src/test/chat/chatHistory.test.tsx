@@ -118,7 +118,7 @@ const renderChat = () =>
     </MemoryRouter>,
   );
 
-const main = () => within(screen.getByRole('main'));
+const main = () => within(screen.getByRole('region', { name: 'Chat' }));
 const input = () => screen.getByPlaceholderText(/Message AI assistant/);
 const sidebarChat = (title: string) => screen.getByRole('button', { name: title });
 const currentChat = () => screen.getByRole('button', { name: 'Current Chat' });
@@ -143,7 +143,7 @@ async function send(text: string, answer: string) {
 function visibleTexts(texts: string[]): string[] {
   const wanted = new Set(texts);
   const out: string[] = [];
-  const walker = document.createTreeWalker(screen.getByRole('main'), NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(screen.getByRole('region', { name: 'Chat' }), NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const t = n.textContent?.trim() ?? '';
     if (wanted.has(t)) out.push(t);
