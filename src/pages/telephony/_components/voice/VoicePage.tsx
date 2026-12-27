@@ -40,6 +40,7 @@ import {
   Plug,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import {
@@ -101,6 +102,7 @@ import {
 import { ThreadChip } from '@/pages/telephony/_components/threads/ThreadBits';
 import ReceptionistPanel from '@/pages/telephony/_components/voice/ReceptionistPanel';
 import { Input } from '@/components/ui/input';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
@@ -196,7 +198,7 @@ function ActiveCallsSection() {
   const { calls, unavailable } = useLiveCalls();
   const [selected, setSelected] = useState<ActiveCall | null>(null);
   return (
-    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
         <PhoneCall className="h-4 w-4 text-[var(--text-5)]" />
         Active calls
@@ -206,13 +208,13 @@ function ActiveCallsSection() {
       ) : !calls?.length ? (
         <div className="text-sm text-[var(--text-5)]">No calls in progress.</div>
       ) : (
-        <ul className="-mx-5 border-t border-[var(--line-soft)]">
+        <ul className="-mx-4 border-t md:-mx-5 border-[var(--line-soft)]">
           {calls.map((c) => (
             <li key={c.call_sid} className="border-b border-[var(--line-soft)] last:border-b-0">
               <button
                 type="button"
                 onClick={() => setSelected(c)}
-                className="flex w-full items-center justify-between px-5 py-3 text-left transition-colors hover:bg-[color:color-mix(in_srgb,var(--ink)_2%,transparent)]"
+                className="flex w-full items-center justify-between px-4 py-3 md:px-5 text-left transition-colors hover:bg-[color:color-mix(in_srgb,var(--ink)_2%,transparent)]"
                 title="Open live call"
               >
               <div className="min-w-0">
@@ -240,7 +242,7 @@ function ActiveCallsSection() {
                 <div className="text-[var(--text-5)]">{c.engine}</div>
                   </div>
                   </button>
-                  <div className="px-5 pb-3">
+                  <div className="px-4 pb-3 md:px-5">
                     <ListenIn call={c} />
                   </div>
                 </li>
@@ -411,7 +413,7 @@ function IntentChip({ intent }: { intent: string | null | undefined }) {
  */
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 flex-1 basis-0 px-4 py-2.5 first:pl-0">
+    <div className="min-w-0 flex-1 basis-0 py-2.5 md:px-4 md:first:pl-0">
       <p className="truncate text-[10px] uppercase tracking-wide text-[var(--text-5)]" title={label}>
         {label}
       </p>
@@ -629,6 +631,8 @@ function HistorySection({
   // Threads are how history reads now (S14 §2); the flat table stays one
   // click away and remembers which one was last used.
   const [view, setView] = useState<HistoryView>(initialHistoryView);
+  const isMobile = useIsMobile();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [q, setQ] = useState('');
   const [threadlessOnly, setThreadlessOnly] = useState(false);
   const [sentiments, setSentiments] = useState<SentimentFilter[]>([]);
@@ -841,7 +845,7 @@ function HistorySection({
   );
 
   return (
-    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
       {/* Title row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-2">
@@ -879,7 +883,7 @@ function HistorySection({
           <button
             type="button"
             onClick={() => void refetch()}
-            className="rounded-full border border-[var(--line)] p-1.5 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)]"
+            className="flex items-center justify-center rounded-full border border-[var(--line)] p-1.5 max-md:w-11 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)]"
             aria-label="Refresh call history"
             title="Refresh"
           >
@@ -893,7 +897,7 @@ function HistorySection({
       ) : (
         <>
         {/* Stats strip */}
-        <div className="mt-3 flex divide-x divide-[var(--line-soft)] border-y border-[var(--line-soft)]">
+        <div className="mt-3 grid grid-cols-3 gap-x-3 border-y border-[var(--line-soft)] md:flex md:gap-x-0 md:divide-x md:divide-[var(--line-soft)]">
           <StatCell label="Calls" value={String(stats.total)} />
           <StatCell label="Inbound" value={String(stats.inbound)} />
           <StatCell label="Outbound" value={String(stats.outbound)} />
@@ -914,7 +918,7 @@ function HistorySection({
 
         {/* Filter bar */}
         <div className="my-3 flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative max-md:min-w-0 max-md:flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-5)]" />
             <Input
               value={q}
@@ -923,9 +927,21 @@ function HistorySection({
                 setPage(1);
               }}
               placeholder="Number, name, sid, status…"
-              className="h-8 w-56 pl-8 text-xs"
+              className="h-8 w-full pl-8 text-xs max-md:h-11 md:w-56"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            aria-expanded={filtersOpen}
+            className="flex h-11 items-center gap-1.5 rounded-full border border-[var(--line)] px-3 text-xs font-medium text-[var(--text-2)] md:hidden"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            Filters
+          </button>
+
+          <div className={cn('contents', !filtersOpen && 'max-md:hidden')}>
 
           <div className="flex items-center rounded-full border border-[var(--line)] bg-[var(--paper)] p-0.5">
             {(['all', 'inbound', 'outbound'] as const).map((d) => (
@@ -1072,6 +1088,7 @@ function HistorySection({
               Appointments only
             </button>
           )}
+          </div>
         </div>
 
         {isError ? (
@@ -1110,6 +1127,48 @@ function HistorySection({
           </div>
         ) : (
           <>
+            {isMobile ? (
+              <ul className="space-y-2">
+                {rows.map((c) => {
+                  const when = fmtWhen(c.started_at);
+                  const peer = peerNumber(c);
+                  const Arrow = c.direction === 'outbound' ? ArrowUpRight : ArrowDownLeft;
+                  return (
+                    <li key={c.call_sid}>
+                      <button
+                        type="button"
+                        onClick={() => onSelect(c.call_sid)}
+                        data-testid="call-card"
+                        className="block w-full rounded-[12px] border border-[var(--line)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Arrow className="h-4 w-4 shrink-0 text-[var(--text-4)]" aria-label={c.direction} />
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--ink)]">
+                            {nameFor(peer) || peer || '—'}
+                          </span>
+                          <StatusPill status={c.status} />
+                        </span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-3)]">
+                          <span>
+                            {when.date} · {when.time}
+                          </span>
+                          <span className="font-mono tabular-nums">{fmtDuration(c.duration_seconds)}</span>
+                          {c.cost_total_usd != null && <CostCell usd={c.cost_total_usd} />}
+                          <LanguageFlag language={c.language} />
+                          <SentimentDot sentiment={c.sentiment} />
+                        </span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+                          <AppointmentMark appointment={c.appointment} />
+                          <OutcomeChip call={c} />
+                          <IntentChip intent={c.inbound_intent} />
+                          <ThreadChip as="text" threadId={c.thread_id} subject={c.thread_subject} />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
             <div className="plat-scroll-x -mx-1">
               <table className="w-full min-w-[860px] text-sm">
                 <thead className="text-left text-[11px] uppercase tracking-wide text-[var(--text-5)] [&_th]:bg-[var(--sand)] [&_th]:px-2 [&_th]:py-2 [&_th:first-child]:rounded-l-[8px] [&_th:last-child]:rounded-r-[8px]">
@@ -1270,6 +1329,7 @@ function HistorySection({
                 </tbody>
               </table>
             </div>
+            )}
 
             {/* Pagination */}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line-soft)] pt-3">
@@ -1290,12 +1350,12 @@ function HistorySection({
                 </FilterSelect>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   disabled={safePage === 1}
                   onClick={() => setPage(1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border max-md:w-11 border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
                   aria-label="First page"
                 >
                   <ChevronsLeft className="h-3.5 w-3.5" />
@@ -1304,7 +1364,7 @@ function HistorySection({
                   type="button"
                   disabled={safePage === 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border max-md:w-11 border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
                   aria-label="Previous page"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
@@ -1337,7 +1397,7 @@ function HistorySection({
                   type="button"
                   disabled={safePage === totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border max-md:w-11 border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
                   aria-label="Next page"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -1346,7 +1406,7 @@ function HistorySection({
                   type="button"
                   disabled={safePage === totalPages}
                   onClick={() => setPage(totalPages)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border max-md:w-11 border-[var(--line)] text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] disabled:cursor-not-allowed disabled:opacity-30"
                   aria-label="Last page"
                 >
                   <ChevronsRight className="h-3.5 w-3.5" />
@@ -1423,7 +1483,7 @@ function TranscriptPanel({
 }) {
   const { data: d, isLoading } = useCallDetail(callSid);
   return (
-    <aside className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+    <aside className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="truncate text-sm font-semibold text-[var(--ink)]">
           Transcript · <span className="font-mono text-xs text-[var(--text-4)]">{callSid}</span>
@@ -1461,7 +1521,7 @@ function ContactsSection() {
   if (!contacts?.length) return null;
   const optedOut = contacts.filter((c) => c.opted_out).length;
   return (
-    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
         Contacts
         {optedOut > 0 && (
@@ -1521,6 +1581,7 @@ function ConnectPrompt() {
 
 export default function VoicePage() {
   const connected = useVoiceConnected();
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const unreadMessages = useUnreadMessageCount();
   const [selected, setSelected] = useState<string | null>(null);
@@ -1532,10 +1593,14 @@ export default function VoicePage() {
   }, [deepLinkedSid]);
   const [modalSid, setModalSid] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
+  // A phone has no room for the panel beside the list: a call opens full screen.
+  const fullSid = modalSid ?? (isMobile ? selected : null);
+  const panelSid = isMobile ? null : selected;
 
+  // On a phone the header scrolls away with the page; it is too tall to keep.
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-6 pt-5 pb-4">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:overflow-y-auto">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
         <div>
           <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
           <h1 className="mt-1 text-[26px] text-[var(--ink)]">Voice</h1>
@@ -1575,7 +1640,7 @@ export default function VoicePage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
         {!connected ? (
           <ConnectPrompt />
         ) : (
@@ -1585,17 +1650,17 @@ export default function VoicePage() {
             {/* Profile, inbound stats, blocklist. One quiet line when off. */}
             <ReceptionistPanel />
 
-            <div className={selected ? 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]' : ''}>
+            <div className={panelSid ? 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]' : ''}>
               <HistorySection
                 selected={selected}
                 onSelect={setSelected}
                 onExpand={setModalSid}
               />
-              {selected && (
+              {panelSid && (
                 <TranscriptPanel
-                  callSid={selected}
+                  callSid={panelSid}
                   onClose={() => setSelected(null)}
-                  onExpand={() => setModalSid(selected)}
+                  onExpand={() => setModalSid(panelSid)}
                 />
               )}
             </div>
@@ -1604,10 +1669,13 @@ export default function VoicePage() {
 
             {startOpen && <StartCallModal onClose={() => setStartOpen(false)} />}
 
-            {modalSid && (
+            {fullSid && (
               <ThreadAwareTranscriptModal
-                callSid={modalSid}
-                onClose={() => setModalSid(null)}
+                callSid={fullSid}
+                onClose={() => {
+                  setModalSid(null);
+                  if (isMobile) setSelected(null);
+                }}
                 onNavigate={setModalSid}
               />
             )}

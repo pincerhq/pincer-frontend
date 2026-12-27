@@ -58,7 +58,7 @@ export default function LiveView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-6 pt-5 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
         <div>
           <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
           <h1 className="mt-1 flex items-center gap-2.5 text-[26px] text-[var(--ink)]">
@@ -93,7 +93,7 @@ export default function LiveView() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {connected && (
           <div className="mb-4 empty:hidden">
             <FailedHangUps liveSids={calls?.map((c) => c.call_sid)} />
@@ -133,7 +133,7 @@ export default function LiveView() {
               {calls.map((c) => (
                 <div
                   key={c.call_sid}
-                  className="border-b border-[var(--line-soft)] px-5 py-4 last:border-b-0"
+                  className="border-b border-[var(--line-soft)] px-4 py-4 last:border-b-0"
                 >
                 <button
                   type="button"
@@ -164,7 +164,7 @@ export default function LiveView() {
                     </div>
                     <Maximize2 className="h-4 w-4 shrink-0 text-[var(--text-5)] transition-colors group-hover:text-[var(--text-4)]" />
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-xs">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                     <span className="flex items-center gap-1.5 font-medium text-green-700">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
                       live · {fmtDuration(c.duration_seconds)}

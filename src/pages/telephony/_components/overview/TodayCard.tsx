@@ -22,7 +22,7 @@ export default function TodayCard() {
   return (
     <OverviewCard title={t("today.title")} badge={<ComputedBadge />} testId="card-today">
       {isLoading ? (
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-7">
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-4 2xl:grid-cols-7">
           {cells.map(([label]) => (
             <Skeleton key={label} className="h-14 rounded-[10px]" />
           ))}
@@ -31,10 +31,10 @@ export default function TodayCard() {
         <p className="text-sm text-[var(--text-3)]">{t("loadError")}</p>
       ) : (
         <>
-          <dl className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-7">
+          <dl className="grid grid-cols-3 gap-2 lg:grid-cols-4 2xl:grid-cols-7">
             {cells.map(([label, value]) => (
-              <div key={label} className="rounded-[10px] bg-[var(--sand)] px-3 py-2">
-                <dt className="truncate text-[11px] text-[var(--text-3)]">{label}</dt>
+              <div key={label} className="flex flex-col justify-between rounded-[10px] bg-[var(--sand)] px-3 py-2">
+                <dt className="hyphens-auto break-words text-[11px] leading-tight text-[var(--text-3)]">{label}</dt>
                 <dd className="plat-num text-xl font-semibold text-[var(--ink)]">{formatNumber(value, { maximumFractionDigits: 0 })}</dd>
               </div>
             ))}

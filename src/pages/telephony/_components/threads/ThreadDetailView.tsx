@@ -110,16 +110,18 @@ function SubjectField({ thread }: { thread: ThreadDetail }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => setEditing(true)}
-      className="group flex max-w-full items-center gap-2 text-left"
-      aria-label="Rename thread"
-    >
-      <ThreadGlyph className="text-[20px]" />
-      <span className="truncate text-[26px] text-[var(--ink)]">{thread.subject}</span>
-      <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--text-5)] opacity-0 transition-opacity group-hover:opacity-100" />
-    </button>
+    <h1 className="min-w-0">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="group flex max-w-full items-center gap-2 text-left"
+        aria-label={`Rename thread: ${thread.subject}`}
+      >
+        <ThreadGlyph className="text-[20px]" />
+        <span className="min-w-0 break-words text-[22px] text-[var(--ink)] md:truncate md:text-[26px]">{thread.subject}</span>
+        <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--text-5)] opacity-0 transition-opacity group-hover:opacity-100" />
+      </button>
+    </h1>
   );
 }
 
@@ -136,11 +138,11 @@ function ManageMenu({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative">
+    <div className="relative max-md:ml-auto">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="rounded-full border border-[var(--line)] p-1.5 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)]"
+        className="flex items-center justify-center max-md:w-11 rounded-full border border-[var(--line)] p-1.5 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)]"
         aria-label="Manage thread"
         aria-expanded={open}
       >
@@ -182,7 +184,7 @@ function SummaryCard({ thread }: { thread: ThreadDetail }) {
   const lines = (thread.rolling_summary ?? '').split('\n').filter((l) => l.trim());
   if (!lines.length) {
     return (
-      <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+      <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
         <h2 className="text-sm font-semibold text-[var(--ink)]">Summary</h2>
         <p className="mt-2 text-xs text-[var(--text-5)]">
           The summary is written after the first call in this thread completes.
@@ -192,7 +194,7 @@ function SummaryCard({ thread }: { thread: ThreadDetail }) {
   }
   const last = lines.length - 1;
   return (
-    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+    <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-[var(--ink)]">Summary</h2>
         {thread.summary_updated_after_call != null && (
@@ -378,9 +380,9 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
   const canFollowUp = thread.status !== 'closed';
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      {/* Header */}
-      <div className="border-b border-[var(--line-soft)] px-6 pt-5 pb-4">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:overflow-y-auto">
+      {/* Header: on a phone it scrolls away with the page. */}
+      <div className="shrink-0 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
         <button
           type="button"
           onClick={() => navigate('/telephony/calls')}
@@ -390,8 +392,8 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
           3days.telephony · threads
         </button>
 
-        <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="mt-1 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0 md:flex-1">
             <SubjectField thread={thread} />
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-4)]">
               <ThreadStatusChip status={thread.status} />
@@ -413,7 +415,7 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {transitions.map((next) => (
               <button
                 key={next}
@@ -435,11 +437,11 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
         <div className="space-y-4">
           <SummaryCard thread={thread} />
 
-          <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+          <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold text-[var(--ink)]">Commitments</h2>
               <span
@@ -454,7 +456,7 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
             </div>
           </section>
 
-          <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-5">
+          <section className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 md:p-5">
             <h2 className="mb-4 text-sm font-semibold text-[var(--ink)]">
               Calls
               <span className="ml-2 text-[11px] font-normal text-[var(--text-5)]">oldest first</span>

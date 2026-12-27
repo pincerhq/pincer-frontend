@@ -25,7 +25,11 @@
     "needsAttention": "Needs you",
     "all": "All",
     "search": "Search by name",
-    "searchHint": "Names are searched; a typed phone number is only matched exactly and never stored in the address."
+    "searchHint": "Names are searched; a typed phone number is only matched exactly and never stored in the address.",
+    "button": "Filters",
+    "buttonActive_one": "Filters, {{count}} active",
+    "buttonActive_other": "Filters, {{count}} active",
+    "done": "Show calls"
   },
   "columns": {
     "time": "Time",

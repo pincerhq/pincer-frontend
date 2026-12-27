@@ -1,21 +1,166 @@
 /** FE10 §1 Mobile — core routes at 390 × 844: no horizontal scroll, primary actions ≥ 44 px. */
-import { devices, expect, test } from "@playwright/test";
-import { loginAsOwner, mockBackend } from "./helpers";
+import { devices, expect, test, type Page } from "@playwright/test";
+import { FIXTURES, loginAsOwner, mockBackend } from "./helpers";
 
 test.use({ ...devices["iPhone 12"], viewport: { width: 390, height: 844 } });
 
-const CORE = ["/telephony", "/telephony/calls", "/telephony/calls/CA-1", "/telephony/messages", "/telephony/planned"];
+const CORE = [
+  "/telephony",
+  "/telephony/calls",
+  "/telephony/calls/CA-1",
+  "/telephony/calls/live",
+  "/telephony/calls/ops",
+  "/telephony/calls/pending-approval",
+  "/telephony/messages",
+  "/telephony/planned",
+  "/telephony/policies",
+  "/telephony/settings",
+  "/telephony/threads/th-1",
+];
+const COMPANY = ["/company-brain", "/company-brain/memory", "/company-brain/documents", "/company-brain/sync"];
+
+const NOW = Date.now();
+const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
+const THREAD = {
+  thread_id: "th-1",
+  subject: "Jahresabschluss 2025 und Rückfragen zum Steuerbescheid der Muster GmbH",
+  status: "open",
+  contact_name: "Erika Muster-Schwarzenberger",
+  primary_number: "+4917112344521",
+  language: "de",
+  call_count: 2,
+  created_at: at(-3000),
+  updated_at: at(-30),
+  rolling_summary: "Erster Anruf: Termin gewünscht.\nWartet auf Rückruf am Freitag wegen der fehlenden Unterlagen.",
+  open_commitments: [{ who: "caller", what: "Unterlagen für den Jahresabschluss schicken", due: at(-600), status: "expired" }],
+  calls: [{ call_sid: "CA-1", direction: "inbound", started_at: at(-30), ended_at: at(-28), thread_attach_kind: "origin", task_result: "Termin gebucht", outcome: "booked" }],
+};
+const APPROVAL = { approval_id: "ap-1", call_sid: "CA-live-1", tool_name: "google__create_event", summary: "Termin am Dienstag um 14:00 Uhr eintragen", args_preview: { title: "Jahresabschluss" }, expires_at: at(10), final_state: "" };
+/** Long names and a filled list everywhere: an empty page fits any screen. */
+const FILLED = {
+  "/api/voice/config": { voice_turn_model: "fast", default_model: "standard", choices: [{ value: "fast", label: "Fast model" }, { value: "standard", label: "Standard model" }] },
+  "/api/voice/threads": [THREAD],
+  "/api/voice/threads/th-1": THREAD,
+  "/api/voice/calls/CA-live-1": { ...(FIXTURES["/api/voice/calls/CA-1"] as object), call_sid: "CA-live-1", status: "active", ended_at: null },
+  "/api/voice/contacts": [{ name: "Erika Muster-Schwarzenberger", phone_number: "+4917112344521", notes: "" }],
+  "/api/voice/calls/scheduled": [{ id: 1, target_number: "+4917112344521", target_name: "Erika Muster-Schwarzenberger", purpose: "Rückruf wegen der fehlenden Unterlagen zum Jahresabschluss", next_run_at: at(90), created_at: at(-10) }],
+  "/api/voice/do-not-call": [{ phone_number: "+4915112345678", reason: "Bat darum, nicht mehr angerufen zu werden", source: "call" }],
+};
+
+/**
+ * Controls and headings that start or end outside the screen. The page's own
+ * overflow does not show these: a panel that clips its content hides them.
+ * What sits in a strip that scrolls sideways on purpose is left out.
+ */
+const offScreen = (page: Page) =>
+  page.locator("main, [role=dialog]").locator("button, a, input, select, textarea, h1, h2, h3").evaluateAll((els) =>
+    els
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1) return false;
+        for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth) return false;
+        return r.left < -1 || r.right > window.innerWidth + 1;
+      })
+      .map((el) => `${el.tagName} ${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}`),
+  );
+
+async function openFilled(page: Page, route: string, more: Record<string, unknown> = {}) {
+  await mockBackend(page, { ...FILLED, ...more });
+  await loginAsOwner(page);
+  await page.goto(route);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+}
+
+for (const route of [...CORE, ...COMPANY]) {
+  test(`phone: ${route} keeps every control on the screen`, async ({ page }) => {
+    await openFilled(page, route);
+    await page.waitForLoadState("networkidle").catch(() => {});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await offScreen(page)).toEqual([]);
+  });
+}
+
+test("phone: a message replaces the list, and the arrow brings the list back", async ({ page }) => {
+  await openFilled(page, "/telephony/messages");
+  const row = page.getByTestId("message-row").first();
+  await row.tap();
+  const message = page.getByTestId("message-drawer");
+  await expect(message).toBeVisible();
+  await expect(row).toBeHidden();
+  expect((await message.boundingBox())!.width).toBe(390);
+  await expect(page.getByTestId("message-call-back")).toBeInViewport({ ratio: 0.99 });
+  expect(await offScreen(page)).toEqual([]);
+  await page.getByRole("button", { name: "Close message" }).tap();
+  await expect(message).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await row.tap();
+  await page.getByRole("button", { name: "Open call" }).tap();
+  await expect(page).toHaveURL(/\/telephony\/calls\/CA-4$/);
+});
+
+test("phone: a call in the operations view opens its transcript over the whole screen", async ({ page }) => {
+  await openFilled(page, "/telephony/calls/ops");
+  await expect(page.getByTestId("thread-card")).toBeVisible();
+  await page.getByRole("button", { name: "All calls", exact: true }).tap();
+  await page.getByTestId("call-card").first().tap();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Ich hätte gern einen Termin.")).toBeVisible();
+  expect(await dialog.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+  expect(await offScreen(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Details", exact: true }).tap();
+  await expect(dialog.getByText("Ich hätte gern einen Termin.")).toBeHidden();
+  await expect(dialog.getByText("google__create_event").first()).toBeVisible();
+  expect(await offScreen(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Close", exact: true }).tap();
+  await expect(dialog).toHaveCount(0);
+});
+
+test("phone: a live call shows a waiting approval on both tabs", async ({ page }) => {
+  await openFilled(page, "/telephony/calls/live", { "/api/voice/approvals": [APPROVAL] });
+  await page.getByRole("button", { name: /Terminanfrage Jahresabschluss/ }).click();
+  const dialog = page.getByTestId("live-call-modal");
+  const approve = dialog.getByRole("button", { name: "Approve" });
+  await expect(approve).toBeInViewport({ ratio: 0.99 });
+  await dialog.getByRole("button", { name: "Details", exact: true }).tap();
+  await expect(approve).toHaveCount(1);
+  await expect(approve).toBeInViewport({ ratio: 0.99 });
+  expect(await offScreen(page)).toEqual([]);
+});
+
+test("phone: the call form fills the screen and keeps its main action in view", async ({ page }) => {
+  await openFilled(page, "/telephony/planned");
+  await page.getByRole("button", { name: "New call" }).tap();
+  const dialog = page.getByRole("dialog");
+  const submit = dialog.getByRole("button", { name: "Call", exact: true });
+  await expect(submit).toBeInViewport({ ratio: 0.99 });
+  await dialog.getByRole("button", { name: "Contacts", exact: true }).tap();
+  await dialog.getByRole("button", { name: /Erika Muster/ }).tap();
+  // Picking a contact fills the form and goes back to it.
+  await expect(dialog.getByLabel("Number *")).toHaveValue("+4917112344521");
+  await expect(submit).toBeInViewport({ ratio: 0.99 });
+  expect(await offScreen(page)).toEqual([]);
+});
+
+test("phone: the call filters open in a sheet and count what they narrow", async ({ page }) => {
+  await openFilled(page, "/telephony/calls");
+  await expect(page.getByLabel("Nach Name suchen")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "30 Tage" })).toBeVisible();
+  await expect(page.getByLabel("Ergebnis", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Filter", exact: true }).tap();
+  await page.getByLabel("Ergebnis", { exact: true }).selectOption("booked");
+  expect(await offScreen(page)).toEqual([]);
+  await page.getByRole("button", { name: "Anrufe anzeigen" }).tap();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Filter, 1 aktiv" })).toBeVisible();
+  await expect(page.locator("[data-result=failed]")).toHaveCount(0);
+});
 
 for (const route of CORE) {
   test(`phone: ${route} has no horizontal scroll and 44 px primary actions`, async ({ page }) => {
-    await mockBackend(page);
-    await loginAsOwner(page);
-    await page.goto(route);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await openFilled(page, route);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    // primary actions: the bottom tab bar and the first visible buttons of the view
-    // Primary actions: the bottom tab bar plus the view's own buttons and tabs (secondary chips excluded by size class).
+    // primary actions: the view's own buttons and tabs (secondary chips excluded by size class).
     const targets = await page.locator("nav button, main button, main [role='tab'], main a[class*='min-h-11']").evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return { h: r.height, w: r.width, text: (e.textContent ?? "").trim().slice(0, 24) }; }).filter((t) => t.text.length > 0).slice(0, 12));
     expect(targets.length).toBeGreaterThan(0);
     for (const t of targets) expect(t.h, `${t.text} height`).toBeGreaterThanOrEqual(44);

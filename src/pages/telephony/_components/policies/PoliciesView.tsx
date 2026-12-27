@@ -38,7 +38,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-5">
+    <section className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-baseline gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
           <Icon className="h-4 w-4 text-[var(--text-5)]" />
@@ -84,7 +84,7 @@ function DoNotCallRow({ entry, onRemove, busy }: { entry: DoNotCallEntry; onRemo
         type="button"
         onClick={onRemove}
         disabled={busy}
-        className="rounded-full p-1.5 text-[var(--text-5)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)] disabled:opacity-40"
+        className="flex items-center justify-center rounded-full p-1.5 text-[var(--text-5)] transition-colors hover:bg-[var(--sand)] max-md:w-11 hover:text-[var(--ink)] disabled:opacity-40"
         aria-label={`Remove ${entry.phone_number} from the do-not-call list`}
         title="Remove"
       >
@@ -145,14 +145,14 @@ function DoNotCallSection() {
           onChange={(e) => setNumber(e.target.value)}
           placeholder="+4930123456"
           aria-label="Phone number to block"
-          className="h-9 w-48 bg-[var(--paper)] text-xs"
+          className="h-9 bg-[var(--paper)] text-xs md:w-48"
         />
         <Input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Reason (optional)"
           aria-label="Reason"
-          className="h-9 w-56 bg-[var(--paper)] text-xs"
+          className="h-9 bg-[var(--paper)] text-xs md:w-56"
         />
         <button
           type="submit"
@@ -380,7 +380,7 @@ export default function PoliciesView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[var(--line-soft)] px-6 pb-4 pt-5">
+      <div className="border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
         <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>
           3days.telephony
         </p>
@@ -390,7 +390,7 @@ export default function PoliciesView() {
         </p>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-6">
+      <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
         {!connected ? (
           <p className="text-sm text-[var(--text-4)]">
             Connect this browser to a Pincer backend to see the policies it enforces.

@@ -1,6 +1,7 @@
 /**
  * DataTable (T-FE0.5): sortable columns, an optional filter bar slot, a
- * sticky header, and a card layout under `md` so lists stay usable at 390 px
+ * sticky header, and a card layout under `xl` (the page column
+ * beside two menus is narrow well past the phone) so lists stay usable at 390 px
  * (Block I rule 4). Server state stays outside — the table sorts what it is
  * given, and says nothing about what the server has not sent.
  *
@@ -96,7 +97,7 @@ export function DataTable<Row>({
       ) : (
         <>
           {/* Desktop: table with sticky header */}
-          <div className="hidden min-h-0 overflow-auto rounded-[14px] border border-[var(--line)] md:block">
+          <div className="hidden min-h-0 overflow-auto rounded-[14px] border border-[var(--line)] xl:block">
             <table className="w-full border-collapse text-sm">
               <thead className="sticky top-0 z-10 bg-[var(--paper)]">
                 <tr className="border-b border-[var(--line)]">
@@ -184,7 +185,7 @@ export function DataTable<Row>({
           </div>
 
           {/* Mobile: one card per row */}
-          <ul className="space-y-2 md:hidden">
+          <ul className="space-y-2 xl:hidden">
             {sorted.map((row) => {
               const active = isRowActive?.(row) ?? false;
               const Tag = clickable ? BUTTON_TAG : DIV_TAG;

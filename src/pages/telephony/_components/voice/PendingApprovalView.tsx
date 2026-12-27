@@ -55,7 +55,7 @@ export default function PendingApprovalView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[var(--line-soft)] px-6 pb-4 pt-5">
+      <div className="border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
         <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-[26px] text-[var(--ink)]">Pending Approval</h1>
@@ -65,7 +65,7 @@ export default function PendingApprovalView() {
         </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {!connected ? (
           <p className="text-sm text-[var(--text-4)]">
             Not connected to a Pincer backend — connect on the Voice page to receive approvals.
@@ -75,7 +75,7 @@ export default function PendingApprovalView() {
             {isLoading ? (
               <p className="text-sm text-[var(--text-4)]">Loading…</p>
             ) : !approvals.length ? (
-              <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] py-10 text-center">
+              <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] px-4 py-10 text-center">
                 <ShieldCheck className="mx-auto mb-3 h-10 w-10 text-green-500" />
                 <p className="text-sm text-[var(--text-3)]">Nothing waiting on you.</p>
                 <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-3)]">

@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Search, TriangleAlert } from 'lucide-react';
+import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -82,9 +83,9 @@ export function AssignCallModal({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex h-[76vh] w-[92vw] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className={cn('flex h-[76vh] w-[92vw] max-w-2xl flex-col gap-0 overflow-hidden p-0', PHONE_DIALOG)}>
         <div className="border-b border-[var(--line-soft)] px-5 py-4">
-          <DialogTitle className="text-base font-semibold text-[var(--ink)]">Assign a call</DialogTitle>
+          <DialogTitle className="pr-10 text-base font-semibold text-[var(--ink)]">Assign a call</DialogTitle>
           <p className="mt-1 text-xs text-[var(--text-4)]">
             Pick the call that belongs to <span className="text-[var(--text-2)]">{thread.subject}</span>.
             It keeps its transcript; only where it is filed changes.
@@ -126,7 +127,7 @@ export function AssignCallModal({
                       </span>
                     </span>
                     {c.thread_id && c.thread_subject ? (
-                      <span className="flex max-w-[220px] items-center gap-1 truncate rounded-full border border-[var(--line)] bg-[var(--sand)] px-2 py-0.5 text-[10px] text-[var(--text-4)]">
+                      <span className="flex max-w-[45%] items-center md:max-w-[220px] gap-1 truncate rounded-full border border-[var(--line)] bg-[var(--sand)] px-2 py-0.5 text-[10px] text-[var(--text-4)]">
                         <ThreadGlyph />
                         {c.thread_subject}
                       </span>
@@ -223,9 +224,9 @@ export function MergeThreadModal({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex h-[70vh] w-[92vw] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className={cn('flex h-[70vh] w-[92vw] max-w-2xl flex-col gap-0 overflow-hidden p-0', PHONE_DIALOG)}>
         <div className="border-b border-[var(--line-soft)] px-5 py-4">
-          <DialogTitle className="text-base font-semibold text-[var(--ink)]">
+          <DialogTitle className="pr-10 text-base font-semibold text-[var(--ink)]">
             Merge a thread into this one
           </DialogTitle>
           <p className="mt-1 text-xs text-[var(--text-4)]">

@@ -25,7 +25,11 @@
     "needsAttention": "Braucht Sie",
     "all": "Alle",
     "search": "Nach Name suchen",
-    "searchHint": "Namen werden gesucht; eine eingegebene Rufnummer wird nur exakt verglichen und nie in der Adresse gespeichert."
+    "searchHint": "Namen werden gesucht; eine eingegebene Rufnummer wird nur exakt verglichen und nie in der Adresse gespeichert.",
+    "button": "Filter",
+    "buttonActive_one": "Filter, {{count}} aktiv",
+    "buttonActive_other": "Filter, {{count}} aktiv",
+    "done": "Anrufe anzeigen"
   },
   "columns": {
     "time": "Zeit",

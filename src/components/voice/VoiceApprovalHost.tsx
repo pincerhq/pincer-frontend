@@ -203,9 +203,9 @@ function ApprovalStack() {
   if (!cards.length) return null;
 
   return (
-    <div className="plat pointer-events-none fixed right-4 top-4 z-[80] flex flex-col gap-3">
+    <div className="plat pointer-events-none fixed inset-x-4 top-4 z-[80] flex flex-col gap-3 md:left-auto">
       {cards.map((c) => (
-        <div key={c.approval.id} className="pointer-events-auto">
+        <div key={c.approval.id} className="owner-app-touch pointer-events-auto">
           <ApprovalCard
             approval={c.approval}
             threadSubject={threadSubjectFor(c.approval.call_sid)}

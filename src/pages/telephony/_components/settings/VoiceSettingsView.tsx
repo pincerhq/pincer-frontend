@@ -33,7 +33,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-5">
+    <section className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-baseline gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
           <Icon className="h-4 w-4 text-[var(--text-5)]" />
@@ -139,7 +139,7 @@ export default function VoiceSettingsView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[var(--line-soft)] px-6 pb-4 pt-5">
+      <div className="border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
         <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>
           3days.telephony
         </p>
@@ -147,7 +147,7 @@ export default function VoiceSettingsView() {
         <p className="mt-1 text-xs text-[var(--text-4)]">How this backend's voice stack is configured</p>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-6" tabIndex={0}>
+      <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6" tabIndex={0}>
         {!connected ? (
           <p className="text-sm text-[var(--text-4)]">
             Connect this browser to a Pincer backend to see its voice settings.

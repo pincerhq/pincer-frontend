@@ -65,6 +65,9 @@ import { msRemaining } from '@/components/voice/ApprovalCard';
 import { useClaimCallApprovals } from '@/components/voice/approvalFocus';
 import EndCallButton from '@/components/voice/EndCallButton';
 import ListenIn from '@/components/voice/listen/ListenIn';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
+import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import { cn } from '@/lib/utils';
 
 function fmtDuration(s: number) {
@@ -76,6 +79,12 @@ function fmtTime(ts: string) {
   const d = new Date(ts);
   return isNaN(d.getTime()) ? ts : d.toLocaleTimeString();
 }
+
+type Pane = 'transcript' | 'details';
+const PANES = [
+  { id: 'transcript', label: 'Transcript' },
+  { id: 'details', label: 'Details' },
+] as const;
 
 /** Rail section: eyebrow, body, same rhythm throughout. */
 function Section({
@@ -382,6 +391,9 @@ export default function LiveCallModal({
     if (distance < 160) el.scrollTop = el.scrollHeight;
   }, [lineCount]);
 
+  const isMobile = useIsMobile();
+  const [pane, setPane] = useState<Pane>('transcript');
+
   const who = call.target_name || call.target_number || call.caller_number;
   const peer = call.direction === 'outbound' ? call.target_number : call.caller_number;
 
@@ -424,11 +436,11 @@ export default function LiveCallModal({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         data-testid="live-call-modal"
-        className="flex h-[92vh] w-[96vw] max-w-[1440px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1440px]"
+        className={cn('flex h-[92vh] w-[96vw] max-w-[1440px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1440px]', PHONE_DIALOG)}
       >
         {/* Header — live facts */}
-        <div className="border-b border-[var(--line-soft)] px-6 py-4">
-          <DialogTitle className="flex flex-wrap items-center gap-2.5 text-base font-semibold text-[var(--ink)]">
+        <div className="border-b border-[var(--line-soft)] px-4 py-3 md:px-6 md:py-4">
+          <DialogTitle className="flex pr-10 flex-wrap items-center gap-2.5 text-base font-semibold text-[var(--ink)]">
             {call.direction === 'outbound' ? (
               <ArrowUpRight className="h-4 w-4 text-[var(--text-5)]" />
             ) : (
@@ -473,9 +485,18 @@ export default function LiveCallModal({
           </div>
         </div>
 
+        {/* A caller on hold is never behind a pane: the floating approval card
+            stands down while this window is open. */}
+        {isMobile && (
+          <div className="shrink-0 px-4 py-3 empty:hidden">
+            <LiveApprovals callSid={call.call_sid} />
+          </div>
+        )}
+        <PaneSwitch label="Call view" panes={PANES} value={pane} onChange={setPane} />
+
         {/* Body: transcript + the rail that matters while it is talking */}
         <div className="flex min-h-0 flex-1">
-          <div ref={feedRef} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-6 py-4">
+          <div ref={feedRef} className={cn('min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 md:px-6', pane !== 'transcript' && 'max-md:hidden')}>
             <p className="plat-eyebrow mb-3">Live transcript</p>
             {!detail || detail.transcript.length === 0 ? (
               <div className="flex items-center gap-2 text-sm text-[var(--text-5)]">
@@ -488,7 +509,7 @@ export default function LiveCallModal({
                   const sw = parseLanguageSwitch(t);
                   if (sw) return <LanguageSwitchDivider key={i} sw={sw} />;
                   return (
-                    <div key={i} className="flex items-start gap-3">
+                    <div key={i} className="flex items-start gap-x-3 max-md:flex-wrap">
                       <span className="w-[64px] shrink-0 pt-0.5 font-mono text-[10px] text-[var(--text-5)]">
                         {fmtTime(t.timestamp)}
                       </span>
@@ -502,7 +523,7 @@ export default function LiveCallModal({
                       </span>
                       <span
                         className={cn(
-                          'min-w-0 flex-1 text-sm leading-relaxed',
+                          'min-w-0 flex-1 text-sm leading-relaxed max-md:basis-full',
                           t.speaker === 'agent' ? 'text-[var(--text-2)]' : 'text-[var(--ink)]',
                         )}
                       >
@@ -520,8 +541,13 @@ export default function LiveCallModal({
             )}
           </div>
 
-          <aside className="w-[380px] shrink-0 space-y-3 overflow-y-auto overflow-x-hidden border-l border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_1.5%,transparent)] p-4">
-            <LiveApprovals callSid={call.call_sid} />
+          <aside
+            className={cn(
+              'w-full space-y-3 overflow-y-auto overflow-x-hidden border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_1.5%,transparent)] p-4 md:w-[380px] md:shrink-0 md:border-l',
+              pane !== 'details' && 'max-md:hidden',
+            )}
+          >
+            {!isMobile && <LiveApprovals callSid={call.call_sid} />}
 
             <Section title="Live signals">
               <div className="grid grid-cols-2 gap-3">
@@ -603,7 +629,7 @@ export default function LiveCallModal({
 
         {/* What works, and what visibly does not */}
         <div className="border-t border-[var(--line-soft)]">
-          <div className="flex flex-wrap items-center gap-2 px-6 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 md:px-6">
             <button
               type="button"
               onClick={copyTranscript}
@@ -622,7 +648,7 @@ export default function LiveCallModal({
           </div>
 
           {(showListenIn || showEndCall) && (
-            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--line-soft)] px-6 py-3">
+            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--line-soft)] px-4 py-3 md:px-6">
               {showListenIn && <ListenIn call={call} />}
               <EndCallButton callSid={call.call_sid} live={!isEnded} />
             </div>

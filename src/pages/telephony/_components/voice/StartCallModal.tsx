@@ -61,9 +61,18 @@ import {
   useScheduleCall,
 } from '@/lib/api/voice';
 import { useToast } from '@/hooks/use-toast';
+import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
+import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import { cn } from '@/lib/utils';
 
 type Mode = 'appointment' | 'now' | 'later';
+
+/** On a phone the form and the contact list take turns. */
+type Pane = 'call' | 'contacts';
+const PANES = [
+  { id: 'call', label: 'Details' },
+  { id: 'contacts', label: 'Contacts' },
+] as const;
 
 /**
  * The three things this modal can do, in menu order — dialling now first,
@@ -371,6 +380,7 @@ export default function StartCallModal({
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [contactQuery, setContactQuery] = useState('');
+  const [pane, setPane] = useState<Pane>('call');
 
   // Shared form state
   const [number, setNumber] = useState(initialNumber);
@@ -441,6 +451,7 @@ export default function StartCallModal({
     if (optedOut) return;
     setNumber(phone);
     setName(contactName);
+    setPane('call');
   };
 
   const submit = (e: React.FormEvent) => {
@@ -569,23 +580,23 @@ export default function StartCallModal({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex h-[85vh] w-[92vw] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className={cn('flex h-[85vh] w-[92vw] max-w-4xl flex-col gap-0 overflow-hidden p-0', PHONE_DIALOG)}>
         {/* Header + mode switch */}
-        <div className="border-b border-[var(--line-soft)] px-6 py-4">
+        <div className="border-b border-[var(--line-soft)] px-4 py-3 md:px-6 md:py-4">
           <DialogTitle className="flex items-center gap-2.5 text-base font-semibold text-[var(--ink)]">
             <div className="rounded-[10px] bg-[var(--sand)] p-2">
               <PhoneOutgoing className="h-4 w-4 text-[var(--ink)]" />
             </div>
             Start calls
           </DialogTitle>
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {/* No `overflow-hidden` here, however tempting it is for the rounded
                 ends: the menu panel is an absolutely-positioned child of the
                 PlatMenu inside this wrapper, so clipping the wrapper clips the
                 open menu down to the height of the button. The two ends are
                 rounded individually instead. */}
             <div className="inline-flex items-stretch rounded-full bg-[var(--brand)] text-[var(--on-brand)]">
-              <span className="flex h-8 items-center gap-1.5 rounded-l-full pl-3.5 pr-2.5 text-xs font-medium" data-testid="call-mode">
+              <span className="flex min-h-8 items-center gap-1.5 rounded-l-full pl-3.5 pr-2.5 text-xs font-medium" data-testid="call-mode">
                 <active.icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {active.label}
               </span>
@@ -614,10 +625,16 @@ export default function StartCallModal({
           </div>
         </div>
 
+        <PaneSwitch label="Call form" panes={PANES} value={pane} onChange={setPane} />
 
         <div className="flex min-h-0 flex-1">
           {/* ── Contact picker column ── */}
-          <aside className="flex w-72 shrink-0 flex-col border-r border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_1.5%,transparent)]">
+          <aside
+            className={cn(
+              'flex w-full flex-col border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_1.5%,transparent)] md:w-72 md:shrink-0 md:border-r',
+              pane !== 'contacts' && 'max-md:hidden',
+            )}
+          >
             <div className="border-b border-[var(--line-soft)] p-3">
               <p className="plat-eyebrow mb-2 flex items-center gap-1.5 px-1">
                 <BookUser className="h-3.5 w-3.5" />
@@ -689,8 +706,8 @@ export default function StartCallModal({
           </aside>
 
           {/* ── Form column ── */}
-          <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+          <form onSubmit={submit} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', pane !== 'call' && 'max-md:hidden')}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="call-number" className={labelCls}>Number *</Label>
@@ -1018,7 +1035,7 @@ export default function StartCallModal({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-end gap-2 border-t border-[var(--line-soft)] px-6 py-4">
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--line-soft)] px-4 py-3 md:px-6 md:py-4">
               <button
                 type="button"
                 onClick={onClose}

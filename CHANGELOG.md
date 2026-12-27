@@ -4,6 +4,10 @@ The owner-facing version of this file is the "Was ist neu" page in the app (`src
 
 ## Unreleased
 
+- Telephony on phones: an opened message replaces the list, with an arrow back. The call windows, the call form and the assign and merge windows fill the screen; transcript and details take turns, and an approval a caller is waiting for stays above both. The operations view and its threads show cards instead of wide tables, and tapping a call opens its transcript. The call list keeps period and search in view and puts the other filters in a sheet that counts them.
+- Touch targets of 44 px and the 16 px page margin now apply up to 767 px, where the phone layout ends. Fields no longer make iPhones zoom in.
+- Lists with a card layout (calls, company documents) use it up to 1279 px, where a table beside two menus was cut off. The overview's cards stand below one another up to the same width, and their labels are no longer cut off.
+- "Open call" in a message opens that call; it led to the overview. With "Unread only" on, a message no longer closes itself once it counts as read.
 - Telephony, Company Brain and the chat's history share one submenu column beside the main menu. Only the main menu collapses; Telephony's own collapse button and second user menu are gone.
 - On phones every page has the same menu button. The menu drills down: an entry with a submenu slides to it, and the arrow at the top left slides back to the main menu. On a Telephony or Company Brain page it opens on that submenu. This replaces Telephony's bottom tabs and "More" sheet, and gives Company Brain pages the full width of the screen. A mark on the button shows that a call is live or waits for approval.
 - The main menu stays in place while pages change, and stays collapsed or expanded across pages and reloads. A button at its top collapses it, also from the keyboard; clicking the logo no longer does. On windows narrower than 1024 px it starts as icons, so the page keeps its room.

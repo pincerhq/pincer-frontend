@@ -135,4 +135,23 @@ describe('messages inbox', () => {
     await user.click(screen.getAllByTestId('message-row')[1]);
     expect(await screen.findByTestId('message-call-back')).toBeDisabled();
   });
+
+  it('keeps a message open when reading it takes it out of the list', async () => {
+    const user = userEvent.setup();
+    const view = renderInbox();
+    await user.click(screen.getAllByTestId('message-row')[0]);
+    expect(screen.getByTestId('message-drawer')).toBeInTheDocument();
+    // "Unread only": the next answer no longer has the message just opened.
+    const [read] = MESSAGES.splice(0, 1);
+    try {
+      view.rerender(
+        <MemoryRouter>
+          <MessagesView />
+        </MemoryRouter>,
+      );
+      expect(screen.getByTestId('message-drawer')).toHaveTextContent('Anna Weber');
+    } finally {
+      MESSAGES.unshift(read);
+    }
+  });
 });

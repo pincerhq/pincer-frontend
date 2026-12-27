@@ -23,9 +23,9 @@ export function OverviewCard({
       aria-labelledby={testId ? `${testId}-title` : undefined}
       className={cn("rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5", className)}
     >
-      <header className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 id={testId ? `${testId}-title` : undefined} className="truncate text-sm font-semibold text-[var(--ink)]">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 id={testId ? `${testId}-title` : undefined} className="text-sm font-semibold text-[var(--ink)]">
             {title}
           </h2>
           {badge}

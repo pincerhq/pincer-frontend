@@ -68,11 +68,13 @@ export default function PlannedCallsView() {
         </p>
       ) : (
         <Card className="overflow-hidden border-[var(--line-soft)] bg-[var(--paper)]">
-          <table className="w-full text-sm">
-            <tbody>
+          <ul className="text-sm">
               {items.map((entry) => (
-                <tr key={entry.id} className="border-b border-[var(--line-soft)] last:border-b-0">
-                  <td className="w-full max-w-0 px-4 py-3">
+                <li
+                  key={entry.id}
+                  className="flex flex-col gap-2 border-b border-[var(--line-soft)] px-4 py-3 last:border-b-0 xl:flex-row xl:items-center xl:gap-4"
+                >
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-3">
                       <div
                         className="flex-shrink-0 rounded-[10px] bg-[var(--sand)] p-2"
@@ -80,10 +82,10 @@ export default function PlannedCallsView() {
                         <CalendarClock className="h-4 w-4 text-[var(--ink)]" />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-[var(--ink)]">
+                        <p className="font-medium text-[var(--ink)] xl:truncate">
                           {label(entry)}
                           {entry.at && (
-                            <span className="ml-2 text-xs font-normal text-[var(--brand)]">
+                            <span className="text-xs font-normal text-[var(--brand)] max-xl:block xl:ml-2">
                               {fmtWhen(entry.at)}
                               <span className="ml-1.5 text-[var(--text-5)]">
                                 {leadTimeLabel(entry.at)}
@@ -91,12 +93,11 @@ export default function PlannedCallsView() {
                             </span>
                           )}
                         </p>
-                        <p className="truncate text-xs text-[var(--text-4)]">{entry.purpose}</p>
+                        <p className="line-clamp-3 text-xs text-[var(--text-4)] xl:line-clamp-1">{entry.purpose}</p>
                       </div>
                     </div>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <div className="flex items-center justify-end gap-2">
+                  </div>
+                    <div className="flex shrink-0 items-center gap-2 max-xl:pl-11">
                       <button
                         type="button"
                         onClick={() => {
@@ -117,17 +118,15 @@ export default function PlannedCallsView() {
                       <button
                         type="button"
                         onClick={() => cancel(entry)}
-                        className="rounded-full p-1.5 text-[var(--text-5)] hover:bg-[var(--sand-deep)] hover:text-[var(--text-3)]"
+                        className="flex items-center justify-center rounded-full p-1.5 text-[var(--text-5)] hover:bg-[var(--sand-deep)] max-md:w-11 hover:text-[var(--text-3)]"
                         aria-label="Delete planned entry"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  </td>
-                </tr>
+                </li>
               ))}
-            </tbody>
-          </table>
+          </ul>
         </Card>
       )}
     </div>
@@ -136,7 +135,7 @@ export default function PlannedCallsView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex flex-1 flex-col overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-6 pt-5 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
           <div>
             <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
             <h1 className="mt-1 text-[26px] text-[var(--ink)]">Planned</h1>
@@ -157,7 +156,7 @@ export default function PlannedCallsView() {
           </button>
         </div>
 
-        <div className="flex-1 space-y-6 overflow-y-auto p-6">
+        <div className="flex-1 space-y-6 overflow-y-auto p-4 md:p-6">
           <Section
             title="Scheduled calls"
             icon={CalendarClock}
