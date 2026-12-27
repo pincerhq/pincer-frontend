@@ -46,6 +46,7 @@ import {
   useIntegrations,
   type IntegrationEntry,
 } from '@/lib/api/integrations';
+import { useVoiceT } from '@/i18n/voice';
 import { useToast } from '@/hooks/use-toast';
 import '@/styles/platform.css';
 
@@ -374,6 +375,7 @@ function DetailModal({ slug, onClose }: { slug: string; onClose: () => void }) {
 // ── Page ─────────────────────────────────────────────────────────────
 
 const IntegrationsPage = () => {
+  const tNav = useVoiceT('voice-nav');
   const connected = isConnected();
   const { data, isLoading, refetch, isFetching } = useIntegrations();
   const [detailSlug, setDetailSlug] = useState<string | null>(null);
@@ -385,8 +387,8 @@ const IntegrationsPage = () => {
   return (
     <PlatformShell
       crumb="3days.integrations"
-      title="Integrations"
-      description="Everything your agent can reach, and where each one stands"
+      title={tNav('apps.integrations')}
+      description={tNav('pages.integrations')}
       contentClassName="max-w-5xl"
       actions={
         <button

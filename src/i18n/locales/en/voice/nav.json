@@ -59,5 +59,20 @@
     "sipHint": "Activate call forwarding to {{number}}",
     "sipHintGeneric": "Activate call forwarding",
     "checking": "Checking the connection …"
+  },
+  "pages": {
+    "messages": "What callers asked the receptionist to pass on",
+    "messagesTotal": "{{count}} total",
+    "planned": "Calls the assistant will place for you",
+    "live": "Calls happening right now · updates every 2 seconds",
+    "pendingApproval": "Tool calls the agent paused mid-conversation, waiting on you — the caller is on hold.",
+    "policies": "What the agent is allowed to do on a call — as the server enforces it",
+    "advancedSettings": "How this backend's voice stack is configured",
+    "callsOps": "The agent's calls with threads, latency and cost",
+    "search": "Vector search over the indexed knowledge base — ranked chunks with source and relevance",
+    "memory": "Knowledge that never becomes a file — decisions, conditions, agreements — stored by key",
+    "sync": "The background loop that keeps the index in step with the documents folder",
+    "tasks": "What your agent has scheduled, and everything it has done",
+    "integrations": "Everything your agent can reach, and where each one stands"
   }
 }

@@ -22,6 +22,7 @@ import ListenIn from '@/components/voice/listen/ListenIn';
 import EndCallButton from '@/components/voice/EndCallButton';
 import FailedHangUps from '@/components/voice/FailedHangUps';
 import StartCallModal from '@/pages/telephony/_components/voice/StartCallModal';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { cn } from '@/lib/utils';
 
 function fmtDuration(s: number) {
@@ -51,6 +52,7 @@ function ConnectPrompt() {
 export default function LiveView() {
   const connected = useVoiceConnected();
   const t = useVoiceT('voice-calls');
+  const tNav = useVoiceT('voice-nav');
   const { calls, isLoading, unavailable } = useLiveCalls();
   const { data: status } = useVoiceStatus();
   const [selected, setSelected] = useState<ActiveCall | null>(null);
@@ -58,23 +60,19 @@ export default function LiveView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
-        <div>
-          <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
-          <h1 className="mt-1 flex items-center gap-2.5 text-[26px] text-[var(--ink)]">
-            Live
-            {!!calls?.length && (
+      <PageHeader
+        band
+        crumb="3days.telephony"
+        title={tNav('items.live')}
+        badge={!!calls?.length && (
               <span className="flex items-center gap-1.5 rounded-full bg-[var(--ok-fill)] px-2.5 py-1 text-xs font-semibold text-[var(--on-ok-fill)]">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--on-ok-fill)]" />
                 {calls.length} in progress
               </span>
             )}
-          </h1>
-          <p className="mt-1 text-xs text-[var(--text-4)]">
-            Calls happening right now · updates every 2 seconds
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+        description={tNav('pages.live')}
+        actions={
+          <>
           {status && (
             <span className="rounded-full border border-[var(--line)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-4)]">
               {status.engine} · {status.language}
@@ -90,8 +88,9 @@ export default function LiveView() {
               New call
             </button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {connected && (

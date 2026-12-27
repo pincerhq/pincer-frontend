@@ -9,6 +9,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { searchBrainChunks, type BrainChunk } from '@/lib/api/company';
 import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 
 /** distance → a 0..100 relevance bar (lower distance = more relevant). */
@@ -18,6 +20,7 @@ function relevancePct(d: number | null): number | null {
 }
 
 export default function BrainSearchView() {
+  const tNav = useVoiceT('voice-nav');
   const { toast } = useToast();
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,16 +62,15 @@ export default function BrainSearchView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[var(--line-soft)] px-6 pb-5 pt-5">
-        <p className="plat-crumb mb-1.5 text-[12px] text-[var(--text-4)]">3days.company</p>
-        <h1 className="text-[26px] leading-tight text-[var(--ink)]">Search</h1>
-        <p className="mt-1 text-[13px] text-[var(--text-4)]">
-          Vector search over the indexed knowledge base — ranked chunks with source and relevance
-        </p>
-      </div>
+      <PageHeader
+        band
+        crumb="3days.company"
+        title={tNav('company.search')}
+        description={tNav('pages.search')}
+      />
 
       {/* Query bar */}
-      <div className="border-b border-[var(--line-soft)] px-6 py-3">
+      <div className="border-b border-[var(--line-soft)] px-4 py-3 md:px-6">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -128,7 +130,7 @@ export default function BrainSearchView() {
       </div>
 
       {/* Result rows */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {!ranQuery ? (
           <p className="mt-12 text-center text-xs text-[var(--text-4)]">
             Run a query to retrieve chunks from the index.

@@ -12,6 +12,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ban, Loader2, Plus, Shield, ShieldCheck, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -373,6 +375,7 @@ function RetentionSection() {
 }
 
 export default function PoliciesView() {
+  const tNav = useVoiceT('voice-nav');
   // FE10: no endpoint reports or sets these values; the blocks show only when the backend declares `limits_api`.
   const limitsDeclared = useCapabilities().isDeclared('limits_api');
   const connected = useVoiceConnected();
@@ -380,15 +383,12 @@ export default function PoliciesView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
-        <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>
-          3days.telephony
-        </p>
-        <h1 className="mt-1 text-[26px] text-[var(--ink)]">Call policies</h1>
-        <p className="mt-1 text-xs text-[var(--text-4)]">
-          What the agent is allowed to do on a call — as the server enforces it
-        </p>
-      </div>
+      <PageHeader
+        band
+        crumb="3days.telephony"
+        title={tNav('items.policies')}
+        description={tNav('pages.policies')}
+      />
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
         {!connected ? (

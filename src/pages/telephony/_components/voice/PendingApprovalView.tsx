@@ -10,6 +10,8 @@
  * The same cards also float over every other page (`VoiceApprovalHost`): this
  * screen is where you go to watch for them, not the only place they appear.
  */
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { MessageSquare, Radio, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -24,6 +26,7 @@ import { ApprovalCard } from '@/components/voice/ApprovalCard';
 import { useState } from 'react';
 
 export default function PendingApprovalView() {
+  const tNav = useVoiceT('voice-nav');
   const navigate = useNavigate();
   const connected = useVoiceConnected();
   const { calls: activeCalls } = useLiveCalls();
@@ -55,15 +58,12 @@ export default function PendingApprovalView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
-        <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-[26px] text-[var(--ink)]">Pending Approval</h1>
-        </div>
-        <p className="mt-1 text-xs text-[var(--text-4)]">
-          Tool calls the agent paused mid-conversation, waiting on you — the caller is on hold.
-        </p>
-      </div>
+      <PageHeader
+        band
+        crumb="3days.telephony"
+        title={tNav('items.pendingApproval')}
+        description={tNav('pages.pendingApproval')}
+      />
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         {!connected ? (

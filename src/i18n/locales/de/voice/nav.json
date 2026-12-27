@@ -59,5 +59,20 @@
     "sipHint": "Rufumleitung auf {{number}} aktivieren",
     "sipHintGeneric": "Rufumleitung aktivieren",
     "checking": "Verbindung wird geprüft …"
+  },
+  "pages": {
+    "messages": "Was Anrufer dem Empfang für Sie mitgegeben haben",
+    "messagesTotal": "{{count}} insgesamt",
+    "planned": "Anrufe, die der Assistent für Sie tätigt",
+    "live": "Laufende Anrufe · alle 2 Sekunden aktualisiert",
+    "pendingApproval": "Aktionen, für die der Assistent im Gespräch Ihre Freigabe braucht – der Anrufer wartet.",
+    "policies": "Was der Assistent am Telefon darf – so, wie der Server es durchsetzt",
+    "advancedSettings": "So ist die Telefonie dieses Servers eingerichtet",
+    "callsOps": "Anrufe des Assistenten mit Verläufen, Antwortzeiten und Kosten",
+    "search": "Durchsucht die Wissensdatenbank und zeigt die passendsten Abschnitte mit Quelle und Relevanz",
+    "memory": "Wissen, das nie eine Datei wird – Entscheidungen, Konditionen, Absprachen –, unter einem Schlüssel gespeichert",
+    "sync": "Der Hintergrundlauf, der den Index mit dem Dokumentenordner abgleicht",
+    "tasks": "Was Ihr Agent geplant hat und was er schon erledigt hat",
+    "integrations": "Alles, worauf Ihr Agent zugreifen kann, und der jeweilige Stand"
   }
 }

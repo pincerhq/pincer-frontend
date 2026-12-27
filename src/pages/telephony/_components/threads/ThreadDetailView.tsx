@@ -20,6 +20,13 @@ import {
   PhoneOutgoing,
   Pencil,
 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
@@ -104,24 +111,22 @@ function SubjectField({ thread }: { thread: ThreadDetail }) {
           }
         }}
         aria-label="Thread subject"
-        className="w-full max-w-[640px] rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-[24px] text-[var(--ink)] outline-none focus:border-[var(--ink)]"
+        className="w-full max-w-[640px] rounded-[10px] border border-[var(--line)] bg-[var(--paper)] px-2 py-1 text-2xl text-[var(--ink)] outline-none focus:border-[var(--ink)]"
       />
     );
   }
 
   return (
-    <h1 className="min-w-0">
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        className="group flex max-w-full items-center gap-2 text-left"
-        aria-label={`Rename thread: ${thread.subject}`}
-      >
-        <ThreadGlyph className="text-[20px]" />
-        <span className="min-w-0 break-words text-[22px] text-[var(--ink)] md:truncate md:text-[26px]">{thread.subject}</span>
-        <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--text-5)] opacity-0 transition-opacity group-hover:opacity-100" />
-      </button>
-    </h1>
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      className="group flex max-w-full items-center gap-2 text-left"
+      aria-label={`Rename thread: ${thread.subject}`}
+    >
+      <ThreadGlyph className="text-xl" />
+      <span className="min-w-0 break-words md:truncate">{thread.subject}</span>
+      <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--text-5)] opacity-0 transition-opacity group-hover:opacity-100" />
+    </button>
   );
 }
 
@@ -136,45 +141,27 @@ function ManageMenu({
   onClose: () => void;
   canClose: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const items = [
+    { label: 'Assign a call…', run: onAssign, show: true },
+    { label: 'Merge thread into this…', run: onMerge, show: true },
+    { label: 'Close thread', run: onClose, show: canClose },
+  ].filter((i) => i.show);
   return (
-    <div className="relative max-md:ml-auto">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex items-center justify-center max-md:w-11 rounded-full border border-[var(--line)] p-1.5 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)]"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="flex items-center justify-center rounded-full border border-[var(--line)] p-1.5 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)] max-md:w-11"
         aria-label="Manage thread"
-        aria-expanded={open}
       >
         <MoreHorizontal className="h-4 w-4" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="absolute right-0 z-20 mt-1 w-56 overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--paper)] py-1 shadow-lg">
-            {[
-              { label: 'Assign a call…', run: onAssign, show: true },
-              { label: 'Merge thread into this…', run: onMerge, show: true },
-              { label: 'Close thread', run: onClose, show: canClose },
-            ]
-              .filter((i) => i.show)
-              .map((i) => (
-                <button
-                  key={i.label}
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    i.run();
-                  }}
-                  className="block w-full px-3 py-2 text-left text-xs text-[var(--text-2)] transition-colors hover:bg-[var(--sand)]"
-                >
-                  {i.label}
-                </button>
-              ))}
-          </div>
-        </>
-      )}
-    </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56 border-[var(--line)] bg-[var(--paper)]">
+        {items.map((i) => (
+          <DropdownMenuItem key={i.label} onSelect={i.run} className="text-xs text-[var(--text-2)] max-md:min-h-11">
+            {i.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -382,20 +369,21 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:overflow-y-auto">
       {/* Header: on a phone it scrolls away with the page. */}
-      <div className="shrink-0 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
+      <PageHeader
+        band
+        crumb={
         <button
           type="button"
           onClick={() => navigate('/telephony/calls')}
-          className="flex items-center gap-1 text-[11px] text-[var(--text-4)] transition-colors hover:text-[var(--ink)]"
+          className="flex items-center gap-1 transition-colors hover:text-[var(--ink)]"
         >
           <ArrowLeft className="h-3 w-3" />
           3days.telephony · threads
         </button>
-
-        <div className="mt-1 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0 md:flex-1">
-            <SubjectField thread={thread} />
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-4)]">
+        }
+        title={<SubjectField thread={thread} />}
+        description={
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               <ThreadStatusChip status={thread.status} />
               <span className="text-[var(--text-2)]">{thread.contact_name || 'Unknown contact'}</span>
               <span className="font-mono">{thread.contact_number}</span>
@@ -413,9 +401,9 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
                 </span>
               )}
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
+        }
+        actions={
+          <>
             {transitions.map((next) => (
               <button
                 key={next}
@@ -433,9 +421,9 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
               onClose={() => move('closed')}
               canClose={transitions.includes('closed')}
             />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
         <div className="space-y-4">

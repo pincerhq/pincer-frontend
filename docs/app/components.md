@@ -7,7 +7,7 @@ Screenshots: the per-component screenshots this document promises are produced b
 | Component | File | Owner-app notes |
 |---|---|---|
 | Tokens (light) | `src/styles/platform.css` | `--ink`, `--paper`, `--sand`, `--sand-deep`, `--blue`, `--blue-100/200`, `--text-1…5`, `--ok/warn/bad-*`, `--line`, `--line-soft`. Dark set: FE10. |
-| Typography | Sora (platform), `.plat-eyebrow` (spaced uppercase label), `.plat-num` (display numeral) | Headings `text-xl sm:text-2xl font-semibold tracking-tight`. |
+| Typography | Sora (platform), `.plat-eyebrow` (spaced uppercase label), `.plat-num` (display numeral) | Page titles come from `PageHeader` (`text-2xl`); do not write an `h1` in a view. |
 | Card | `card.tsx` | Use `rounded-[14px] border border-[var(--line)]`. |
 | Button | `button.tsx` | `rounded-[12px]`; `asChild` for links (see `VoiceAuthGuard`). |
 | Input / Textarea | `input.tsx`, `textarea.tsx` (`AutoTextarea`) | Every input gets a `<Label>`; server `detail` renders under the field. |

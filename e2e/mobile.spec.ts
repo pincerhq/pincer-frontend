@@ -175,3 +175,21 @@ test("phone: reveal a masked number by touch", async ({ page }) => {
   await reveal.tap();
   await expect(page.getByLabel("Nummer wieder verbergen").first()).toBeVisible();
 });
+
+test("phone: the memory editor has the width of the screen, below the keys", async ({ page }) => {
+  await openFilled(page, "/company-brain/memory");
+  expect((await page.getByLabel("Content").boundingBox())!.width).toBeGreaterThan(340);
+});
+
+test("phone: the thread's menu opens on the screen, and so does what it leads to", async ({ page }) => {
+  await openFilled(page, "/telephony/threads/th-1");
+  await page.getByRole("button", { name: "Manage thread" }).tap();
+  const menu = (await page.getByRole("menu").boundingBox())!;
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(390);
+  await page.getByRole("menuitem", { name: "Assign a call…" }).tap();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Assign a call" })).toBeVisible();
+  await dialog.getByLabel("Search calls").fill("x");
+  await expect(dialog.getByLabel("Search calls")).toHaveValue("x");
+});

@@ -104,6 +104,8 @@ import ReceptionistPanel from '@/pages/telephony/_components/voice/ReceptionistP
 import { Input } from '@/components/ui/input';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 
 function fmtDuration(s: number) {
@@ -1580,6 +1582,7 @@ function ConnectPrompt() {
 // ── Page ─────────────────────────────────────────────────────────────
 
 export default function VoicePage() {
+  const tNav = useVoiceT('voice-nav');
   const connected = useVoiceConnected();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -1600,15 +1603,13 @@ export default function VoicePage() {
   // On a phone the header scrolls away with the page; it is too tall to keep.
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:overflow-y-auto">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
-        <div>
-          <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
-          <h1 className="mt-1 text-[26px] text-[var(--ink)]">Voice</h1>
-          <p className="mt-1 text-xs text-[var(--text-4)]">
-            Live agent calls · real data from /api/voice
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <PageHeader
+        band
+        crumb="3days.telephony"
+        title={tNav('items.callsOps')}
+        description={tNav('pages.callsOps')}
+        actions={
+          <>
           {connected && <LimitsStrip />}
           {connected && <StatusHeader />}
           {connected && (
@@ -1637,8 +1638,9 @@ export default function VoicePage() {
               New call
             </button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
         {!connected ? (

@@ -27,6 +27,7 @@ import { Clock, Bot, Activity, BookMarked, Search, Filter, ArrowUpDown,
   ChevronDown, ChevronLeft, ChevronRight, CalendarClock, MessageSquare, Plug,
   Download, Copy, Check,
 } from 'lucide-react';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 import { isConnected } from '@/lib/pincerClient';
 import {
@@ -760,6 +761,7 @@ function JournalTable() {
 // ── Page ─────────────────────────────────────────────────────────────
 
 const Tasks = () => {
+  const tNav = useVoiceT('voice-nav');
   const [activeTab, setActiveTab] = useState<TabKey>('scheduled');
   const connected = isConnected();
 
@@ -774,8 +776,8 @@ const Tasks = () => {
   return (
     <PlatformShell
       crumb="3days.tasks"
-      title="Tasks"
-      description="What your agent has scheduled, and everything it has done"
+      title={tNav('apps.tasks')}
+      description={tNav('pages.tasks')}
       contentClassName="max-w-6xl pb-20 lg:pb-8"
     >
       {!connected && <ConnectStrip />}

@@ -20,9 +20,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { forgetCompanyBrain, inspectBrainKey, teachCompanyBrain } from '@/lib/api/company';
 import { dropKey, loadKeys, upsertKey, type BrainKey } from '@/pages/company/_lib/brainKeys';
 import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 
 export default function BrainMemoryView() {
+  const tNav = useVoiceT('voice-nav');
   const { toast } = useToast();
   const [keys, setKeys] = useState<BrainKey[]>(loadKeys);
   const [selected, setSelected] = useState<string | null>(null);
@@ -92,9 +95,18 @@ export default function BrainMemoryView() {
   };
 
   return (
-    <div className="flex flex-1 overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <PageHeader
+        band
+        crumb="3days.company"
+        title={tNav('company.memory')}
+        description={tNav('pages.memory')}
+      />
+
+      {/* Beside each other where the page has room, else one above the other. */}
+      <div className="flex min-h-0 flex-1 overflow-hidden max-xl:flex-col max-xl:overflow-y-auto">
       {/* Key inventory */}
-      <aside className="flex w-72 shrink-0 flex-col border-r border-[var(--line-soft)]">
+      <aside className="flex shrink-0 flex-col border-[var(--line-soft)] max-xl:border-b xl:w-72 xl:border-r">
         <div className="flex items-center justify-between border-b border-[var(--line-soft)] px-4 py-3">
           <p className="plat-eyebrow flex items-center gap-1.5">
             <Database className="h-3.5 w-3.5" />
@@ -110,7 +122,7 @@ export default function BrainMemoryView() {
             New
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <div className="min-h-0 flex-1 overflow-y-auto p-2 max-xl:max-h-56">
           {keys.length === 0 ? (
             <p className="px-3 py-6 text-center text-xs text-[var(--text-4)]">
               Nothing taught from this console yet.
@@ -148,15 +160,8 @@ export default function BrainMemoryView() {
       </aside>
 
       {/* Editor */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="border-b border-[var(--line-soft)] px-6 pb-5 pt-5">
-          <p className="plat-crumb mb-1.5 text-[12px] text-[var(--text-4)]">3days.company</p>
-          <h1 className="text-[26px] leading-tight text-[var(--ink)]">Memory</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-4)]">
-            Knowledge that never becomes a file — decisions, conditions, agreements — stored by key
-          </p>
-        </div>
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+      <div className="flex min-w-0 flex-col xl:min-h-0 xl:flex-1 xl:overflow-hidden">
+        <div className="space-y-4 p-4 md:p-6 xl:flex-1 xl:overflow-y-auto">
           <div className="max-w-2xl space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="mem-key" className="text-xs font-medium text-[var(--text-2)]">Key</Label>
@@ -225,6 +230,7 @@ export default function BrainMemoryView() {
             )}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

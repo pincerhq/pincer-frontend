@@ -12,6 +12,8 @@ import {
   PhoneOutgoing,
   Trash2,
 } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { Card } from '@/components/ui/card';
 import StartCallModal from '@/pages/telephony/_components/voice/StartCallModal';
 import { useCancelScheduledCall, useScheduledCalls } from '@/lib/api/voice';
@@ -29,6 +31,7 @@ function label(entry: PlannedCall): string {
 }
 
 export default function PlannedCallsView() {
+  const tNav = useVoiceT('voice-nav');
   const { data: scheduledCalls, isError: scheduledError } = useScheduledCalls();
   const cancelScheduled = useCancelScheduledCall();
   const [composer, setComposer] = useState<{ number: string; name: string; purpose: string } | null>(null);
@@ -135,14 +138,12 @@ export default function PlannedCallsView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex flex-1 flex-col overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6">
-          <div>
-            <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
-            <h1 className="mt-1 text-[26px] text-[var(--ink)]">Planned</h1>
-            <p className="mt-1 text-xs text-[var(--text-4)]">
-              Calls the assistant will place for you
-            </p>
-          </div>
+        <PageHeader
+          band
+          crumb="3days.telephony"
+          title={tNav('items.planned')}
+          description={tNav('pages.planned')}
+          actions={
           <button
             type="button"
             onClick={() => {
@@ -154,7 +155,8 @@ export default function PlannedCallsView() {
             <PhoneOutgoing className="h-3.5 w-3.5" />
             New call
           </button>
-        </div>
+          }
+        />
 
         <div className="flex-1 space-y-6 overflow-y-auto p-4 md:p-6">
           <Section

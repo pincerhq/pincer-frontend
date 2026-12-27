@@ -28,6 +28,8 @@ import { ThreadChip } from '@/pages/telephony/_components/threads/ThreadBits';
 import { callBackPurpose } from '@/pages/telephony/_lib/briefing';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/pages/telephony/_lib/routes';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 
 function fmtWhen(iso: string): string {
@@ -230,6 +232,7 @@ function MessageDrawer({
 }
 
 export default function MessagesView() {
+  const tNav = useVoiceT('voice-nav');
   const { i18n } = useTranslation();
   const connected = useVoiceConnected();
   const [onlyUnread, setOnlyUnread] = useState(false);
@@ -268,16 +271,19 @@ export default function MessagesView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className={cn('border-b border-[var(--line-soft)] px-4 pb-4 pt-5 md:px-6', open && 'max-md:hidden')}>
-        <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>3days.telephony</p>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-[26px] text-[var(--ink)]">Messages</h1>
-          {!!data?.unread && (
+      <PageHeader
+        band
+        crumb="3days.telephony"
+        title={tNav('items.messages')}
+        badge={!!data?.unread && (
             <span className="rounded-full bg-[var(--brand)] px-2 py-0.5 text-[11px] font-bold text-[var(--on-brand)]">
               {data.unread} unread
             </span>
           )}
-          <div className="ml-auto flex items-center gap-2">
+        description={`${tNav('pages.messages')}${data ? ` · ${tNav('pages.messagesTotal', { count: data.total })}` : ''}`}
+        className={cn(open && 'max-md:hidden')}
+        actions={
+          <>
             <button
               type="button"
               onClick={() => setOnlyUnread((v) => !v)}
@@ -298,13 +304,9 @@ export default function MessagesView() {
             >
               <RefreshCw className={cn('h-3.5 w-3.5', isRefetching && 'animate-spin')} />
             </button>
-          </div>
-        </div>
-        <p className="mt-1 text-xs text-[var(--text-4)]">
-          What callers asked the receptionist to pass on
-          {data ? ` · ${data.total} total` : ''}
-        </p>
-      </div>
+          </>
+        }
+      />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div ref={list} className={cn('min-w-0 flex-1 overflow-y-auto', open && 'max-xl:hidden')}>

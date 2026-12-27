@@ -31,7 +31,7 @@ test("the collapsed main menu survives navigation and a reload", async ({ page, 
   await expect.poll(async () => (await main.boundingBox())!.x).toBe(48);
 
   await page.getByRole("link", { name: "Aufgaben" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Aufgaben" })).toBeVisible();
   expect((await main.boundingBox())!.x).toBe(48);
 
   await page.reload();
@@ -68,4 +68,31 @@ test("the phone menu has no serious axe violations on either level", async ({ pa
   await drawer.getByRole("button", { name: "Zurück zum Hauptmenü" }).click();
   await expect.poll(async () => (await drawer.getByRole("navigation", { name: "Hauptmenü" }).boundingBox())!.x).toBe(0);
   expectNoBlockingViolations(await new AxeBuilder({ page }).include("[role=dialog]").analyze());
+});
+
+const TITLES: Array<[string, string]> = [
+  ["/telephony", "Übersicht"],
+  ["/telephony/calls", "Anrufe"],
+  ["/telephony/messages", "Nachrichten"],
+  ["/telephony/calls/live", "Live"],
+  ["/telephony/calls/pending-approval", "Freigaben"],
+  ["/telephony/planned", "Geplant"],
+  ["/telephony/calls/ops", "Betriebsansicht Anrufe"],
+  ["/telephony/policies", "Richtlinien"],
+  ["/telephony/settings", "Erweiterte Einstellungen"],
+  ["/company-brain", "Suche"],
+  ["/company-brain/memory", "Wissen"],
+  ["/company-brain/documents", "Dokumente"],
+  ["/company-brain/sync", "Synchronisierung"],
+];
+
+test("every page of a section has one title, named like its menu entry and set the same way", async ({ page }) => {
+  const places = new Set<string>();
+  for (const [route, title] of TITLES) {
+    await page.goto(route);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading, route).toHaveText(title);
+    places.add(await heading.evaluate((h) => `${h.getBoundingClientRect().x} ${getComputedStyle(h).fontSize}`));
+  }
+  expect([...places]).toHaveLength(1);
 });

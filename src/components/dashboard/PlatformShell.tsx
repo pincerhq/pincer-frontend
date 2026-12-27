@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { MobileMenuBar } from '@/components/dashboard/MobileMenuBar';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageScroll } from '@/components/layout/PageScroll';
 
 interface PlatformShellProps {
@@ -25,14 +26,7 @@ export function PlatformShell({ crumb, title, description, contentClassName, act
     <>
       <MobileMenuBar />
       <PageScroll className={contentClassName}>
-        <div className="mb-8 flex items-start justify-between gap-4">
-          <div>
-            <p className="plat-crumb">{crumb}</p>
-            <h1 className="mt-1 text-2xl">{title}</h1>
-            {description && <p className="mt-1 text-sm text-[var(--text-4)]">{description}</p>}
-          </div>
-          {actions}
-        </div>
+        <PageHeader crumb={crumb} title={title} description={description} actions={actions} />
         {children}
       </PageScroll>
     </>

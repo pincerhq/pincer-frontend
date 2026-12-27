@@ -4,6 +4,9 @@ The owner-facing version of this file is the "Was ist neu" page in the app (`src
 
 ## Unreleased
 
+- Telephony, Company Brain, Tasks and Integrations pages share one header: same title size, margins and place for actions. Page titles are the menu's own labels, so they follow the chosen language and always match the entry that was clicked; the line below them is translated too.
+- A call's page has its name, facts and actions in that header instead of a card of its own.
+- Company Brain's Memory page puts its keys above the editor below 1280 px; on a phone the editor had been about 100 px wide.
 - Telephony on phones: an opened message replaces the list, with an arrow back. The call windows, the call form and the assign and merge windows fill the screen; transcript and details take turns, and an approval a caller is waiting for stays above both. The operations view and its threads show cards instead of wide tables, and tapping a call opens its transcript. The call list keeps period and search in view and puts the other filters in a sheet that counts them.
 - Touch targets of 44 px and the 16 px page margin now apply up to 767 px, where the phone layout ends. Fields no longer make iPhones zoom in.
 - Lists with a card layout (calls, company documents) use it up to 1279 px, where a table beside two menus was cut off. The overview's cards stand below one another up to the same width, and their labels are no longer cut off.

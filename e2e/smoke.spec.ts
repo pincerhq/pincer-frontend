@@ -210,7 +210,7 @@ test.describe("owner app shell", () => {
     };
     await go("Nachrichten");
     await expect(page).toHaveURL(/\/telephony\/messages$/);
-    await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nachrichten", level: 1 })).toBeVisible();
     await go("Übersicht");
     await expect(page).toHaveURL(/\/telephony$/);
   });

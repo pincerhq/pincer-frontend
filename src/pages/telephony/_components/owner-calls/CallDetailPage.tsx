@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, PhoneIncoming, PhoneOutgoing, PhoneOutgoing as CallBackIcon } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,7 +60,7 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
 
   if (isLoading) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-3 px-4 py-5 sm:px-6">
+      <div className="w-full max-w-4xl space-y-3 p-4 md:p-6">
         <Skeleton className="h-8 w-48 rounded-[10px]" />
         <Skeleton className="h-24 rounded-[14px]" />
         <Skeleton className="h-64 rounded-[14px]" />
@@ -68,7 +69,7 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
   }
   if (isError || !call) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6">
+      <div className="w-full max-w-4xl p-4 md:p-6">
         <Link to={ROUTES.CALLS} className="inline-flex items-center gap-1 text-sm text-[var(--text-2)] underline-offset-2 hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t("detail.back")}
@@ -128,46 +129,43 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
       : []),
   ];
 
+  // On a phone the header scrolls away with the page.
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-5 sm:px-6 md:px-8">
-        <Link to={ROUTES.CALLS} className="inline-flex items-center gap-1 text-sm text-[var(--text-2)] underline-offset-2 hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t("detail.back")}
-        </Link>
-
-        <header className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-xs text-[var(--text-3)]">
-                {inbound ? <PhoneIncoming className="h-3.5 w-3.5" aria-hidden="true" /> : <PhoneOutgoing className="h-3.5 w-3.5" aria-hidden="true" />}
-                {inbound ? t("detail.inbound") : t("detail.outbound")} · {formatDateTime(call.started_at, { locale })}
-              </p>
-              <h1 className="mt-1 text-xl font-semibold tracking-tight text-[var(--ink)]">{name ?? <MaskedNumber value={number} copy />}</h1>
-              {name && (
-                <p className="text-sm text-[var(--text-2)]">
-                  <MaskedNumber value={number} copy />
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <ResultChip group={group} failureCode={failureCodeOf(call)} />
-              {language && <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs text-[var(--text-2)]">{language}</span>}
-            </div>
-          </div>
-          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            <div className="flex gap-1.5">
-              <dt className="text-[var(--text-3)]">{t("detail.duration")}</dt>
-              <dd className="tabular-nums text-[var(--ink)]">{formatClock(call.duration_seconds)}</dd>
-            </div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-md:overflow-y-auto">
+      <PageHeader
+        band
+        crumb={
+          <Link to={ROUTES.CALLS} className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("detail.back")}
+          </Link>
+        }
+        title={name ?? <MaskedNumber value={number} copy />}
+        badge={
+          <>
+            <ResultChip group={group} failureCode={failureCodeOf(call)} />
+            {language && <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs text-[var(--text-2)]">{language}</span>}
+          </>
+        }
+        description={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              {inbound ? <PhoneIncoming className="h-3.5 w-3.5" aria-hidden="true" /> : <PhoneOutgoing className="h-3.5 w-3.5" aria-hidden="true" />}
+              {inbound ? t("detail.inbound") : t("detail.outbound")} · {formatDateTime(call.started_at, { locale })}
+            </span>
+            {name && <MaskedNumber value={number} copy />}
+            <span>
+              {t("detail.duration")} <span className="tabular-nums text-[var(--ink)]">{formatClock(call.duration_seconds)}</span>
+            </span>
             {canCosts && cost !== null && (
-              <div className="flex gap-1.5">
-                <dt className="text-[var(--text-3)]">{t("detail.cost")}</dt>
-                <dd className="tabular-nums text-[var(--ink)]">{formatCurrency(cost, COST_CURRENCY, { locale })}</dd>
-              </div>
+              <span>
+                {t("detail.cost")} <span className="tabular-nums text-[var(--ink)]">{formatCurrency(cost, COST_CURRENCY, { locale })}</span>
+              </span>
             )}
-          </dl>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          </div>
+        }
+        actions={
+          <>
             <button
               type="button"
               onClick={() => toggle(call.call_sid)}
@@ -185,36 +183,39 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
                 {t("detail.callBack")}
               </button>
             )}
-          </div>
-        </header>
+          </>
+        }
+      />
+      <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
+        <div className="max-w-4xl space-y-4">
+          <OutcomeSummary outcome={outcome} />
 
-        <OutcomeSummary outcome={outcome} />
-
-        {isMobile ? (
-          <Accordion type="multiple" defaultValue={["transcript"]} className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4">
-            {tabs.map((tab) => (
-              <AccordionItem key={tab.key} value={tab.key}>
-                <AccordionTrigger className="text-sm">{tab.label}</AccordionTrigger>
-                <AccordionContent>{tab.content}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        ) : (
-          <Tabs defaultValue="transcript" className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5">
-            <TabsList className="mb-4 flex h-auto flex-wrap justify-start gap-1 bg-transparent p-0">
+          {isMobile ? (
+            <Accordion type="multiple" defaultValue={["transcript"]} className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-4">
               {tabs.map((tab) => (
-                <TabsTrigger key={tab.key} value={tab.key} className="rounded-[10px] border border-transparent px-3 py-1.5 text-sm data-[state=active]:border-[var(--line)] data-[state=active]:bg-[var(--sand)]">
-                  {tab.label}
-                </TabsTrigger>
+                <AccordionItem key={tab.key} value={tab.key}>
+                  <AccordionTrigger className="text-sm">{tab.label}</AccordionTrigger>
+                  <AccordionContent>{tab.content}</AccordionContent>
+                </AccordionItem>
               ))}
-            </TabsList>
-            {tabs.map((tab) => (
-              <TabsContent key={tab.key} value={tab.key}>
-                {tab.content}
-              </TabsContent>
-            ))}
-          </Tabs>
-        )}
+            </Accordion>
+          ) : (
+            <Tabs defaultValue="transcript" className="rounded-[14px] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5">
+              <TabsList className="mb-4 flex h-auto flex-wrap justify-start gap-1 bg-transparent p-0">
+                {tabs.map((tab) => (
+                  <TabsTrigger key={tab.key} value={tab.key} className="rounded-[10px] border border-transparent px-3 py-1.5 text-sm data-[state=active]:border-[var(--line)] data-[state=active]:bg-[var(--sand)]">
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {tabs.map((tab) => (
+                <TabsContent key={tab.key} value={tab.key}>
+                  {tab.content}
+                </TabsContent>
+              ))}
+            </Tabs>
+          )}
+        </div>
       </div>
 
       {callBack && (
