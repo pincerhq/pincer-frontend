@@ -1,7 +1,6 @@
 /**
- * "My settings" sits right under Profile in every user menu — the platform
- * sidebar, the telephony rail and the telephony "More" sheet on phones — and
- * opens the user settings panel.
+ * "My settings" sits right under Profile in the user menu, the one at the foot
+ * of the main menu on every page, and opens the user settings panel.
  */
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -11,8 +10,6 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/dashboard/AppSidebar";
-import { UserMenu } from "@/pages/telephony/_components/sidebar/UserMenu";
-import MobileTabBar from "@/pages/telephony/_components/sidebar/MobileTabBar";
 import { useSession } from "@/stores/session";
 import { testIdentity } from "@/test/identity";
 
@@ -36,8 +33,8 @@ async function expectPanelOpens(user: ReturnType<typeof userEvent.setup>, item: 
   expect(await screen.findByRole("dialog", { name: "My settings" })).toBeInTheDocument();
 }
 
-describe("My settings in the user menus", () => {
-  it("the platform sidebar menu", async () => {
+describe("My settings in the user menu", () => {
+  it("sits under Profile and opens the panel", async () => {
     const user = userEvent.setup();
     renderIn(
       <SidebarProvider>
@@ -50,31 +47,16 @@ describe("My settings in the user menus", () => {
     await expectPanelOpens(user, within(menu).getByRole("menuitem", { name: "My settings" }));
   });
 
-  it("the telephony user menu", async () => {
-    const user = userEvent.setup();
-    renderIn(<UserMenu connected />);
-    await user.click(screen.getByRole("button", { name: "Account and language" }));
-    const menu = await screen.findByRole("menu");
-    expect(itemsOf(menu).slice(0, 2)).toEqual(["Profile", "My settings"]);
-    await expectPanelOpens(user, within(menu).getByRole("menuitem", { name: "My settings" }));
-  });
-
-  it("the telephony More sheet", async () => {
-    const user = userEvent.setup();
-    renderIn(<MobileTabBar />);
-    await user.click(screen.getByRole("button", { name: "More" }));
-    const sheet = await screen.findByRole("dialog");
-    const profile = within(sheet).getByRole("button", { name: "Profile" });
-    const settings = within(sheet).getByRole("button", { name: "My settings" });
-    expect(profile.nextElementSibling).toBe(settings);
-    await expectPanelOpens(user, settings);
-  });
-
   it("is labelled in German too", async () => {
     useSession.setState({ locale: "de" });
     const user = userEvent.setup();
-    renderIn(<UserMenu connected />);
-    await user.click(screen.getByRole("button", { name: "Konto und Sprache" }));
+    renderIn(
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: /alice/i }));
     expect(await screen.findByRole("menuitem", { name: "Meine Einstellungen" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Abmelden" })).toBeInTheDocument();
   });
 });

@@ -3,9 +3,13 @@
   "mainMenu": {
     "collapse": "Hauptmenü einklappen",
     "expand": "Hauptmenü ausklappen",
-    "close": "Menü schließen"
+    "close": "Menü schließen",
+    "label": "Hauptmenü",
+    "back": "Zurück zum Hauptmenü",
+    "attention": "Ein Anruf braucht Aufmerksamkeit"
   },
   "groups": {
+    "workers": "Worker-Verwaltung",
     "owner": "Ihr Empfang",
     "operations": "Betrieb",
     "advanced": "Erweitert",
@@ -20,8 +24,13 @@
     "planned": "Geplant",
     "policies": "Richtlinien",
     "advancedSettings": "Erweiterte Einstellungen",
-    "more": "Mehr",
     "callsOps": "Betriebsansicht Anrufe"
+  },
+  "company": {
+    "search": "Suche",
+    "memory": "Wissen",
+    "documents": "Dokumente",
+    "sync": "Synchronisierung"
   },
   "apps": {
     "dashboard": "Dashboard",
@@ -40,10 +49,6 @@
     "unread": "{{count}} ungelesene Nachrichten",
     "planned": "{{count}} geplante Anrufe"
   },
-  "moreSheet": {
-    "title": "Alle Bereiche",
-    "description": "Alles, was nicht in der unteren Leiste Platz hat."
-  },
   "banner": {
     "active": "Empfangsdienst aktiv",
     "activeWithNumber": "Empfangsdienst aktiv · {{number}}",
@@ -54,10 +59,5 @@
     "sipHint": "Rufumleitung auf {{number}} aktivieren",
     "sipHintGeneric": "Rufumleitung aktivieren",
     "checking": "Verbindung wird geprüft …"
-  },
-  "rail": {
-    "collapse": "Navigation einklappen",
-    "expand": "Navigation ausklappen",
-    "userMenu": "Konto und Sprache"
   }
 }

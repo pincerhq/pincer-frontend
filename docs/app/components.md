@@ -13,7 +13,7 @@ Screenshots: the per-component screenshots this document promises are produced b
 | Input / Textarea | `input.tsx`, `textarea.tsx` (`AutoTextarea`) | Every input gets a `<Label>`; server `detail` renders under the field. |
 | Select | `select.tsx`, `_components/shared/PlatSelect.tsx` | `PlatSelect` is the styled voice-app variant. |
 | Switch, Tabs, Dialog | `switch.tsx`, `tabs.tsx`, `dialog.tsx` | — |
-| Sheet (mobile) | `sheet.tsx` | Bottom sheet for "Mehr" (`MobileTabBar`), `rounded-t-[14px]`, safe-area padding. |
+| Sheet (mobile) | `sheet.tsx` | The phone menu drawer (`MobileNavDrawer`), the chat history, account panels. |
 | Toast | `sonner.tsx` / `use-toast.ts` | Toasts carry the server's sentence verbatim. |
 | Badge | `badge.tsx`; mock badge `components/voice/MockedBadge.tsx` | `MockedRouteBanner` takes `intro` for a translated lead sentence. |
 | Skeleton | `skeleton.tsx` | Use for lists while `isLoading`; never a blank pane. |

@@ -332,6 +332,10 @@ number may only go down.
 
 ## v10 — owner login, shell & Übersicht (FE1)
 
+> The rail, the bottom tabs and the telephony user menu described here have
+> since been replaced by the app-wide layout: see "Layout shell" in
+> `docs/app/FE-BINDING.md`.
+
 The home screen a pilot looks at every morning. `/telephony` is now the
 **Übersicht**: Heute (counts), Jetzt (live calls with a ticking duration and
 masked numbers), Braucht Sie (up to five items), Status (number, mode,

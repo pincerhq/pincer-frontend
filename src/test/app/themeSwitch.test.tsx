@@ -127,7 +127,7 @@ describe('theme switch in the user menu', () => {
 });
 
 describe('theme options', () => {
-  // Both pickers (the sidebar user menu and the telephony More sheet) offer the
+  // The picker in the user menu offers the
   // same three themes; a second copy of the list is how they would drift apart.
   it('are listed once, in ThemeContext', () => {
     const SRC = path.resolve(__dirname, '../..');

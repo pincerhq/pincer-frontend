@@ -1,6 +1,5 @@
 /**
- * Part 1, "Meine Einstellungen": opened from the telephony user menu (the "Mehr"
- * sheet on a phone), it shows the
+ * Part 1, "Meine Einstellungen": opened from the user menu, it shows the
  * identity's Email section, badged while the mailbox is incomplete, and saves
  * the mailbox through `PATCH /api/me/settings/tools.email`. The open panel
  * has no serious or critical axe violations.
@@ -48,17 +47,13 @@ async function mailboxBackend(page: Page) {
 /** The mailbox password: a password input has no role to find it by. */
 const password = (panel: Locator) => panel.locator('input[name="accounts.primary.password"]');
 
-/** From the rail's user menu on desktop; from the "Mehr" sheet on a phone. */
+/** From the user menu at the foot of the main menu; on a phone that is in the drawer. */
 async function openMySettings(page: Page, isMobile: boolean) {
   await page.goto("/telephony");
   await page.getByRole("heading").first().waitFor();
-  if (isMobile) {
-    await page.getByRole("button", { name: "Mehr" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Meine Einstellungen" }).click();
-  } else {
-    await page.getByRole("button", { name: "Konto und Sprache" }).click();
-    await page.getByRole("menuitem", { name: "Meine Einstellungen" }).click();
-  }
+  if (isMobile) await page.getByRole("button", { name: "Menü öffnen" }).click();
+  await page.getByRole("button", { name: /Alice/ }).click();
+  await page.getByRole("menuitem", { name: "Meine Einstellungen" }).click();
   const panel = page.getByRole("dialog", { name: "Meine Einstellungen" });
   await expect(panel).toBeVisible();
   return panel;

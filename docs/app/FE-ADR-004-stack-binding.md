@@ -20,7 +20,7 @@
 
 ## 2. App vs. site split — inside the voice app, under `/telephony`
 
-The owner app is **the voice app**, mounted at `/telephony/*` inside the existing platform shell (`ProtectedRoute` → `TelephonyLayout` → rail/tabs → view). It is not a separate entry, not `/app/*`, not a subdomain. Reasons: the owner's instruction for this track; the voice app already holds the real call surfaces; the platform shell provides login, the apps bar and the theme. Consequences:
+The owner app is **the voice app**, mounted at `/telephony/*` inside the existing platform shell (`ProtectedRoute` → `AppShell` → `SectionLayout` → view). It is not a separate entry, not `/app/*`, not a subdomain. Reasons: the owner's instruction for this track; the voice app already holds the real call surfaces; the platform shell provides login, the apps bar and the theme. Consequences:
 
 - Marketing stays at `/` and is untouched by FE sprints (e2e smoke guards it).
 - The widget (FE9) is still a separate build target (`packages/widget`), unchanged.

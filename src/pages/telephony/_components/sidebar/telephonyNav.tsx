@@ -1,7 +1,7 @@
 /**
- * The one navigation model both shells render (desktop rail, mobile tabs +
- * "Mehr" sheet). Labels are i18n keys in `voice-nav`; role gating is resolved
- * by a hook so the two shells cannot disagree.
+ * The telephony submenu, for the column and the phone drawer alike (they get
+ * it through `components/layout/navModel`). Labels are i18n keys in
+ * `voice-nav`; role gating is resolved by a hook.
  *
  * The structure is what FE1 §2 specified minus every entry whose screen was
  * removed for lacking a backend — the menu now lists only surfaces that read
@@ -36,8 +36,6 @@ export interface NavItem {
   exclude?: string[];
   /** FE9 §1.2: hidden when the role may not do this (the server enforces regardless). */
   action?: OwnerAction;
-  /** Submenu (rendered collapsible on desktop, as a group in the sheet). */
-  children?: NavItem[];
 }
 
 export interface NavGroup {
@@ -45,25 +43,21 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-
-/** Bottom tabs on phones: Übersicht · Anrufe · Nachrichten (+ Mehr). */
-export const PRIMARY_ITEMS: NavItem[] = [
-  { key: "overview", labelKey: "overview", path: ROUTES.OVERVIEW, icon: LayoutDashboard, alsoActive: [ROUTES.OVERVIEW_ALIAS] },
-  {
-    key: "calls",
-    labelKey: "calls",
-    path: ROUTES.CALLS,
-    icon: PhoneCall,
-    alsoActive: [`${ROUTES.HOME}/threads`],
-    exclude: [ROUTES.CALLS_LIVE, ROUTES.CALLS_PENDING, ROUTES.CALLS_OPS],
-  },
-  { key: "messages", labelKey: "messages", path: ROUTES.MESSAGES, icon: Inbox },
-];
-
 export const NAV_GROUPS: NavGroup[] = [
   {
     key: "owner",
-    items: [...PRIMARY_ITEMS],
+    items: [
+      { key: "overview", labelKey: "overview", path: ROUTES.OVERVIEW, icon: LayoutDashboard, alsoActive: [ROUTES.OVERVIEW_ALIAS] },
+      {
+        key: "calls",
+        labelKey: "calls",
+        path: ROUTES.CALLS,
+        icon: PhoneCall,
+        alsoActive: [`${ROUTES.HOME}/threads`],
+        exclude: [ROUTES.CALLS_LIVE, ROUTES.CALLS_PENDING, ROUTES.CALLS_OPS],
+      },
+      { key: "messages", labelKey: "messages", path: ROUTES.MESSAGES, icon: Inbox },
+    ],
   },
   {
     key: "operations",
@@ -88,32 +82,18 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-function stripHash(p: string): string {
-  const i = p.indexOf("#");
-  return i >= 0 ? p.slice(0, i) : p;
-}
-
-export function isNavItemActive(item: NavItem, pathname: string, hash = ""): boolean {
+export function isNavItemActive(item: NavItem, pathname: string): boolean {
   const startsWith = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
   if (item.exclude?.some(startsWith)) return false;
-  const own = stripHash(item.path);
-  const ownHash = item.path.includes("#") ? item.path.slice(item.path.indexOf("#")) : "";
-  if (own === ROUTES.HOME) {
-    // Home is exact, plus its alias.
-    if (pathname === ROUTES.HOME) return true;
-  } else if (startsWith(own)) {
-    return ownHash ? hash === ownHash : true;
-  }
-  if (item.children?.some((c) => isNavItemActive(c, pathname, hash))) return true;
-  return item.alsoActive?.some((p) => pathname === p || (p.endsWith("/threads") && startsWith(p))) ?? false;
+  // Home is exact: every other page is under it.
+  if (item.path === ROUTES.HOME ? pathname === ROUTES.HOME : startsWith(item.path)) return true;
+  return item.alsoActive?.some(startsWith) ?? false;
 }
 
 /** Groups with role-forbidden items removed (hidden, never disabled). */
 export function useVisibleNavGroups(): NavGroup[] {
   const role = useSession((s) => s.role);
-  const visible = (items: NavItem[]): NavItem[] =>
-    items
-      .filter((item) => !item.action || canRole(role, item.action))
-      .map((item) => (item.children ? { ...item, children: visible(item.children) } : item));
-  return NAV_GROUPS.map((g) => ({ ...g, items: visible(g.items) })).filter((g) => g.items.length > 0);
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((item) => !item.action || canRole(role, item.action)) })).filter(
+    (g) => g.items.length > 0,
+  );
 }

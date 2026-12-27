@@ -54,6 +54,9 @@ describe('mobile sidebar', () => {
     await user.click(await screen.findByRole('button', { name: 'Open menu' }));
 
     const sheet = await screen.findByRole('dialog');
+    // Company Brain opens on its submenu; the main menu is behind the arrow.
+    const back = within(sheet).queryByRole('button', { name: 'Back to the main menu' });
+    if (back) await user.click(back);
     expect(within(sheet).getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /alice/i })).toBeInTheDocument();
   });

@@ -1,6 +1,7 @@
 /** The frame around the signed-in pages, in a real layout: heights, scrolling, and the menu's state. */
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { loginAsOwner, mockBackend, openPlatformPage } from "./helpers";
+import { expectNoBlockingViolations, loginAsOwner, mockBackend, openPlatformPage } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   // The shared fixture carries only what telephony reads of the costs; the dashboard needs all of it or none.
@@ -43,4 +44,28 @@ test("a tablet-width window starts with the menu as icons", async ({ page, isMob
   await page.setViewportSize({ width: 768, height: 900 });
   await openPlatformPage(page);
   expect((await page.locator("main").boundingBox())!.x).toBe(48);
+});
+
+test("a section's page has the whole width on a phone, and 480 px beside its submenu on a tablet", async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto("/company-brain");
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Unternehmen" })).toHaveCount(isMobile ? 0 : 1);
+  const width = await heading.evaluate((h) => h.closest(".flex-1")!.getBoundingClientRect().width);
+  expect(width).toBe(isMobile ? page.viewportSize()!.width : 480);
+});
+
+test("the phone menu has no serious axe violations on either level", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.goto("/telephony");
+  await page.getByRole("button", { name: "Menü öffnen" }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByRole("link", { name: "Anrufe", exact: true })).toBeVisible();
+  // Contrast is read from the screen: let the drawer finish sliding in.
+  await expect.poll(async () => (await drawer.boundingBox())!.x).toBe(0);
+  expectNoBlockingViolations(await new AxeBuilder({ page }).include("[role=dialog]").analyze());
+  await drawer.getByRole("button", { name: "Zurück zum Hauptmenü" }).click();
+  await expect.poll(async () => (await drawer.getByRole("navigation", { name: "Hauptmenü" }).boundingBox())!.x).toBe(0);
+  expectNoBlockingViolations(await new AxeBuilder({ page }).include("[role=dialog]").analyze());
 });

@@ -1,11 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import '@/i18n/voice';
+import { SectionLayout } from '@/components/layout/SectionLayout';
 import ViewSkeleton from '@/pages/telephony/_components/shared/ViewSkeleton';
 import VoiceAuthGuard from '@/pages/telephony/_components/shared/VoiceAuthGuard';
 import ViewErrorBoundary from '@/pages/telephony/_components/shared/ViewErrorBoundary';
-import TelephonyMiniRail from '@/pages/telephony/_components/sidebar/TelephonyMiniRail';
-import MobileTabBar from '@/pages/telephony/_components/sidebar/MobileTabBar';
 import { useSession } from '@/stores/session';
 import StatusBanner from '@/pages/telephony/_components/shared/StatusBanner';
 import { ROUTES, } from '@/pages/telephony/_lib/routes';
@@ -77,9 +76,8 @@ export default function TelephonyHome() {
   };
 
   return (
-    <div key={tenantKey} className="flex min-h-0 flex-1 overflow-hidden">
-      <TelephonyMiniRail />
-      <div className="owner-app-touch flex min-h-0 flex-1 flex-col overflow-hidden pb-16 md:pb-0">
+    <SectionLayout key={tenantKey} section="telephony">
+      <div className="owner-app-touch flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <StatusBanner />
         <ViewErrorBoundary key={path}>
           <VoiceAuthGuard>
@@ -87,7 +85,6 @@ export default function TelephonyHome() {
           </VoiceAuthGuard>
         </ViewErrorBoundary>
       </div>
-      <MobileTabBar />
-    </div>
+    </SectionLayout>
   );
 }

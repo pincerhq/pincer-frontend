@@ -4,6 +4,8 @@ The owner-facing version of this file is the "Was ist neu" page in the app (`src
 
 ## Unreleased
 
+- Telephony, Company Brain and the chat's history share one submenu column beside the main menu. Only the main menu collapses; Telephony's own collapse button and second user menu are gone.
+- On phones every page has the same menu button. The menu drills down: an entry with a submenu slides to it, and the arrow at the top left slides back to the main menu. On a Telephony or Company Brain page it opens on that submenu. This replaces Telephony's bottom tabs and "More" sheet, and gives Company Brain pages the full width of the screen. A mark on the button shows that a call is live or waits for approval.
 - The main menu stays in place while pages change, and stays collapsed or expanded across pages and reloads. A button at its top collapses it, also from the keyboard; clicking the logo no longer does. On windows narrower than 1024 px it starts as icons, so the page keeps its room.
 - Chat history is a column of its own beside the left menu, like the Company Brain column, and stays when the menu is collapsed. It runs the full window height, shows its scrollbar whenever there are more chats than fit, and groups chats under Today, Yesterday, Last week and Earlier, with Current Chat pinned on top. A calendar icon filters it to last week, last month, one day or a period. At phone width it opens from the top bar as a slide-over.
 - "My settings" in every user menu, under Profile: a slide-over where each identity sets up its own mailbox for the email tools. The company mail server shows as inherited until the user sets their own; the password is write-only; the section shows "needs setup" until the mailbox is complete.

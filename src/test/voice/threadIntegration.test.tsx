@@ -68,7 +68,7 @@ vi.mock('@/lib/api/voice', async (importOriginal) => {
     usePendingApprovals: () => ({ approvals: [] }),
     useUnreadMessageCount: () => 0,
     useVoiceConnected: () => true,
-    // FE0: the rail reads the status for capability gating (nothing off here).
+    // FE0: the submenu reads the status for capability gating (nothing off here).
     useVoiceStatus: () => ({ data: undefined, isLoading: false }),
     // FE1: the attention badge derives from history + unread messages.
     useCallHistoryAll: () => ({ calls: [], isLoading: false, isError: false }),
@@ -77,7 +77,7 @@ vi.mock('@/lib/api/voice', async (importOriginal) => {
 });
 
 const { default: TranscriptModal } = await import('@/pages/telephony/_components/voice/TranscriptModal');
-const { default: TelephonyMiniRail } = await import('@/pages/telephony/_components/sidebar/TelephonyMiniRail');
+const { SubMenu } = await import('@/components/layout/SubMenu');
 
 const renderAt = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
@@ -129,7 +129,7 @@ describe('call detail inside a thread', () => {
 
 describe('nav badge for overdue matters', () => {
   it('counts open threads with something past due, and names the top ones', () => {
-    renderAt(<TelephonyMiniRail />);
+    renderAt(<SubMenu section="telephony" />);
 
     const badge = screen.getByTitle(/^Past due: Warehouse rollout kick-off, Invoice 2026-114$/);
     expect(badge).toHaveTextContent('2');
@@ -137,7 +137,7 @@ describe('nav badge for overdue matters', () => {
 
   it('disappears when nothing is past due', () => {
     overdue = [];
-    renderAt(<TelephonyMiniRail />);
+    renderAt(<SubMenu section="telephony" />);
     expect(screen.queryByTitle(/^Past due:/)).toBeNull();
   });
 });

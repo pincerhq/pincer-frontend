@@ -40,12 +40,7 @@ The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx
 
 ## User settings panel — `src/components/account/SettingsPanel.tsx`
 
-**Entry points.** "My settings" / "Meine Einstellungen" sits right under Profile in every user menu:
-- the platform sidebar (`AppSidebar`);
-- the telephony rail (`UserMenu`);
-- the telephony "Mehr" sheet on phones (`MobileTabBar`).
-
-The three menus take their account items and panels from `useAccountPanels`, so a new account panel is added there only.
+**Entry points.** "My settings" / "Meine Einstellungen" sits right under Profile in the user menu at the foot of the main menu (`AppSidebar`), which every page has; on a phone it is in the menu drawer. Its account items and panels come from `useAccountPanels`.
 
 The admin's application settings page keeps the plain name "Settings", so the two never share a label. `LazySettingsPanel` loads the panel (and the form library) on first open, so it stays out of the owner app's initial bundle. If it cannot be loaded (a tab older than the last deploy, no network), a toast asks to reload the page, and the next open tries again.
 

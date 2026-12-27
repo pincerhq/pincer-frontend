@@ -1,6 +1,6 @@
 
-import { useLocation, Link, useNavigate } from 'react-router-dom';
-import { useIsAdmin, useSession, type VoiceLocale } from '@/stores/session';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useSession, type VoiceLocale } from '@/stores/session';
 import {
   Sidebar,
   SidebarContent,
@@ -15,19 +15,12 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import {
-  LayoutDashboard,
-  MessageCircle,
-  Puzzle,
-  ClipboardCheck,
   Brain,
-  LogOut,
   Globe,
-  SunMoon,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Phone,
-  Settings,
-  type LucideIcon,
+  SunMoon,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -44,51 +37,29 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
+import { MobileNavDrawer } from '@/components/layout/MobileNavDrawer';
+import { useMainGroups } from '@/components/layout/navModel';
 import { useAccountPanels } from '@/components/account/useAccountPanels';
 import { useVoiceT } from '@/i18n/voice';
 import { THEMES, useTheme, type Theme } from '@/contexts/ThemeContext';
-
-interface NavigationItem {
-  /** Its label is `apps.<key>` in `voice-nav`, which the telephony app's links to these pages use too. */
-  key: 'dashboard' | 'chat' | 'tasks' | 'company' | 'integrations' | 'settings' | 'telephony';
-  url: string;
-  icon: LucideIcon;
-  /** Shown to admins only (the route checks again). */
-  adminOnly?: boolean;
-}
-
-const navigationItems: NavigationItem[] = [
-  { key: 'dashboard', url: '/dashboard', icon: LayoutDashboard },
-  { key: 'chat', url: '/chat', icon: MessageCircle },
-  { key: 'tasks', url: '/tasks', icon: ClipboardCheck },
-  { key: 'company', url: '/company-brain', icon: Brain },
-  { key: 'integrations', url: '/integrations', icon: Puzzle },
-  { key: 'settings', url: '/settings', icon: Settings, adminOnly: true },
-];
-
-/**
- * The apps that ship alongside the platform sections above. They used to sit
- * on a fixed rail down the right edge; two tiles did not earn a whole rail, so
- * they moved in here where the rest of the navigation already is.
- */
-const appItems: NavigationItem[] = [{ key: 'telephony', url: '/telephony', icon: Phone }];
 
 /** The languages the app is translated into, as in the telephony app's pickers. */
 const LOCALES: VoiceLocale[] = ['de', 'en'];
 
 export function AppSidebar() {
-  const location = useLocation();
   const { state, isMobile, toggleSidebar } = useSidebar();
   // The phone drawer always shows the full menu, whatever the desktop state.
   const expanded = isMobile || state === 'expanded';
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const locale = useSession((s) => s.locale);
   const setLocale = useSession((s) => s.setLocale);
   const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
   const ta = useVoiceT('voice-account');
   const tn = useVoiceT('voice-nav');
   const tc = useVoiceT('voice-common');
-  const isAdmin = useIsAdmin();
+  const tau = useVoiceT('voice-auth');
+  const groups = useMainGroups();
   const { theme, setTheme } = useTheme();
 
   const identity = useSession((s) => s.identity);
@@ -98,82 +69,63 @@ export function AppSidebar() {
 
   const handleLogout = () => {
     useSession.getState().logout();
-    navigate('/login');
+    // The owner app has a login of its own.
+    navigate(pathname.startsWith('/telephony') ? '/telephony/login' : '/login');
   };
 
-  const toggleLabel = tn(isMobile ? 'mainMenu.close' : expanded ? 'mainMenu.collapse' : 'mainMenu.expand');
+  const toggleLabel = tn(expanded ? 'mainMenu.collapse' : 'mainMenu.expand');
   const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen;
 
   return (
     <Sidebar className="border-r" collapsible="icon">
-      <SidebarHeader className={expanded ? 'flex-row items-center justify-between py-3 pl-4 pr-2' : 'items-center py-3'}>
-        {expanded && (
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[color:var(--ink)]">
-              <Brain className="h-3 w-3 text-[color:var(--on-ink)]" aria-hidden="true" />
-            </div>
-            <span className="plat-display truncate text-[15px] text-[color:var(--ink)]">3Days.ai</span>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-expanded={expanded}
-          aria-label={toggleLabel}
-          title={toggleLabel}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] text-[color:var(--text-4)] transition-colors hover:bg-accent hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] md:h-8 md:w-8"
-        >
-          <ToggleIcon className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </SidebarHeader>
-      
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Worker Management</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navigationItems.filter((item) => !item.adminOnly || isAdmin).map((item) => (
-                <SidebarMenuItem key={item.key}>
-                  <SidebarMenuButton 
-                    asChild 
-                    isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={!expanded ? tn(`apps.${item.key}`) : undefined}
-                  >
-                    <Link to={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{tn(`apps.${item.key}`)}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+      {isMobile ? (
+        <MobileNavDrawer />
+      ) : (
+        <>
+          <SidebarHeader className={expanded ? 'flex-row items-center justify-between py-3 pl-4 pr-2' : 'items-center py-3'}>
+            {expanded && (
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[color:var(--ink)]">
+                  <Brain className="h-3 w-3 text-[color:var(--on-ink)]" aria-hidden="true" />
+                </div>
+                <span className="plat-display truncate text-[15px] text-[color:var(--ink)]">3Days.ai</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-expanded={expanded}
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[color:var(--text-4)] transition-colors hover:bg-accent hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+            >
+              <ToggleIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </SidebarHeader>
+          <SidebarContent>
+            {groups.map((group) => (
+              <SidebarGroup key={group.key}>
+                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {group.items.map(({ key, label, url, icon: Icon, active }) => (
+                      <SidebarMenuItem key={key}>
+                        <SidebarMenuButton asChild isActive={active} tooltip={expanded ? undefined : label}>
+                          <Link to={url}>
+                            <Icon className="h-4 w-4" />
+                            <span>{label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
+          </SidebarContent>
+        </>
+      )}
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Apps</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {appItems.map((item) => (
-                <SidebarMenuItem key={item.key}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={!expanded ? tn(`apps.${item.key}`) : undefined}
-                  >
-                    <Link to={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{tn(`apps.${item.key}`)}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-      </SidebarContent>
-      
       <SidebarFooter className="p-3 border-t border-[color:var(--line-soft)]">
         <div className="flex items-center gap-1">
           <DropdownMenu>
@@ -241,7 +193,7 @@ export function AppSidebar() {
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="flex items-center space-x-2 cursor-pointer text-red-600">
                 <LogOut className="h-4 w-4" />
-                <span>Logout</span>
+                <span>{tau('logout')}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

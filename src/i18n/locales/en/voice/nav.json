@@ -3,9 +3,13 @@
   "mainMenu": {
     "collapse": "Collapse main menu",
     "expand": "Expand main menu",
-    "close": "Close menu"
+    "close": "Close menu",
+    "label": "Main menu",
+    "back": "Back to the main menu",
+    "attention": "A call needs attention"
   },
   "groups": {
+    "workers": "Worker management",
     "owner": "Your reception",
     "operations": "Operations",
     "advanced": "Advanced",
@@ -20,8 +24,13 @@
     "planned": "Planned",
     "policies": "Policies",
     "advancedSettings": "Advanced settings",
-    "more": "More",
     "callsOps": "Calls (operations view)"
+  },
+  "company": {
+    "search": "Search",
+    "memory": "Memory",
+    "documents": "Documents",
+    "sync": "Sync"
   },
   "apps": {
     "dashboard": "Dashboard",
@@ -40,10 +49,6 @@
     "unread": "{{count}} unread messages",
     "planned": "{{count}} planned calls"
   },
-  "moreSheet": {
-    "title": "All areas",
-    "description": "Everything that does not fit in the bottom bar."
-  },
   "banner": {
     "active": "Reception service active",
     "activeWithNumber": "Reception service active · {{number}}",
@@ -54,10 +59,5 @@
     "sipHint": "Activate call forwarding to {{number}}",
     "sipHintGeneric": "Activate call forwarding",
     "checking": "Checking the connection …"
-  },
-  "rail": {
-    "collapse": "Collapse navigation",
-    "expand": "Expand navigation",
-    "userMenu": "Account and language"
   }
 }
