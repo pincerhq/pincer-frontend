@@ -7,26 +7,18 @@
  * It is positioned against the drawer's sheet, so the menu below keeps its
  * height; a spacer of the closed block's height stands in for it there.
  */
-import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type Ref } from 'react';
-import { ChevronUp, Globe, LogOut, SunMoon, type LucideIcon } from 'lucide-react';
-import type { AccountEntry } from '@/components/account/useAccountPanels';
-import { THEMES, useTheme } from '@/contexts/ThemeContext';
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react';
+import { ChevronUp } from 'lucide-react';
+import type { AccountChoice, AccountItem } from '@/components/account/useAccountMenu';
 import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
-import { LOCALES, useSession } from '@/stores/session';
 
 const RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]';
-const ROW = `flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm transition-colors hover:bg-accent ${RING}`;
+const ROW = cn('flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm transition-colors hover:bg-accent', RING);
 
 /** One setting with a few values, all in view: a submenu would need room beside the drawer. */
-function Choice<T extends string>(props: {
-  label: string;
-  icon: LucideIcon;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  const { label, icon: Icon, value, options, onChange } = props;
+function Choice({ item }: { item: AccountChoice }) {
+  const { label, icon: Icon, value, options, choose } = item;
   const name = useId();
   return (
     <fieldset className="px-3 py-2">
@@ -43,7 +35,7 @@ function Choice<T extends string>(props: {
               name={name}
               value={option.value}
               checked={option.value === value}
-              onChange={() => onChange(option.value)}
+              onChange={() => choose(option.value)}
               className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
             <span className="flex min-h-11 items-center justify-center rounded-[8px] px-1 text-sm text-[color:var(--text-2)] peer-checked:bg-[color:var(--paper)] peer-checked:font-semibold peer-checked:text-[color:var(--ink)] peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--brand)]">
@@ -57,30 +49,22 @@ function Choice<T extends string>(props: {
 }
 
 interface Props {
-  profile: AccountEntry;
-  settings: AccountEntry;
+  items: AccountItem[];
   userLabel: string;
   avatar: ReactNode;
-  onLogout: () => void;
 }
 
-export function MobileAccountMenu({ profile, settings, userLabel, avatar, onLogout }: Props) {
+export function MobileAccountMenu({ items, userLabel, avatar }: Props) {
   const t = useVoiceT('voice-nav');
-  const ta = useVoiceT('voice-account');
-  const tc = useVoiceT('voice-common');
-  const tau = useVoiceT('voice-auth');
-  const locale = useSession((s) => s.locale);
-  const setLocale = useSession((s) => s.setLocale);
-  const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLButtonElement>(null);
 
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     trigger.current?.focus({ preventScroll: true });
-  };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -89,12 +73,11 @@ export function MobileAccountMenu({ profile, settings, userLabel, avatar, onLogo
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      setOpen(false);
-      trigger.current?.focus({ preventScroll: true });
+      close();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [open]);
+  }, [open, close]);
 
   // Focus that moves on to the menu behind would be hidden by the block. Safari
   // does not focus a tapped button but the sheet around it: that is no move away,
@@ -102,22 +85,6 @@ export function MobileAccountMenu({ profile, settings, userLabel, avatar, onLogo
   const onBlur = ({ relatedTarget: next, currentTarget: block }: FocusEvent<HTMLDivElement>) => {
     if (next && !block.contains(next) && !next.contains(block)) setOpen(false);
   };
-
-  const panelRow = ({ label, icon: Icon, open: openPanel }: AccountEntry, ref?: Ref<HTMLButtonElement>) => (
-    <button
-      ref={ref}
-      type="button"
-      onClick={() => {
-        // Closed first, so the panel hands the focus back to the user button.
-        close();
-        openPanel();
-      }}
-      className={`${ROW} text-[color:var(--text-2)]`}
-    >
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {label}
-    </button>
-  );
 
   return (
     <>
@@ -136,7 +103,7 @@ export function MobileAccountMenu({ profile, settings, userLabel, avatar, onLogo
         onBlur={onBlur}
         className={cn(
           'absolute inset-x-0 bottom-0 flex max-h-full flex-col border-t border-[color:var(--line-soft)] bg-sidebar transition-[border-radius,box-shadow] duration-[250ms] motion-reduce:transition-none',
-          open && 'rounded-t-[16px] shadow-lg',
+          open && 'rounded-t-[14px] shadow-lg',
         )}
       >
         <div
@@ -154,27 +121,27 @@ export function MobileAccountMenu({ profile, settings, userLabel, avatar, onLogo
           <div className="flex min-h-0 flex-col overflow-hidden">
             <p className="shrink-0 truncate px-5 pb-2 pt-4 text-[15px] font-semibold text-[color:var(--ink)]">{t('account.label')}</p>
             <div className="min-h-0 overflow-y-auto px-2 pb-2">
-              {panelRow(profile, first)}
-              <Choice
-                label={tc('language.label')}
-                icon={Globe}
-                value={locale}
-                options={LOCALES.map((value) => ({ value, label: tc(`language.${value}`) }))}
-                onChange={setLocale}
-              />
-              <Choice
-                label={ta('theme.label')}
-                icon={SunMoon}
-                value={theme}
-                options={THEMES.map((value) => ({ value, label: ta(`theme.${value}`) }))}
-                onChange={setTheme}
-              />
-              {panelRow(settings)}
-              <div className="mx-3 my-1 border-t border-[color:var(--line-soft)]" />
-              <button type="button" onClick={onLogout} className={`${ROW} text-red-600`}>
-                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {tau('logout')}
-              </button>
+              {items.map((item, i) => {
+                if (item.kind === 'choice') return <Choice key={item.key} item={item} />;
+                const { key, label, icon: Icon, kind, run } = item;
+                return (
+                  <div key={key} className={cn(kind === 'logout' && 'mt-1 border-t border-[color:var(--line-soft)] pt-1')}>
+                    <button
+                      ref={i === 0 ? first : undefined}
+                      type="button"
+                      onClick={() => {
+                        // Closed first, so a panel hands the focus back to the user button.
+                        close();
+                        run();
+                      }}
+                      className={cn(ROW, kind === 'logout' ? 'text-red-600' : 'text-[color:var(--text-2)]')}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {label}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -185,7 +152,7 @@ export function MobileAccountMenu({ profile, settings, userLabel, avatar, onLogo
             aria-expanded={open}
             aria-controls={id}
             onClick={() => (open ? close() : setOpen(true))}
-            className={`flex h-11 w-full items-center gap-2 rounded-[10px] px-2 text-left hover:bg-accent ${RING}`}
+            className={cn('flex h-11 w-full items-center gap-2 rounded-[10px] px-2 text-left hover:bg-accent', RING)}
           >
             {avatar}
             <span className="min-w-0 flex-1 truncate text-sm text-[color:var(--text-1)]">{userLabel}</span>

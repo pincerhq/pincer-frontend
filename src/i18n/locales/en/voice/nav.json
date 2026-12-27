@@ -11,6 +11,12 @@
   "account": {
     "label": "Your account"
   },
+  "memento": {
+    "disconnected": "Not connected",
+    "missing": "memento not configured",
+    "active": "memento active",
+    "disabled": "memento disabled"
+  },
   "groups": {
     "workers": "Worker management",
     "owner": "Your reception",

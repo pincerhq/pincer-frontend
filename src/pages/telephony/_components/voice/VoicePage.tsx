@@ -105,6 +105,7 @@ import { Input } from '@/components/ui/input';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { SortControl } from '@/components/ui/sort-control';
 import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 
@@ -768,18 +769,20 @@ function HistorySection({
   const start = (safePage - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
 
-  const hasFilters =
-    q !== '' ||
-    direction !== 'all' ||
-    status !== 'all' ||
-    range !== 'all' ||
-    minDur !== 0 ||
-    result !== 'all' ||
-    language !== 'all' ||
-    apptOnly ||
-    threadlessOnly ||
-    sentiments.length > 0 ||
-    intent !== 'all';
+  /** The filters a phone keeps behind its button; the search stays in view. */
+  const activeFilters = [
+    direction !== 'all',
+    status !== 'all',
+    range !== 'all',
+    minDur !== 0,
+    result !== 'all',
+    language !== 'all',
+    intent !== 'all',
+    apptOnly,
+    threadlessOnly,
+    sentiments.length > 0,
+  ].filter(Boolean).length;
+  const hasFilters = q !== '' || activeFilters > 0;
   const clearFilters = () => {
     setQ('');
     setDirection('all');
@@ -822,6 +825,17 @@ function HistorySection({
     setCopiedSid(sid);
     setTimeout(() => setCopiedSid((s) => (s === sid ? null : s)), 1200);
   };
+
+  /** The table's sortable columns, for the cards that stand in for it on a phone. */
+  const sortOptions: { key: SortKey; label: string }[] = [
+    { key: 'when', label: 'When' },
+    { key: 'direction', label: 'Direction' },
+    { key: 'number', label: 'Contact' },
+    { key: 'status', label: 'Status' },
+    ...(options.hasLatency ? [{ key: 'latency' as const, label: 'Latency' }] : []),
+    ...(options.hasCost ? [{ key: 'cost' as const, label: 'Cost' }] : []),
+    { key: 'duration', label: 'Duration' },
+  ];
 
   const SortHead = ({
     forKey,
@@ -937,10 +951,14 @@ function HistorySection({
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
+            aria-label={activeFilters > 0 ? `Filters, ${activeFilters} active` : undefined}
             className="flex h-11 items-center gap-1.5 rounded-full border border-[var(--line)] px-3 text-xs font-medium text-[var(--text-2)] md:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" />
             Filters
+            {activeFilters > 0 && (
+              <span className="rounded-full bg-[var(--ink)] px-1.5 text-xs text-[var(--paper)]">{activeFilters}</span>
+            )}
           </button>
 
           <div className={cn('contents', !filtersOpen && 'max-md:hidden')}>
@@ -1130,6 +1148,19 @@ function HistorySection({
         ) : (
           <>
             {isMobile ? (
+              <>
+              <SortControl
+                options={sortOptions}
+                value={{ key: sortKey, direction: sortAsc ? 'asc' : 'desc' }}
+                onChange={(next) => {
+                  if (!next) return;
+                  setSortKey(next.key);
+                  setSortAsc(next.direction === 'asc');
+                  setPage(1);
+                }}
+                labels={{ sort: 'Sort by', ascending: 'Ascending', descending: 'Descending' }}
+                className="mb-3"
+              />
               <ul className="space-y-2">
                 {rows.map((c) => {
                   const when = fmtWhen(c.started_at);
@@ -1170,6 +1201,7 @@ function HistorySection({
                   );
                 })}
               </ul>
+              </>
             ) : (
             <div className="plat-scroll-x -mx-1">
               <table className="w-full min-w-[860px] text-sm">

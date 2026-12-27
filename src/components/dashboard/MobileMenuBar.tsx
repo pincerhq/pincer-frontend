@@ -9,7 +9,7 @@ import { useVoiceT } from '@/i18n/voice';
 function useCurrentLabel(): string | undefined {
   const section = useCurrentSection();
   const main = useMainGroups().flatMap((g) => g.items);
-  const sub = useSubMenuGroups(section ?? 'telephony').flatMap((g) => g.items);
+  const sub = useSubMenuGroups(section).flatMap((g) => g.items);
   return (section ? sub : main).find((i) => i.active)?.label;
 }
 

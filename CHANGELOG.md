@@ -4,6 +4,9 @@ The owner-facing version of this file is the "Was ist neu" page in the app (`src
 
 ## Unreleased
 
+- Lists shown as cards (calls, company documents; on phones the operations view) can be sorted, and a call's card shows its appointment and "needs you" marks.
+- On phones the live transcript goes on following the call after a look at the details; the call form's button stays in view beside the contact list, and an answer from the server that belongs to the form brings the form back; the operations view counts its active filters.
+- The content of Telephony and Company Brain pages has one greatest width. Messages, Memory and the operations view keep using the whole page.
 - On phones the user menu is part of the menu drawer: a tap on the user button at the bottom grows its block upwards over the main menu, as wide as the drawer, with every account action in it; another tap closes it. On wider windows it stays a pop-up.
 - With the main menu collapsed, the user button is a full circle again, and its hover and focus marks follow that shape.
 - The user menu lists English before German and starts the themes with System, the default. "My settings" is its last item before logout.

@@ -296,6 +296,8 @@ export default function BrainDocumentsView() {
         className="flex-1 overflow-y-auto p-4 md:p-6"
         data-testid="documents-scroller"
       >
+        {/* `PageBody`'s width; the scrolling element itself is watched for the next page. */}
+        <div className="max-w-6xl">
         {!connected ? (
           <EmptyState icon={FileText} title={t('empty.notConnected')} description={t('empty.notConnectedBody')} />
         ) : listing.isPending ? (
@@ -352,6 +354,7 @@ export default function BrainDocumentsView() {
             )}
           </>
         )}
+        </div>
       </div>
 
       {dragging && (

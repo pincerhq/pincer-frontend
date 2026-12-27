@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PHONE_CLOSE } from "@/pages/telephony/_lib/phoneDialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -139,7 +140,7 @@ export default function CallFiltersBar({
               onClick={() => setOpen(true)}
               aria-haspopup="dialog"
               aria-label={active > 0 ? t("filters.buttonActive", { count: active }) : undefined}
-              className="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[var(--line)] px-3 text-sm text-[var(--text-2)]"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[var(--line)] px-3 text-sm text-[var(--text-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               {t("filters.button")}
@@ -151,10 +152,10 @@ export default function CallFiltersBar({
 
       {isMobile ? (
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" aria-describedby={undefined} className="owner-app-touch max-h-[85dvh] space-y-4 overflow-y-auto rounded-t-[14px] bg-[var(--paper)] p-4 [&>button:last-child]:!mt-0 [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:flex [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center">
+          <SheetContent side="bottom" aria-describedby={undefined} className={cn("owner-app-touch max-h-[85dvh] space-y-4 overflow-y-auto rounded-t-[14px] bg-[var(--paper)] p-4 max-md:[&>button:last-child]:!mt-0", PHONE_CLOSE)}>
             <SheetTitle className="text-base text-[var(--ink)]">{t("filters.button")}</SheetTitle>
             {fields}
-            <button type="button" onClick={() => setOpen(false)} className="h-11 w-full rounded-full bg-[var(--brand)] text-sm font-medium text-[var(--on-brand)] hover:bg-[var(--brand-hover)]">
+            <button type="button" onClick={() => setOpen(false)} className="h-11 w-full rounded-full bg-[var(--brand)] text-sm font-medium text-[var(--on-brand)] hover:bg-[var(--brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-2">
               {t("filters.done")}
             </button>
           </SheetContent>

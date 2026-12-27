@@ -23,7 +23,8 @@
  * disabled: the backend would 403 them, and the UI should not pretend
  * otherwise (Sprint 8 T8.3).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useId } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Ban,
   BookUser,
@@ -381,6 +382,7 @@ export default function StartCallModal({
   const [mode, setMode] = useState<Mode>(initialMode);
   const [contactQuery, setContactQuery] = useState('');
   const [pane, setPane] = useState<Pane>('call');
+  const formId = useId();
 
   // Shared form state
   const [number, setNumber] = useState(initialNumber);
@@ -414,7 +416,11 @@ export default function StartCallModal({
 
   const failValidation = (err: PincerError) => {
     if (err.status !== 422) return false;
-    setPurposeError(err.message);
+    // The field may be behind the phone's contact list: bring it out first, a hidden field takes no focus.
+    flushSync(() => {
+      setPurposeError(err.message);
+      setPane('call');
+    });
     purposeRef.current?.focus();
     return true;
   };
@@ -456,6 +462,8 @@ export default function StartCallModal({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Sent from the phone's contact list, too: what comes of it shows in the form.
+    setPane('call');
 
     if (mode === 'appointment') {
       schedule.mutate(
@@ -706,7 +714,7 @@ export default function StartCallModal({
           </aside>
 
           {/* ── Form column ── */}
-          <form onSubmit={submit} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', pane !== 'call' && 'max-md:hidden')}>
+          <form id={formId} onSubmit={submit} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', pane !== 'call' && 'max-md:hidden')}>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6 md:py-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -1033,35 +1041,36 @@ export default function StartCallModal({
               )}
 
             </div>
-
-            {/* Footer */}
-            <div className="flex items-center justify-end gap-2 border-t border-[var(--line-soft)] px-4 py-3 md:px-6 md:py-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-full px-4 py-2 text-xs font-medium text-[var(--text-4)] hover:bg-[var(--sand-deep)] hover:text-[var(--text-2)]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={!canSubmit || pending}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-colors',
-                  canSubmit && !pending
-                    ? 'bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)]'
-                    : 'cursor-not-allowed bg-[var(--sand-deep)] text-[var(--text-5)]',
-                )}
-              >
-                {mode === 'appointment' ? (
-                  <CalendarCheck2 className="h-3.5 w-3.5" />
-                ) : (
-                  <PhoneOutgoing className="h-3.5 w-3.5" />
-                )}
-                {submitLabel}
-              </button>
-            </div>
           </form>
+        </div>
+
+        {/* Footer: below both panes, so the call can be placed from either. */}
+        <div className="flex items-center justify-end gap-2 border-t border-[var(--line-soft)] px-4 py-3 md:px-6 md:py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full px-4 py-2 text-xs font-medium text-[var(--text-4)] hover:bg-[var(--sand-deep)] hover:text-[var(--text-2)]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form={formId}
+            disabled={!canSubmit || pending}
+            className={cn(
+              'flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-colors',
+              canSubmit && !pending
+                ? 'bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)]'
+                : 'cursor-not-allowed bg-[var(--sand-deep)] text-[var(--text-5)]',
+            )}
+          >
+            {mode === 'appointment' ? (
+              <CalendarCheck2 className="h-3.5 w-3.5" />
+            ) : (
+              <PhoneOutgoing className="h-3.5 w-3.5" />
+            )}
+            {submitLabel}
+          </button>
         </div>
       </DialogContent>
     </Dialog>

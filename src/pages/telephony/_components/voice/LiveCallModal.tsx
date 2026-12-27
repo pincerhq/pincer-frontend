@@ -67,6 +67,7 @@ import EndCallButton from '@/components/voice/EndCallButton';
 import ListenIn from '@/components/voice/listen/ListenIn';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
+import { CALL_PANES, type CallPane } from '@/pages/telephony/_lib/callPanes';
 import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import { cn } from '@/lib/utils';
 
@@ -79,12 +80,6 @@ function fmtTime(ts: string) {
   const d = new Date(ts);
   return isNaN(d.getTime()) ? ts : d.toLocaleTimeString();
 }
-
-type Pane = 'transcript' | 'details';
-const PANES = [
-  { id: 'transcript', label: 'Transcript' },
-  { id: 'details', label: 'Details' },
-] as const;
 
 /** Rail section: eyebrow, body, same rhythm throughout. */
 function Section({
@@ -379,20 +374,27 @@ export default function LiveCallModal({
   // After a rejected hang-up the caller may still be on the line: keep the retry.
   const showEndCall = hangUpDeclared && (!isEnded || !!hangUpFailed);
 
+
+  const isMobile = useIsMobile();
+  const [pane, setPane] = useState<CallPane>('transcript');
+
   /**
    * Follow the conversation, but only while the reader is already at the
    * bottom: yanking the view back mid-call is how you lose the line you were
-   * reading, and this transcript grows every few seconds.
+   * reading, and this transcript grows every few seconds. Where the reader is
+   * comes from their scrolling, not from the feed's size: behind the phone's
+   * other pane it has none, and lines still arrive.
    */
+  const following = useRef(true);
+  const onFeedScroll = () => {
+    const el = feedRef.current;
+    if (!el || el.clientHeight === 0) return;
+    following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+  };
   useEffect(() => {
     const el = feedRef.current;
-    if (!el) return;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distance < 160) el.scrollTop = el.scrollHeight;
-  }, [lineCount]);
-
-  const isMobile = useIsMobile();
-  const [pane, setPane] = useState<Pane>('transcript');
+    if (el && following.current) el.scrollTop = el.scrollHeight;
+  }, [lineCount, pane]);
 
   const who = call.target_name || call.target_number || call.caller_number;
   const peer = call.direction === 'outbound' ? call.target_number : call.caller_number;
@@ -492,11 +494,11 @@ export default function LiveCallModal({
             <LiveApprovals callSid={call.call_sid} />
           </div>
         )}
-        <PaneSwitch label="Call view" panes={PANES} value={pane} onChange={setPane} />
+        <PaneSwitch label="Call view" panes={CALL_PANES} value={pane} onChange={setPane} />
 
         {/* Body: transcript + the rail that matters while it is talking */}
         <div className="flex min-h-0 flex-1">
-          <div ref={feedRef} className={cn('min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 md:px-6', pane !== 'transcript' && 'max-md:hidden')}>
+          <div ref={feedRef} onScroll={onFeedScroll} data-testid="live-feed" className={cn('min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 md:px-6', pane !== 'transcript' && 'max-md:hidden')}>
             <p className="plat-eyebrow mb-3">Live transcript</p>
             {!detail || detail.transcript.length === 0 ? (
               <div className="flex items-center gap-2 text-sm text-[var(--text-5)]">

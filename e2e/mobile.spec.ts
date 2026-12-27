@@ -193,3 +193,65 @@ test("phone: the thread's menu opens on the screen, and so does what it leads to
   await dialog.getByLabel("Search calls").fill("x");
   await expect(dialog.getByLabel("Search calls")).toHaveValue("x");
 });
+
+test("phone: the live transcript is at the newest line after a look at the details", async ({ page }) => {
+  const line = (i: number) => ({ speaker: i % 2 ? "caller" : "agent", text: `Zeile ${i}: Wir sprechen über den Jahresabschluss und die fehlenden Unterlagen.`, confidence: 1, state: "", timestamp: at(-5) });
+  const call = { ...(FILLED["/api/voice/calls/CA-live-1"] as object), transcript: Array.from({ length: 30 }, (_, i) => line(i)) };
+  await openFilled(page, "/telephony/calls/live", { "/api/voice/calls/CA-live-1": call });
+  await page.getByRole("button", { name: /Terminanfrage Jahresabschluss/ }).click();
+  const dialog = page.getByTestId("live-call-modal");
+  await expect(dialog.getByText(/^Zeile 29:/)).toBeInViewport();
+  await dialog.getByRole("button", { name: "Details", exact: true }).tap();
+  // The server's next answers carry 20 more lines.
+  call.transcript = Array.from({ length: 50 }, (_, i) => line(i));
+  await expect(dialog.getByText(/^Zeile 49:/)).toBeAttached({ timeout: 15_000 });
+  await dialog.getByRole("button", { name: "Transcript", exact: true }).tap();
+  await expect(dialog.getByText(/^Zeile 49:/)).toBeInViewport();
+
+  // Someone reading further up stays where they are.
+  await dialog.getByTestId("live-feed").evaluate((el) => el.scrollTo(0, 0));
+  await expect(dialog.getByText(/^Zeile 0:/)).toBeInViewport();
+  call.transcript = Array.from({ length: 60 }, (_, i) => line(i));
+  await expect(dialog.getByText(/^Zeile 59:/)).toBeAttached({ timeout: 15_000 });
+  await expect(dialog.getByText(/^Zeile 0:/)).toBeInViewport();
+});
+
+test("phone: a refused call shows its error, whichever tab is open", async ({ page }) => {
+  await openFilled(page, "/telephony/planned");
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/voice/calls", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await asked;
+    return route.fulfill({ status: 422, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ detail: "Der Auftrag ist zu ungenau." }) });
+  });
+  await page.getByRole("button", { name: "New call" }).tap();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Number *").fill("+4917112344521");
+  await dialog.getByLabel("Purpose *").fill("Bitte einen Termin für die Besprechung des Jahresabschlusses in der nächsten Woche vereinbaren.");
+  await dialog.getByRole("button", { name: "Contacts", exact: true }).tap();
+  // The main action is there beside the contacts, too; what comes of it shows in the form.
+  await dialog.getByRole("button", { name: "Call", exact: true }).tap();
+  await expect(dialog.getByLabel("Purpose *")).toBeVisible();
+  await dialog.getByRole("button", { name: "Contacts", exact: true }).tap();
+  await expect(dialog.getByLabel("Purpose *")).toBeHidden();
+  answer();
+  await expect(dialog.getByText("Der Auftrag ist zu ungenau.").first()).toBeVisible();
+  await expect(dialog.getByLabel("Purpose *")).toBeFocused();
+});
+
+test("phone: the operations view sorts its cards and counts its filters", async ({ page }) => {
+  await openFilled(page, "/telephony/calls/ops");
+  await page.getByRole("button", { name: "All calls", exact: true }).tap();
+  const cards = page.getByTestId("call-card");
+  await expect(cards).toHaveCount(3);
+  await page.getByLabel("Sort by").selectOption("duration");
+  await expect(cards.first()).toContainText("5:00");
+  await page.getByRole("button", { name: "Descending" }).tap();
+  await expect(cards.last()).toContainText("5:00");
+  await page.getByRole("button", { name: "Filters", exact: true }).tap();
+  await page.getByRole("button", { name: "outbound", exact: true }).tap();
+  await expect(cards).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Filters, 1 active" })).toBeVisible();
+  expect(await offScreen(page)).toEqual([]);
+});

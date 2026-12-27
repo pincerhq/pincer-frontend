@@ -3,6 +3,7 @@
  * Stacked on phones, two columns from `xl`, where the page column has room for them. No charts, no developer
  * vocabulary; the `?debug` flag reveals engine chips and the ops link.
  */
+import { PageBody } from "@/components/layout/PageBody";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useVoiceT } from "@/i18n/voice";
 import TodayCard from "./TodayCard";
@@ -12,12 +13,12 @@ import StatusCard from "./StatusCard";
 import CostsCard from "./CostsCard";
 
 export default function OverviewView() {
-  const t = useVoiceT("voice-overview");
+  const t = useVoiceT("voice-nav");
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <PageHeader band crumb="3days.telephony" title={t("title")} />
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
-        <div className="grid max-w-6xl gap-4 xl:grid-cols-2">
+      <PageHeader band crumb="3days.telephony" title={t("items.overview")} />
+      <PageBody>
+        <div className="grid gap-4 xl:grid-cols-2">
           <div className="xl:col-span-2">
             <TodayCard />
           </div>
@@ -26,7 +27,7 @@ export default function OverviewView() {
           <StatusCard />
           <CostsCard />
         </div>
-      </div>
+      </PageBody>
     </div>
   );
 }

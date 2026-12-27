@@ -167,3 +167,30 @@ test("collapsed, the user button is a circle around the whole avatar, centred in
   await user.click();
   await expect(page.getByRole("menuitem", { name: "Abmelden" })).toBeVisible();
 });
+
+test("call cards beside two menus show what needs you, and can be sorted", async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto("/telephony/calls");
+  const cards = page.locator("main ul > li > button");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.getByLabel("Braucht Sie").first()).toBeVisible();
+  await expect(cards.getByLabel("Termin").first()).toBeVisible();
+  await page.getByLabel("Sortieren nach").selectOption({ label: "Dauer" });
+  await expect(cards.first()).toContainText("5:00");
+  await page.getByRole("button", { name: "Absteigend" }).click();
+  await expect(cards.last()).toContainText("5:00");
+});
+
+test("the content of section pages has one greatest width", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone is narrower than that");
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  const widths = new Map<string, number>();
+  for (const route of ["/telephony", "/telephony/calls", "/telephony/calls/CA-1", "/telephony/calls/live", "/telephony/calls/pending-approval", "/telephony/planned", "/telephony/policies", "/telephony/settings", "/company-brain", "/company-brain/documents", "/company-brain/sync"]) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const body = page.locator("main div.max-w-6xl").last();
+    await expect(body, route).toBeVisible();
+    widths.set(route, (await body.boundingBox())!.width);
+  }
+  expect([...new Set(widths.values())], JSON.stringify([...widths])).toEqual([1152]);
+});

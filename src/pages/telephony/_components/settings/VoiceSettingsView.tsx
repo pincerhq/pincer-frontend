@@ -10,6 +10,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Check, Cpu, Loader2, Plug, Radio, X } from 'lucide-react';
+import { PageBody } from '@/components/layout/PageBody';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
@@ -149,7 +150,7 @@ export default function VoiceSettingsView() {
         description={tNav('pages.advancedSettings')}
       />
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6" tabIndex={0}>
+      <PageBody className="space-y-4" tabIndex={0}>
         {!connected ? (
           <p className="text-sm text-[var(--text-4)]">
             Connect this browser to a Pincer backend to see its voice settings.
@@ -192,7 +193,7 @@ export default function VoiceSettingsView() {
             </Section>
           </>
         )}
-      </div>
+      </PageBody>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Loader2, RefreshCw, TerminalSquare } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { checkBrainSync } from '@/lib/api/company';
+import { PageBody } from '@/components/layout/PageBody';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useVoiceT } from '@/i18n/voice';
 import { useToast } from '@/hooks/use-toast';
@@ -55,7 +56,7 @@ export default function BrainSyncView() {
         }
       />
 
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
+      <PageBody>
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <Card className="rounded-[14px] border-[var(--line-soft)] bg-[color:var(--paper)] p-5 shadow-none lg:col-span-2">
             <p className="plat-eyebrow mb-2.5 flex items-center gap-1.5">
@@ -86,7 +87,7 @@ export default function BrainSyncView() {
             </div>
           </Card>
         </div>
-      </div>
+      </PageBody>
     </div>
   );
 }

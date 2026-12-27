@@ -37,7 +37,7 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0 max-w-full">
-        <div className="plat-crumb" style={{ color: 'var(--text-4)' }}>
+        <div className="plat-crumb !text-[color:var(--text-4)]">
           {crumb}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">

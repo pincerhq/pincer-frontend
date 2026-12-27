@@ -5,6 +5,7 @@
  */
 import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, CalendarCheck, PhoneIncoming, PhoneOutgoing } from "lucide-react";
+import { PageBody } from "@/components/layout/PageBody";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,6 +25,7 @@ import { ResultChip } from "./ResultChip";
 export default function CallsListView() {
   const t = useVoiceT("voice-calls");
   const tc = useVoiceT("voice-common");
+  const tn = useVoiceT("voice-nav");
   const navigate = useNavigate();
   const [filters, setFilters, resetFilters] = useCallFilters();
   const { calls, total, languages, isLoading, isError, error, hasMore, loadMore, refetch } = useOwnerCalls(filters);
@@ -73,7 +75,7 @@ export default function CallsListView() {
     {
       key: "flags",
       header: "",
-      hideOnMobile: true,
+      marks: true,
       cell: (c) => (
         <span className="inline-flex items-center gap-1.5">
           {c.appointment && <CalendarCheck className="h-4 w-4 text-green-700" aria-label={t("columns.appointment")} />}
@@ -88,7 +90,7 @@ export default function CallsListView() {
       <PageHeader
         band
         crumb="3days.telephony"
-        title={t("title")}
+        title={tn("items.calls")}
         actions={
           <>
             <CsvExportButton calls={calls} />
@@ -98,8 +100,8 @@ export default function CallsListView() {
           </>
         }
       />
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
-        <div className="max-w-6xl space-y-4">
+      <PageBody>
+        <div className="space-y-4">
           <LiveCallsSection />
 
           <CallFiltersBar filters={filters} languages={languages} onChange={setFilters} onReset={resetFilters} />
@@ -124,7 +126,12 @@ export default function CallsListView() {
                 rows={calls}
                 columns={columns}
                 rowKey={(c) => c.call_sid}
-                labels={{ empty: t("empty"), sortBy: (col) => tc("table.sortBy", { column: col }) }}
+                labels={{ empty: t("empty"), sortBy: (col) => tc("table.sortBy", { column: col }), cardSort: {
+                  sort: tc("table.sort"),
+                  ascending: tc("table.ascending"),
+                  descending: tc("table.descending"),
+                  unsorted: tc("table.unsorted"),
+                } }}
                 onRowClick={(c) => navigate(ROUTES.CALL(c.call_sid))}
                 defaultSort={{ key: "time", direction: "desc" }}
                 emptyState={
@@ -148,7 +155,7 @@ export default function CallsListView() {
             </>
           )}
         </div>
-      </div>
+      </PageBody>
     </div>
   );
 }

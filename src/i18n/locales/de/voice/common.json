@@ -25,7 +25,11 @@
     "empty": "Keine Einträge",
     "sortAsc": "Aufsteigend sortiert",
     "sortDesc": "Absteigend sortiert",
-    "sortBy": "Nach {{column}} sortieren"
+    "sortBy": "Nach {{column}} sortieren",
+    "sort": "Sortieren nach",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend",
+    "unsorted": "Standard"
   },
   "language": {
     "label": "Sprache",

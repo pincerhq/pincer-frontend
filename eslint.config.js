@@ -14,6 +14,7 @@ import tseslint from "typescript-eslint";
 const OWNER_APP_FILES = [
   "src/components/account/**/*.tsx",
   "src/components/settings/**/*.tsx",
+  "src/components/layout/**/*.tsx",
   "src/components/AdminRoute.tsx",
   "src/pages/settings/**/*.tsx",
   "src/pages/telephony/_components/owner/**/*.tsx",
@@ -106,7 +107,7 @@ export default tseslint.config(
             include: ["aria-label", "title", "placeholder", "alt", "aria-description"],
           },
           "jsx-components": { exclude: ["pre", "code"] },
-          words: { exclude: ["3days.ai", "\\d+", "[•·–—…]+", "%", "€"] },
+          words: { exclude: ["3days.ai", "3Days.ai", "\\d+", "[•·–—…]+", "%", "€"] },
         },
       ],
     },

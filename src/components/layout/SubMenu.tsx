@@ -3,17 +3,21 @@
  * the memento state for Company Brain. The column on wide windows and the
  * phone drawer both show it.
  */
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useVoiceT } from '@/i18n/voice';
 import { findMemento, useIntegrations } from '@/lib/api/company';
 import { isConnected } from '@/lib/pincerClient';
 import { cn } from '@/lib/utils';
 import { useNavBadges } from '@/pages/telephony/_components/sidebar/useNavBadges';
+import { menuRow } from './menuRow';
 import { useSubMenuGroups, type SectionKey } from './navModel';
 
+const MENUS: Record<SectionKey, ComponentType> = { telephony: TelephonyMenu, company: CompanyMenu };
+
 export function SubMenu({ section }: { section: SectionKey }) {
-  return section === 'telephony' ? <TelephonyMenu /> : <CompanyMenu />;
+  const Menu = MENUS[section];
+  return <Menu />;
 }
 
 function TelephonyMenu() {
@@ -47,13 +51,7 @@ function Entries({
                   <Link
                     to={path}
                     aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2 text-sm transition-colors md:min-h-0',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]',
-                      active
-                        ? 'bg-[color:color-mix(in_srgb,var(--ink)_7%,transparent)] font-semibold text-[var(--ink)]'
-                        : 'text-[var(--text-2)] hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)]',
-                    )}
+                    className={menuRow(active, 'md:min-h-0')}
                   >
                     <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[var(--ink)]' : 'text-[var(--text-4)]')} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -71,9 +69,13 @@ function Entries({
 }
 
 function MementoStatus() {
+  const t = useVoiceT('voice-nav');
   const connected = isConnected();
   const { data } = useIntegrations();
   const memento = findMemento(data?.integrations);
+  // The server may report a status this app has no word for: then show its own.
+  const statusLabel =
+    memento?.status === 'active' ? t('memento.active') : memento?.status === 'disabled' ? t('memento.disabled') : `memento ${memento?.status}`;
   return (
     <div className="flex items-center gap-2">
       <span
@@ -87,7 +89,7 @@ function MementoStatus() {
         )}
       />
       <span className="truncate text-xs text-[var(--text-3)]">
-        {!connected ? 'Not connected' : memento ? `memento ${memento.status}` : 'memento not configured'}
+        {!connected ? t('memento.disconnected') : !memento ? t('memento.missing') : statusLabel}
       </span>
     </div>
   );

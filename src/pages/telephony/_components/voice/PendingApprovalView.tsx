@@ -10,6 +10,7 @@
  * The same cards also float over every other page (`VoiceApprovalHost`): this
  * screen is where you go to watch for them, not the only place they appear.
  */
+import { PageBody } from '@/components/layout/PageBody';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useVoiceT } from '@/i18n/voice';
 import { MessageSquare, Radio, ShieldCheck } from 'lucide-react';
@@ -65,7 +66,7 @@ export default function PendingApprovalView() {
         description={tNav('pages.pendingApproval')}
       />
 
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
+      <PageBody>
         {!connected ? (
           <p className="text-sm text-[var(--text-4)]">
             Not connected to a Pincer backend — connect on the Voice page to receive approvals.
@@ -124,7 +125,7 @@ export default function PendingApprovalView() {
             )}
           </div>
         )}
-      </div>
+      </PageBody>
     </div>
   );
 }

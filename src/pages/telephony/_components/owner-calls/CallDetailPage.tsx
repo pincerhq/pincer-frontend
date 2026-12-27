@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, PhoneIncoming, PhoneOutgoing, PhoneOutgoing as CallBackIcon } from "lucide-react";
+import { PageBody } from "@/components/layout/PageBody";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -60,7 +61,7 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-4xl space-y-3 p-4 md:p-6">
+      <div className="w-full max-w-6xl space-y-3 p-4 md:p-6">
         <Skeleton className="h-8 w-48 rounded-[10px]" />
         <Skeleton className="h-24 rounded-[14px]" />
         <Skeleton className="h-64 rounded-[14px]" />
@@ -69,7 +70,7 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
   }
   if (isError || !call) {
     return (
-      <div className="w-full max-w-4xl p-4 md:p-6">
+      <div className="w-full max-w-6xl p-4 md:p-6">
         <Link to={ROUTES.CALLS} className="inline-flex items-center gap-1 text-sm text-[var(--text-2)] underline-offset-2 hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t("detail.back")}
@@ -186,8 +187,8 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
           </>
         }
       />
-      <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
-        <div className="max-w-4xl space-y-4">
+      <PageBody scrollsWithHeader>
+        <div className="space-y-4">
           <OutcomeSummary outcome={outcome} />
 
           {isMobile ? (
@@ -216,7 +217,7 @@ export default function CallDetailPage({ callSid }: { callSid: string }) {
             </Tabs>
           )}
         </div>
-      </div>
+      </PageBody>
 
       {callBack && (
         <OutboundDialog

@@ -26,6 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { PageBody } from '@/components/layout/PageBody';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -425,7 +426,7 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
         }
       />
 
-      <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
+      <PageBody scrollsWithHeader>
         <div className="space-y-4">
           <SummaryCard thread={thread} />
 
@@ -485,7 +486,7 @@ export default function ThreadDetailView({ threadId }: { threadId: string }) {
             )}
           </section>
         </div>
-      </div>
+      </PageBody>
 
       {followUp && (
         <StartCallModal

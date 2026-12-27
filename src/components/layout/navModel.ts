@@ -87,25 +87,30 @@ const COMPANY_ITEMS = [
   { key: 'sync', path: '/company-brain/sync', icon: RefreshCw },
 ] as const;
 
-export function useSubMenuGroups(section: SectionKey): SubMenuGroup[] {
+/** A section's submenu; on a page without one, `null` gives none. */
+export function useSubMenuGroups(section: SectionKey | null): SubMenuGroup[] {
   const { pathname } = useLocation();
   const t = useVoiceT('voice-nav');
   const telephonyGroups = useVisibleNavGroups();
 
-  if (section === 'company') {
-    return [{ key: 'company', items: COMPANY_ITEMS.map((item) => ({ ...item, label: t(`company.${item.key}`), active: pathname === item.path })) }];
-  }
-  return telephonyGroups.map((group, i) => ({
-    key: group.key,
-    label: i > 0 ? t(`groups.${group.key}`) : undefined,
-    items: group.items.map((item) => ({
-      key: item.key,
-      label: t(`items.${item.labelKey}`),
-      path: item.path,
-      icon: item.icon,
-      active: isNavItemActive(item, pathname),
-    })),
-  }));
+  const groups: Record<SectionKey, () => SubMenuGroup[]> = {
+    company: () => [
+      { key: 'company', items: COMPANY_ITEMS.map((item) => ({ ...item, label: t(`company.${item.key}`), active: pathname === item.path })) },
+    ],
+    telephony: () =>
+      telephonyGroups.map((group, i) => ({
+        key: group.key,
+        label: i > 0 ? t(`groups.${group.key}`) : undefined,
+        items: group.items.map((item) => ({
+          key: item.key,
+          label: t(`items.${item.labelKey}`),
+          path: item.path,
+          icon: item.icon,
+          active: isNavItemActive(item, pathname),
+        })),
+      })),
+  };
+  return section ? groups[section]() : [];
 }
 
 /** The section the open page belongs to, if it belongs to one. */

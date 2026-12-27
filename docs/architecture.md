@@ -30,6 +30,7 @@ src/
 ├── components/
 │   ├── ui/                  # shadcn/ui primitives (40+ components)
 │   ├── dashboard/           # Dashboard-only components
+│   ├── layout/              # Frame of the signed-in pages: menus, page header and body
 │   ├── Header.tsx           # Global marketing nav
 │   ├── Footer.tsx           # Global footer
 │   ├── ProtectedRoute.tsx   # Auth guard wrapper

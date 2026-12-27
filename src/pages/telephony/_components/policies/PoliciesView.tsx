@@ -12,6 +12,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ban, Loader2, Plus, Shield, ShieldCheck, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { PageBody } from '@/components/layout/PageBody';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
@@ -390,7 +391,7 @@ export default function PoliciesView() {
         description={tNav('pages.policies')}
       />
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
+      <PageBody className="space-y-4">
         {!connected ? (
           <p className="text-sm text-[var(--text-4)]">
             Connect this browser to a Pincer backend to see the policies it enforces.
@@ -409,7 +410,7 @@ export default function PoliciesView() {
             {limitsDeclared && <RetentionSection />}
           </>
         )}
-      </div>
+      </PageBody>
     </div>
   );
 }

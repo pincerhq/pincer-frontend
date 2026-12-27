@@ -15,7 +15,7 @@ Both screens build on the same groundwork: the admin flag, the API layer and the
 
 **Link.** "Settings" / "Einstellungen" sits in the platform sidebar right after Integrations (the phone's sidebar sheet too), shown only when `useIsAdmin()` is true.
 
-**Route.** `/settings` is a lazy route inside `Protected`. The route wraps the page in `AdminRoute` (`src/components/AdminRoute.tsx`), itself lazy: it needs the voice translations, which stay out of the platform entry. It reads `useAdminAccess()`:
+**Route.** `/settings` is a lazy route inside the signed-in layout route (`ProtectedRoute` around `AppShell`, in `App.tsx`). The route wraps the page in `AdminRoute` (`src/components/AdminRoute.tsx`), itself lazy: it needs the voice translations, which stay out of the platform entry. It reads `useAdminAccess()`:
 
 | Access | When | Shows |
 |---|---|---|
@@ -34,13 +34,13 @@ An admin who opens `/settings` directly is never bounced before `/me` answers. I
 
 Each field shows its source (default, env, set here) and the env vars that can set it. Reset returns it to the env or default value. A save replaces the cached view and makes the user views fetch again, so a change applies without a reload.
 
-The page follows the session locale through `voice-settings` (`page.*`), and so do the platform sidebar's links, through `voice-nav` (`apps.*`). The Language picker in the platform sidebar's user menu sets that locale (`setLocale`), like the telephony app's pickers.
+The page follows the session locale through `voice-settings` (`page.*`), and so do the platform sidebar's links, through `voice-nav` (`apps.*`). The Language picker in the platform sidebar's user menu sets that locale (`setLocale`).
 
 The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx`): phone menu bar, crumb, title, description and an optional action, inside the main menu's frame (`src/components/layout/AppShell.tsx`). Tasks and Integrations use it too.
 
 ## User settings panel — `src/components/account/SettingsPanel.tsx`
 
-**Entry points.** "My settings" / "Meine Einstellungen" is the last item before logout in the user menu at the foot of the main menu (`AppSidebar`), which every page has; on a phone it is in the menu drawer, in the block the user button opens (`MobileAccountMenu`). Its account items and panels come from `useAccountPanels`.
+**Entry points.** "My settings" / "Meine Einstellungen" is the last item before logout in the user menu at the foot of the main menu (`AppSidebar`), which every page has; on a phone it is in the menu drawer, in the block the user button opens (`MobileAccountMenu`). Both draw the items of `useAccountMenu`, which also holds the panels.
 
 The admin's application settings page keeps the plain name "Settings", so the two never share a label. `LazySettingsPanel` loads the panel (and the form library) on first open, so it stays out of the owner app's initial bundle. If it cannot be loaded (a tab older than the last deploy, no network), a toast asks to reload the page, and the next open tries again.
 

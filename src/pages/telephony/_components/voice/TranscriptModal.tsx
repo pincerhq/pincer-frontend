@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCallDetail, type TranscriptLine } from '@/lib/api/voice';
 import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
+import { CALL_PANES, type CallPane } from '@/pages/telephony/_lib/callPanes';
 import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import CallOutcomePanel, { parseOutcome } from '@/pages/telephony/_components/voice/CallOutcomePanel';
 import AppointmentPanel from '@/pages/telephony/_components/voice/AppointmentPanel';
@@ -97,12 +98,6 @@ function lineToText(t: TranscriptLine, withTime: boolean): string {
   return `${time}${t.speaker.toUpperCase()}: ${t.text}`;
 }
 
-type Pane = 'transcript' | 'details';
-const PANES = [
-  { id: 'transcript', label: 'Transcript' },
-  { id: 'details', label: 'Details' },
-] as const;
-
 /** Where this call sits in its thread, and how to walk the neighbours (§4.2). */
 export interface ThreadNav {
   threadId: string;
@@ -134,7 +129,7 @@ export default function TranscriptModal({
   const [showConfidence, setShowConfidence] = useState(false);
   const [copiedLine, setCopiedLine] = useState<number | null>(null);
   // Phones only: which half is on screen, and whether the tools are unfolded.
-  const [pane, setPane] = useState<Pane>('transcript');
+  const [pane, setPane] = useState<CallPane>('transcript');
   const [toolsOpen, setToolsOpen] = useState(false);
 
   const lines = useMemo(() => {
@@ -293,7 +288,7 @@ export default function TranscriptModal({
           )}
         </div>
 
-        <PaneSwitch label="Call view" panes={PANES} value={pane} onChange={setPane} />
+        <PaneSwitch label="Call view" panes={CALL_PANES} value={pane} onChange={setPane} />
 
         {/* Toolbar */}
         <div

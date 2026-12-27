@@ -14,6 +14,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 import { useCurrentSection, useMainGroups, type SectionKey } from './navModel';
+import { menuRow } from './menuRow';
 import { SubMenu } from './SubMenu';
 import { useTelephonyAttention } from './useTelephonyAttention';
 
@@ -60,15 +61,6 @@ export function MobileNavDrawer() {
     target?.focus({ preventScroll: true });
   }, [inSection, section]);
 
-  const entryClass = (active: boolean) =>
-    cn(
-      'flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-sm transition-colors',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]',
-      active
-        ? 'bg-[color:color-mix(in_srgb,var(--ink)_7%,transparent)] font-semibold text-[var(--ink)]'
-        : 'text-[var(--text-2)] hover:bg-[color:color-mix(in_srgb,var(--ink)_4%,transparent)]',
-    );
-
   return (
     <div className="min-h-0 flex-1 overflow-hidden">
       <div
@@ -105,7 +97,7 @@ export function MobileNavDrawer() {
                             setSection(target);
                             setInSection(true);
                           }}
-                          className={entryClass(active)}
+                          className={menuRow(active, 'w-full text-left')}
                         >
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                           <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -117,7 +109,7 @@ export function MobileNavDrawer() {
                           <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-4)]" aria-hidden="true" />
                         </button>
                       ) : (
-                        <Link to={url} aria-current={active ? 'page' : undefined} className={entryClass(active)}>
+                        <Link to={url} aria-current={active ? 'page' : undefined} className={menuRow(active, 'w-full text-left')}>
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                           <span className="min-w-0 flex-1 truncate">{label}</span>
                         </Link>

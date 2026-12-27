@@ -12,6 +12,7 @@ import {
   PhoneOutgoing,
   Trash2,
 } from 'lucide-react';
+import { PageBody } from '@/components/layout/PageBody';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useVoiceT } from '@/i18n/voice';
 import { Card } from '@/components/ui/card';
@@ -158,14 +159,14 @@ export default function PlannedCallsView() {
           }
         />
 
-        <div className="flex-1 space-y-6 overflow-y-auto p-4 md:p-6">
+        <PageBody className="space-y-6">
           <Section
             title="Scheduled calls"
             icon={CalendarClock}
             items={scheduled}
             empty="Nothing here — real appointments are booked from the composer's Schedule appointment tab and appear in the call history."
           />
-        </div>
+        </PageBody>
       </div>
 
       {composerOpen && (

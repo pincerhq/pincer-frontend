@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { searchBrainChunks, type BrainChunk } from '@/lib/api/company';
 import { useToast } from '@/hooks/use-toast';
+import { PageBody } from '@/components/layout/PageBody';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
@@ -76,7 +77,7 @@ export default function BrainSearchView() {
             e.preventDefault();
             void run();
           }}
-          className="flex gap-2"
+          className="flex max-w-6xl gap-2"
         >
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-4)]" />
@@ -130,7 +131,7 @@ export default function BrainSearchView() {
       </div>
 
       {/* Result rows */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
+      <PageBody>
         {!ranQuery ? (
           <p className="mt-12 text-center text-xs text-[var(--text-4)]">
             Run a query to retrieve chunks from the index.
@@ -210,7 +211,7 @@ export default function BrainSearchView() {
             </table>
           </Card>
         )}
-      </div>
+      </PageBody>
     </div>
   );
 }
