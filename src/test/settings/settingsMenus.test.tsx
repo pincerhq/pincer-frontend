@@ -1,5 +1,5 @@
 /**
- * "My settings" sits right under Profile in the user menu, the one at the foot
+ * "My settings" is the last item before logout in the user menu, the one at the foot
  * of the main menu on every page, and opens the user settings panel.
  */
 import type { ReactNode } from "react";
@@ -34,7 +34,7 @@ async function expectPanelOpens(user: ReturnType<typeof userEvent.setup>, item: 
 }
 
 describe("My settings in the user menu", () => {
-  it("sits under Profile and opens the panel", async () => {
+  it("is the last item before logout and opens the panel", async () => {
     const user = userEvent.setup();
     renderIn(
       <SidebarProvider>
@@ -43,7 +43,9 @@ describe("My settings in the user menu", () => {
     );
     await user.click(screen.getByRole("button", { name: /alice/i }));
     const menu = await screen.findByRole("menu");
-    expect(itemsOf(menu).slice(0, 2)).toEqual(["Profile", "My settings"]);
+    const items = itemsOf(menu);
+    expect(items[0]).toBe("Profile");
+    expect(items.slice(-2)).toEqual(["My settings", "Sign out"]);
     await expectPanelOpens(user, within(menu).getByRole("menuitem", { name: "My settings" }));
   });
 

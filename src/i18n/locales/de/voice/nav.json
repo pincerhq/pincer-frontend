@@ -8,6 +8,9 @@
     "back": "Zurück zum Hauptmenü",
     "attention": "Ein Anruf braucht Aufmerksamkeit"
   },
+  "account": {
+    "label": "Ihr Konto"
+  },
   "groups": {
     "workers": "Worker-Verwaltung",
     "owner": "Ihr Empfang",

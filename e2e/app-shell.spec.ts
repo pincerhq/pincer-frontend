@@ -96,3 +96,74 @@ test("every page of a section has one title, named like its menu entry and set t
   }
   expect([...places]).toHaveLength(1);
 });
+
+test("the phone's user menu grows over the main menu, as wide as the drawer, and closes again", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "from 768 px up it is a pop-up");
+  await openPlatformPage(page);
+  await page.getByRole("button", { name: "Menü öffnen" }).tap();
+  const drawer = page.getByRole("dialog");
+  await expect.poll(async () => (await drawer.boundingBox())!.x).toBe(0);
+  const block = drawer.locator("[data-account-block]");
+  const user = drawer.getByRole("button", { name: /Alice/ });
+  const profile = drawer.getByRole("button", { name: "Profil" });
+  const nav = drawer.getByRole("navigation", { name: "Hauptmenü" });
+  const box = async (l: typeof block) => (await l.boundingBox())!;
+  const closed = await box(block);
+  const button = await box(user);
+  const menu = await box(nav);
+
+  await user.tap();
+  await expect(profile).toBeFocused();
+  // Every action is in view inside the block once it has grown.
+  await expect.poll(async () => (await box(drawer.getByRole("button", { name: "Abmelden" }))).y + 44).toBeLessThanOrEqual(button.y);
+  let height = 0;
+  await expect.poll(async () => { const last = height; height = (await box(block)).height; return height - last; }).toBe(0);
+  const open = await box(block);
+  const inner = await drawer.evaluate((d) => d.clientWidth);
+  expect(open.width).toBe(inner);
+  expect(open.y).toBeLessThan(menu.y + menu.height);
+  expect(open.y + open.height).toBe(closed.y + closed.height);
+  expect((await box(user)).y).toBe(button.y);
+  expect(await box(nav)).toEqual(menu);
+  for (const name of ["Profil", "Meine Einstellungen"]) await expect(drawer.getByRole("button", { name })).toBeInViewport();
+  for (const name of ["Deutsch", "Englisch", "Hell", "Dunkel", "System"]) await expect(drawer.getByRole("radio", { name })).toBeInViewport();
+  expectNoBlockingViolations(await new AxeBuilder({ page }).include("[role=dialog]").analyze());
+
+  await user.tap();
+  await expect(profile).toBeHidden();
+  await expect.poll(async () => (await box(block)).height).toBe(closed.height);
+  await expect(drawer).toBeVisible();
+});
+
+test("on a short phone screen the user menu scrolls inside its block", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 667, height: 320 });
+  await openPlatformPage(page);
+  await page.getByRole("button", { name: "Menü öffnen" }).tap();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("button", { name: /Alice/ }).tap();
+  await expect(drawer.getByText("Ihr Konto")).toBeInViewport({ ratio: 1 });
+  await drawer.getByRole("button", { name: "Abmelden" }).scrollIntoViewIfNeeded();
+  await expect(drawer.getByRole("button", { name: "Abmelden" })).toBeInViewport({ ratio: 1 });
+  await expect(drawer.getByRole("button", { name: /Alice/ })).toBeInViewport({ ratio: 1 });
+});
+
+test("collapsed, the user button is a circle around the whole avatar, centred in the menu", async ({ page, isMobile }) => {
+  test.skip(isMobile, "on a phone the menu is a drawer");
+  await openPlatformPage(page);
+  await page.getByRole("button", { name: "Hauptmenü einklappen" }).click();
+  await expect.poll(async () => (await page.locator("main").boundingBox())!.x).toBe(48);
+  const user = page.getByRole("button", { name: /Alice/ });
+  const { button, avatar, radius } = await user.evaluate((b) => {
+    const box = (e: Element) => { const { x, y, width, height } = e.getBoundingClientRect(); return { x, y, width, height }; };
+    return { button: box(b), avatar: box(b.firstElementChild!), radius: parseFloat(getComputedStyle(b).borderRadius) };
+  });
+  expect(button.width).toBe(button.height);
+  expect(radius).toBeGreaterThanOrEqual(button.width / 2);
+  expect(avatar.width).toBe(avatar.height);
+  expect(avatar.x).toBeGreaterThanOrEqual(button.x);
+  expect(avatar.x + avatar.width).toBeLessThanOrEqual(button.x + button.width);
+  expect(Math.abs(button.x + button.width / 2 - 24)).toBeLessThanOrEqual(1);
+  await user.click();
+  await expect(page.getByRole("menuitem", { name: "Abmelden" })).toBeVisible();
+});

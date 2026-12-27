@@ -119,9 +119,9 @@ describe('theme switch in the user menu', () => {
     await user.keyboard('{ArrowRight}');
 
     expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual([
+      'System',
       'Hell',
       'Dunkel',
-      'System',
     ]);
   });
 });
@@ -136,7 +136,7 @@ describe('theme options', () => {
         const f = path.join(d, n);
         return statSync(f).isDirectory() ? walk(f) : /\.tsx?$/.test(n) && !/\.test\./.test(n) ? [f] : [];
       });
-    const LIST = /\[\s*(['"])light\1\s*,\s*(['"])dark\2\s*,\s*(['"])system\3\s*\]/;
+    const LIST = /\[\s*(['"])system\1\s*,\s*(['"])light\2\s*,\s*(['"])dark\3\s*\]/;
     const copies = walk(SRC).filter((f) => LIST.test(readFileSync(f, 'utf8'))).map((f) => path.relative(SRC, f));
     expect(copies).toEqual(['contexts/ThemeContext.tsx']);
   });

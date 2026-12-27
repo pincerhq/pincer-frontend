@@ -53,7 +53,7 @@ async function openMySettings(page: Page, isMobile: boolean) {
   await page.getByRole("heading").first().waitFor();
   if (isMobile) await page.getByRole("button", { name: "Menü öffnen" }).click();
   await page.getByRole("button", { name: /Alice/ }).click();
-  await page.getByRole("menuitem", { name: "Meine Einstellungen" }).click();
+  await page.getByRole(isMobile ? "button" : "menuitem", { name: "Meine Einstellungen" }).click();
   const panel = page.getByRole("dialog", { name: "Meine Einstellungen" });
   await expect(panel).toBeVisible();
   return panel;

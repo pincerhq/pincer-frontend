@@ -227,11 +227,13 @@ test.describe("owner app shell", () => {
     await expect(drawer.getByRole("link", { name: "Dashboard" })).toBeHidden();
     expect((await box("Hauptmenü")).x).toBeLessThan(0);
     await drawer.getByRole("button", { name: "Zurück zum Hauptmenü" }).click();
+    await expect(drawer.getByRole("button", { name: "Telefonie" })).toBeFocused();
     await expect(drawer.getByRole("link", { name: "Dashboard" })).toBeVisible();
     await expect.poll(async () => (await box("Hauptmenü")).x).toBe(0);
     await expect(page).toHaveURL(/\/telephony$/);
 
     await drawer.getByRole("button", { name: "Telefonie" }).click();
+    await expect(drawer.getByRole("button", { name: "Zurück zum Hauptmenü" })).toBeFocused();
     await expect.poll(async () => (await box("Telefonie")).x).toBe(0);
     await drawer.getByRole("link", { name: "Richtlinien" }).click();
     await expect(page).toHaveURL(/\/telephony\/policies$/);
@@ -239,7 +241,7 @@ test.describe("owner app shell", () => {
 
     await page.getByRole("button", { name: "Menü öffnen" }).click();
     await drawer.getByRole("button", { name: /Alice/ }).click();
-    await page.getByRole("menuitem", { name: "Abmelden" }).click();
+    await drawer.getByRole("button", { name: "Abmelden" }).click();
     await expect(page).toHaveURL(/\/telephony\/login$/);
   });
 

@@ -26,8 +26,9 @@ function Level({ shown, children }: { shown: boolean; children: ReactNode }) {
       // React 18 has no `inert` prop; as an attribute it passes through.
       {...(shown ? {} : { inert: '', 'aria-hidden': true })}
       className={cn(
-        'flex h-full w-1/2 flex-col transition-[visibility] duration-[250ms] motion-reduce:transition-none',
-        !shown && 'invisible',
+        'flex h-full w-1/2 flex-col',
+        // Hidden after the slide, but shown at once: a hidden button cannot take the focus.
+        !shown && 'invisible transition-[visibility] duration-[250ms] motion-reduce:transition-none',
       )}
     >
       {children}

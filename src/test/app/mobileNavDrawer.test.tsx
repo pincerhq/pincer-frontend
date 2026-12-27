@@ -157,3 +157,57 @@ describe('phone top bar', () => {
     expect(await screen.findByText('A call needs attention')).toBeInTheDocument();
   });
 });
+
+describe('user menu in the phone menu', () => {
+  const userButton = (drawer: HTMLElement) => within(drawer).getByRole('button', { name: /alice/i });
+
+  it('opens inside the drawer; the user button closes it again', async () => {
+    const user = userEvent.setup();
+    renderAt('/tasks');
+    const drawer = await open(user);
+    expect(userButton(drawer)).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(userButton(drawer));
+    expect(userButton(drawer)).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    const block = within(drawer).getByRole('group', { name: 'Your account' });
+    expect(within(block).getAllByRole('button').map((b) => b.textContent)).toEqual(['Profile', 'My settings', 'Sign out']);
+    expect(within(block).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual([
+      'English', 'German', 'System', 'Light', 'Dark',
+    ]);
+
+    expect(within(block).getByRole('button', { name: 'Profile' })).toHaveFocus();
+
+    await user.click(userButton(drawer));
+    expect(userButton(drawer)).toHaveAttribute('aria-expanded', 'false');
+    expect(userButton(drawer)).toHaveFocus();
+  });
+
+  it('Escape and a tap on the menu behind close the block, not the drawer', async () => {
+    const user = userEvent.setup();
+    renderAt('/tasks');
+    const drawer = await open(user);
+    await user.click(userButton(drawer));
+    await user.keyboard('{Escape}');
+    expect(userButton(drawer)).toHaveAttribute('aria-expanded', 'false');
+    expect(drawer).toBeInTheDocument();
+
+    await user.click(userButton(drawer));
+    await user.click(drawer.querySelector('[data-account-backdrop]')!);
+    expect(userButton(drawer)).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('switches the language in place and opens the profile', async () => {
+    const user = userEvent.setup();
+    renderAt('/tasks');
+    const drawer = await open(user);
+    await user.click(userButton(drawer));
+    await user.click(within(drawer).getByRole('radio', { name: 'German' }));
+    expect(useSession.getState().locale).toBe('de');
+    expect(within(drawer).getByRole('radio', { name: 'Deutsch' })).toBeChecked();
+    await user.click(within(drawer).getByRole('button', { name: 'Profil' }));
+    expect(await screen.findByRole('dialog', { name: 'Profil' })).toBeInTheDocument();
+  });
+});

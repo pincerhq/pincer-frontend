@@ -8,6 +8,9 @@
     "back": "Back to the main menu",
     "attention": "A call needs attention"
   },
+  "account": {
+    "label": "Your account"
+  },
   "groups": {
     "workers": "Worker management",
     "owner": "Your reception",

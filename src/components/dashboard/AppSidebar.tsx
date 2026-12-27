@@ -1,6 +1,6 @@
 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useSession, type VoiceLocale } from '@/stores/session';
+import { LOCALES, useSession, type VoiceLocale } from '@/stores/session';
 import {
   Sidebar,
   SidebarContent,
@@ -37,14 +37,12 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
+import { MobileAccountMenu } from '@/components/layout/MobileAccountMenu';
 import { MobileNavDrawer } from '@/components/layout/MobileNavDrawer';
 import { useMainGroups } from '@/components/layout/navModel';
-import { useAccountPanels } from '@/components/account/useAccountPanels';
+import { useAccountPanels, type AccountEntry } from '@/components/account/useAccountPanels';
 import { useVoiceT } from '@/i18n/voice';
 import { THEMES, useTheme, type Theme } from '@/contexts/ThemeContext';
-
-/** The languages the app is translated into, as in the telephony app's pickers. */
-const LOCALES: VoiceLocale[] = ['de', 'en'];
 
 export function AppSidebar() {
   const { state, isMobile, toggleSidebar } = useSidebar();
@@ -54,7 +52,7 @@ export function AppSidebar() {
   const { pathname } = useLocation();
   const locale = useSession((s) => s.locale);
   const setLocale = useSession((s) => s.setLocale);
-  const { entries: accountEntries, panels: accountPanels } = useAccountPanels();
+  const { profile, settings, panels: accountPanels } = useAccountPanels();
   const ta = useVoiceT('voice-account');
   const tn = useVoiceT('voice-nav');
   const tc = useVoiceT('voice-common');
@@ -73,13 +71,31 @@ export function AppSidebar() {
     navigate(pathname.startsWith('/telephony') ? '/telephony/login' : '/login');
   };
 
+  const avatar = (
+    <Avatar className="h-7 w-7 flex-shrink-0">
+      <AvatarFallback className="bg-[color:var(--sand-deep)] text-[color:var(--ink)] text-xs font-semibold">
+        {getInitials(userLabel)}
+      </AvatarFallback>
+    </Avatar>
+  );
+
+  const menuItem = ({ label, icon: Icon, open }: AccountEntry) => (
+    <DropdownMenuItem onSelect={open} className="flex items-center space-x-2 cursor-pointer">
+      <Icon className="h-4 w-4" />
+      <span>{label}</span>
+    </DropdownMenuItem>
+  );
+
   const toggleLabel = tn(expanded ? 'mainMenu.collapse' : 'mainMenu.expand');
   const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen;
 
   return (
     <Sidebar className="border-r" collapsible="icon">
       {isMobile ? (
-        <MobileNavDrawer />
+        <>
+          <MobileNavDrawer />
+          <MobileAccountMenu profile={profile} settings={settings} userLabel={userLabel} avatar={avatar} onLogout={handleLogout} />
+        </>
       ) : (
         <>
           <SidebarHeader className={expanded ? 'flex-row items-center justify-between py-3 pl-4 pr-2' : 'items-center py-3'}>
@@ -126,28 +142,28 @@ export function AppSidebar() {
         </>
       )}
 
-      <SidebarFooter className="p-3 border-t border-[color:var(--line-soft)]">
-        <div className="flex items-center gap-1">
+      {!isMobile && <SidebarFooter className={`border-t border-[color:var(--line-soft)] py-3 ${expanded ? "px-3" : "px-0"}`}>
+        <div className={`flex items-center gap-1 ${expanded ? "" : "justify-center"}`}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className={`flex items-center gap-2 hover:bg-accent px-2 ${!expanded ? "justify-center w-full" : ""}`}>
-                <Avatar className="h-7 w-7 flex-shrink-0">
-                  <AvatarFallback className="bg-[color:var(--sand-deep)] text-[color:var(--ink)] text-xs font-semibold">
-                    {getInitials(userLabel)}
-                  </AvatarFallback>
-                </Avatar>
+              <Button
+                variant="ghost"
+                // Collapsed, only the initials show: the button still carries the name.
+                aria-label={expanded ? undefined : userLabel}
+                title={expanded ? undefined : userLabel}
+                className={`flex items-center hover:translate-y-0 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
+                  // A circle just around the avatar, so hover and focus follow its shape.
+                  expanded ? 'gap-2 px-2' : 'my-2 h-8 w-8 shrink-0 justify-center p-0'
+                }`}
+              >
+                {avatar}
                 {expanded && (
                   <span className="text-sm text-[color:var(--text-1)] truncate max-w-[120px]">{userLabel}</span>
                 )}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align={expanded ? "end" : "center"} className="w-64 bg-[color:var(--paper)] border shadow-lg">
-              {accountEntries.map(({ key, label, icon: Icon, open }) => (
-                <DropdownMenuItem key={key} onSelect={open} className="flex items-center space-x-2 cursor-pointer">
-                  <Icon className="h-4 w-4" />
-                  <span>{label}</span>
-                </DropdownMenuItem>
-              ))}
+              {menuItem(profile)}
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="flex items-center space-x-2 cursor-pointer">
                   <Globe className="h-4 w-4" />
@@ -190,6 +206,7 @@ export function AppSidebar() {
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+              {menuItem(settings)}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="flex items-center space-x-2 cursor-pointer text-red-600">
                 <LogOut className="h-4 w-4" />
@@ -197,10 +214,9 @@ export function AppSidebar() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          {accountPanels}
-
         </div>
-      </SidebarFooter>
+      </SidebarFooter>}
+      {accountPanels}
     </Sidebar>
   );
 }
