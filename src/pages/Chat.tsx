@@ -1,7 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { MobileMenuBar } from '@/components/dashboard/MobileMenuBar';
 import { ChatHistoryColumn, type ChatHistoryItem } from '@/components/chat/ChatHistoryColumn';
 import { useVoiceT } from '@/i18n/voice';
@@ -33,7 +30,6 @@ import { useCallReportWatches } from '@/hooks/use-call-report-watches';
 import { cleanAssistantText, renderAssistantText, renderTextWithLinks } from '@/lib/formatChat';
 import { useHealth } from '@/lib/capabilities';
 import { pincerBadgeState, useRetryCountdown, type PincerBadge } from '@/lib/pincerReachability';
-import { queryClient } from '@/lib/queryClient';
 import { useDictation, type DictationState } from '@/lib/dictation';
 import { VoiceBars } from '@/components/VoiceBars';
 import i18n from '@/i18n';
@@ -113,7 +109,7 @@ const WELCOME_MESSAGE: ChatMessage = {
   timestamp: new Date(),
 };
 
-const ChatInner = () => {
+const Chat = () => {
   const { toast } = useToast();
   const [message, setMessage]             = useState('');
   const [messages, setMessages]           = useState<ChatMessage[]>([]);
@@ -697,10 +693,8 @@ const ChatInner = () => {
   const pincerBadge = <PincerStatusBadge badge={badge} lastAttempt={lastAttempt} checking={checking} />;
 
   return (
-    <SidebarProvider className="plat">
-      <AppSidebar />
+    <>
       {/* The Company Brain layout: the top bar, then the History column beside the chat. */}
-      <SidebarInset className="flex flex-col overflow-hidden h-screen bg-transparent">
         <MobileMenuBar>
           <button
             type="button"
@@ -941,8 +935,7 @@ const ChatInner = () => {
 
         {/* Hidden file input */}
         <input ref={fileInputRef} type="file" multiple className="hidden" onChange={e => setAttachments(p => [...p, ...Array.from(e.target.files || [])])} accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xlsx" />
-      </SidebarInset>
-    </SidebarProvider>
+    </>
   );
 };
 
@@ -1197,12 +1190,6 @@ function toHistoryItem(t: ChatTranscript): ChatHistoryItem {
     messageCount: t.messages.length,
   };
 }
-
-const Chat = () => (
-  <QueryClientProvider client={queryClient}>
-    <ChatInner />
-  </QueryClientProvider>
-);
 
 /** "retrying in N s." / "retrying…" — the countdown to the next real health check. */
 const retryLabel = (retry: number | 'retrying' | null) =>

@@ -12,6 +12,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AdminRoute from "@/components/AdminRoute";
 import { Toaster } from "@/components/ui/toaster";
 import AppSettingsPage from "@/pages/settings/AppSettingsPage";
+import { AppFrame } from "@/components/layout/AppShell";
 import { clearAuth } from "@/lib/pincerClient";
 import { queryClient } from "@/lib/queryClient";
 import { useSession } from "@/stores/session";
@@ -52,7 +53,7 @@ function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/settings" element={<AdminRoute><AppSettingsPage /></AdminRoute>} />
+        <Route path="/settings" element={<AppFrame><AdminRoute><AppSettingsPage /></AdminRoute></AppFrame>} />
         <Route path="/dashboard" element={<p>landed on the dashboard</p>} />
       </Routes>
       <Toaster />
@@ -144,7 +145,7 @@ describe("AdminRoute", () => {
     const retry = within(main).getByRole("button", { name: "Try again" });
 
     await user.click(retry);
-    expect(main).toHaveAttribute("aria-busy", "true");
+    expect(main.querySelector("[aria-busy]")).toHaveAttribute("aria-busy", "true");
     expect(within(main).getByRole("status")).toHaveTextContent("Checking your access …");
     expect(retry).toHaveFocus();
     // One request at a time.

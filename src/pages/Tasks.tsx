@@ -14,7 +14,6 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { PlatformShell } from '@/components/dashboard/PlatformShell';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +28,6 @@ import { Clock, Bot, Activity, BookMarked, Search, Filter, ArrowUpDown,
   Download, Copy, Check,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { queryClient } from '@/lib/queryClient';
 import { isConnected } from '@/lib/pincerClient';
 import {
   useRecentAudit,
@@ -761,7 +759,7 @@ function JournalTable() {
 
 // ── Page ─────────────────────────────────────────────────────────────
 
-const TasksInner = () => {
+const Tasks = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('scheduled');
   const connected = isConnected();
 
@@ -806,11 +804,5 @@ const TasksInner = () => {
     </PlatformShell>
   );
 };
-
-const Tasks = () => (
-  <QueryClientProvider client={queryClient}>
-    <TasksInner />
-  </QueryClientProvider>
-);
 
 export default Tasks;

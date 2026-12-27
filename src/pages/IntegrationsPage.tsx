@@ -22,7 +22,6 @@
  * exact command instead of a Connect button that could not work.
  */
 import { useState } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
 import {
   ArrowUpRight,
   Blocks,
@@ -39,7 +38,6 @@ import {
 } from 'lucide-react';
 import { PlatformShell } from '@/components/dashboard/PlatformShell';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { queryClient } from '@/lib/queryClient';
 import { isConnected } from '@/lib/pincerClient';
 import {
   AUTHORIZABLE,
@@ -375,7 +373,7 @@ function DetailModal({ slug, onClose }: { slug: string; onClose: () => void }) {
 
 // ── Page ─────────────────────────────────────────────────────────────
 
-const IntegrationsInner = () => {
+const IntegrationsPage = () => {
   const connected = isConnected();
   const { data, isLoading, refetch, isFetching } = useIntegrations();
   const [detailSlug, setDetailSlug] = useState<string | null>(null);
@@ -461,11 +459,5 @@ const IntegrationsInner = () => {
     </PlatformShell>
   );
 };
-
-const IntegrationsPage = () => (
-  <QueryClientProvider client={queryClient}>
-    <IntegrationsInner />
-  </QueryClientProvider>
-);
 
 export default IntegrationsPage;

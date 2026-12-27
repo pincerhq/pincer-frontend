@@ -10,7 +10,7 @@ import { useVoiceT } from "@/i18n/voice";
 export function AccessError({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
   const t = useVoiceT("voice-settings");
   return (
-    <main aria-busy={retrying} className="plat flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+    <div aria-busy={retrying} className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
       <h1 className="text-2xl">{t("page.title")}</h1>
       {retrying ? (
         <p role="status" className="text-sm text-[var(--text-3)]">
@@ -29,6 +29,6 @@ export function AccessError({ retrying, onRetry }: { retrying: boolean; onRetry:
           {t("page.toDashboard")}
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

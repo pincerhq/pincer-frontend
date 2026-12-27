@@ -1,5 +1,5 @@
 // `npm run check:bundle` — FE10 §1 performance budget: the owner app's initial JS
-// (entry chunk + the lazy TelephonyHome chunk and its static imports) ≤ 250 KB gzipped.
+// (entry chunk + the lazy AppShell and TelephonyHome chunks and their static imports) ≤ 250 KB gzipped.
 // Run after `vite build`. Prints the ten largest chunks so regressions are visible.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,8 @@ const gz = (f) => gzipSync(readFileSync(join(dir, f)), { level: 9 }).length;
 const sizes = files.map((f) => ({ f, raw: statSync(join(dir, f)).size, gz: gz(f) })).sort((a, b) => b.gz - a.gz);
 const html = readFileSync('dist/index.html', 'utf8');
 const entry = sizes.filter((s) => html.includes(`/assets/${s.f}`));
-const home = sizes.filter((s) => /^TelephonyHome-/.test(s.f));
+// AppShell is the frame around the page: its own lazy chunk, but nothing shows before it.
+const home = sizes.filter((s) => /^(TelephonyHome|AppShell)-/.test(s.f));
 // transitive static imports of the home chunk: `from"./x.js"` / `import"./x.js"` (dynamic `import("./x.js")` is a lazy route chunk and excluded)
 const esc = (f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const staticDeps = (file, seen = new Set()) => {

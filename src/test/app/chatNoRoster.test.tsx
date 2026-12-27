@@ -33,6 +33,7 @@ vi.mock('@/lib/chatTranscripts', () => ({
   saveMessages: async () => {},
 }));
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Chat } = await import('@/pages/Chat');
 
 const ROSTER = /\b(Emma|Aria|Felix|Maya)\b|Demo roster/;
@@ -41,7 +42,7 @@ describe('chat without the demo agent roster', () => {
   it('renders no agent picker and no roster names', () => {
     render(
       <MemoryRouter initialEntries={['/chat']}>
-        <Chat />
+        <AppFrame><Chat /></AppFrame>
       </MemoryRouter>,
     );
     expect(screen.queryByRole('button', { name: /mention an agent/i })).not.toBeInTheDocument();

@@ -1,8 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
-import { QueryClientProvider } from '@tanstack/react-query';
 import '@/i18n/voice';
-import TelephonyLayout from '@/pages/telephony/_components/shared/TelephonyLayout';
 import ViewSkeleton from '@/pages/telephony/_components/shared/ViewSkeleton';
 import VoiceAuthGuard from '@/pages/telephony/_components/shared/VoiceAuthGuard';
 import ViewErrorBoundary from '@/pages/telephony/_components/shared/ViewErrorBoundary';
@@ -11,8 +9,6 @@ import MobileTabBar from '@/pages/telephony/_components/sidebar/MobileTabBar';
 import { useSession } from '@/stores/session';
 import StatusBanner from '@/pages/telephony/_components/shared/StatusBanner';
 import { ROUTES, } from '@/pages/telephony/_lib/routes';
-
-import { queryClient } from '@/lib/queryClient';
 
 // FE10 §1 performance: every view is its own chunk; the shell stays small.
 //
@@ -81,21 +77,17 @@ export default function TelephonyHome() {
   };
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TelephonyLayout key={tenantKey}>
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <TelephonyMiniRail />
-          <div className="owner-app-touch flex min-h-0 flex-1 flex-col overflow-hidden pb-16 md:pb-0">
-            <StatusBanner />
-            <ViewErrorBoundary key={path}>
-              <VoiceAuthGuard>
-                <Suspense fallback={<ViewSkeleton />}>{renderContent()}</Suspense>
-              </VoiceAuthGuard>
-            </ViewErrorBoundary>
-          </div>
-          <MobileTabBar />
-        </div>
-      </TelephonyLayout>
-    </QueryClientProvider>
+    <div key={tenantKey} className="flex min-h-0 flex-1 overflow-hidden">
+      <TelephonyMiniRail />
+      <div className="owner-app-touch flex min-h-0 flex-1 flex-col overflow-hidden pb-16 md:pb-0">
+        <StatusBanner />
+        <ViewErrorBoundary key={path}>
+          <VoiceAuthGuard>
+            <Suspense fallback={<ViewSkeleton />}>{renderContent()}</Suspense>
+          </VoiceAuthGuard>
+        </ViewErrorBoundary>
+      </div>
+      <MobileTabBar />
+    </div>
   );
 }

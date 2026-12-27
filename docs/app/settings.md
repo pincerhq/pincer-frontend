@@ -36,7 +36,7 @@ Each field shows its source (default, env, set here) and the env vars that can s
 
 The page follows the session locale through `voice-settings` (`page.*`), and so do the platform sidebar's links, through `voice-nav` (`apps.*`). The Language picker in the platform sidebar's user menu sets that locale (`setLocale`), like the telephony app's pickers.
 
-The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx`): sidebar, phone menu bar, crumb, title, description and an optional action. Tasks and Integrations use it too.
+The page's frame is `PlatformShell` (`src/components/dashboard/PlatformShell.tsx`): phone menu bar, crumb, title, description and an optional action, inside the main menu's frame (`src/components/layout/AppShell.tsx`). Tasks and Integrations use it too.
 
 ## User settings panel — `src/components/account/SettingsPanel.tsx`
 

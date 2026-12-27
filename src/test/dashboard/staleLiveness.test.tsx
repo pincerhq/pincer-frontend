@@ -28,6 +28,7 @@ vi.mock('@/lib/api/voice', async (importOriginal) => {
   };
 });
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Dashboard } = await import('@/pages/Dashboard');
 const { AgentDetail } = await import('@/components/dashboard/dashboardDetails');
 const { VoiceWidget } = await import('@/components/dashboard/widgets/VoiceWidgets');
@@ -38,7 +39,7 @@ describe('stale liveness on the dashboard', () => {
   it('the agent card does not say Running, or show channels on, once status polling fails', () => {
     render(
       <MemoryRouter>
-        <Dashboard />
+        <AppFrame><Dashboard /></AppFrame>
       </MemoryRouter>,
     );
     expect(screen.queryByText('Running')).not.toBeInTheDocument();

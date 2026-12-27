@@ -1,5 +1,10 @@
 {
   "openMenu": "Open menu",
+  "mainMenu": {
+    "collapse": "Collapse main menu",
+    "expand": "Expand main menu",
+    "close": "Close menu"
+  },
   "groups": {
     "owner": "Your reception",
     "operations": "Operations",

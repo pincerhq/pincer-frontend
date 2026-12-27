@@ -167,14 +167,10 @@ All routes below are wrapped in `<ProtectedRoute>` and redirect to the login (`/
 
 ```tsx
 // Usage in App.tsx
-<Route
-  path="/dashboard"
-  element={
-    <ProtectedRoute>
-      <Dashboard />
-    </ProtectedRoute>
-  }
-/>
+<Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+  <Route path="/dashboard" element={<Dashboard />} />
+  {/* …every other signed-in page */}
+</Route>
 ```
 
 ## 404 Handling

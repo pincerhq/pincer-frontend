@@ -1,5 +1,10 @@
 {
   "openMenu": "Menü öffnen",
+  "mainMenu": {
+    "collapse": "Hauptmenü einklappen",
+    "expand": "Hauptmenü ausklappen",
+    "close": "Menü schließen"
+  },
   "groups": {
     "owner": "Ihr Empfang",
     "operations": "Betrieb",

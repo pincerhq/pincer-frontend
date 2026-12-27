@@ -37,11 +37,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/dashboard/AppSidebar';
 import { MobileMenuBar } from '@/components/dashboard/MobileMenuBar';
-import { queryClient } from '@/lib/queryClient';
+import { PageScroll } from '@/components/layout/PageScroll';
 import { isConnected } from '@/lib/pincerClient';
 import {
   useAgentStatus,
@@ -432,66 +429,56 @@ const Dashboard = () => {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="plat flex min-h-screen flex-col">
-        <SidebarProvider>
-          <div className="flex w-full flex-1">
-            <AppSidebar />
-            <SidebarInset className="flex flex-1 flex-col bg-transparent">
-              <MobileMenuBar />
-              <main className="mx-auto w-full max-w-6xl flex-1 p-6 lg:p-8">
-                {/* Page header — mono breadcrumb, like the reference */}
-                <div className="mb-8 flex items-center justify-between">
-                  <div>
-                    <p className="plat-crumb">3days.dashboard</p>
-                    <p className="mt-1 text-sm" style={{ color: 'var(--text-4)' }}>
-                      What your agent is doing, at a glance
-                    </p>
-                  </div>
-                </div>
-
-                {!connected && <ConnectStrip />}
-
-                {/* 1 · Today */}
-                <section className="mb-10">
-                  <SectionHeader label="Today" hint={new Date().toLocaleDateString()} />
-                  <TodayRow />
-                </section>
-
-                {/* 2 + 3 · Activity/Spend on the left, setup on the right */}
-                <div className="mb-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-                  <div className="space-y-8 lg:col-span-2">
-                    <section>
-                      <SectionHeader label="Activity" action={activityDetail.trigger} />
-                      <RecentActivity />
-                      {activityDetail.dialog}
-                    </section>
-                    <section>
-                      <SectionHeader label="Spend" />
-                      <SpendTrendCard />
-                    </section>
-                  </div>
-                  <div className="space-y-4">
-                    <section>
-                      <SectionHeader label="Your agent" />
-                      <div className="space-y-4">
-                        <AgentCard />
-                        <QuickActions />
-                        <AutomationCard />
-                      </div>
-                    </section>
-                  </div>
-                </div>
-
-                {/* 4 · The board: dashboards the person picks and arranges */}
-                <DashboardBoard />
-
-              </main>
-            </SidebarInset>
+    <>
+      <MobileMenuBar />
+      <PageScroll className="max-w-6xl">
+        {/* Page header — mono breadcrumb, like the reference */}
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <p className="plat-crumb">3days.dashboard</p>
+            <p className="mt-1 text-sm" style={{ color: 'var(--text-4)' }}>
+              What your agent is doing, at a glance
+            </p>
           </div>
-        </SidebarProvider>
-      </div>
-    </QueryClientProvider>
+        </div>
+
+        {!connected && <ConnectStrip />}
+
+        {/* 1 · Today */}
+        <section className="mb-10">
+          <SectionHeader label="Today" hint={new Date().toLocaleDateString()} />
+          <TodayRow />
+        </section>
+
+        {/* 2 + 3 · Activity/Spend on the left, setup on the right */}
+        <div className="mb-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          <div className="space-y-8 lg:col-span-2">
+            <section>
+              <SectionHeader label="Activity" action={activityDetail.trigger} />
+              <RecentActivity />
+              {activityDetail.dialog}
+            </section>
+            <section>
+              <SectionHeader label="Spend" />
+              <SpendTrendCard />
+            </section>
+          </div>
+          <div className="space-y-4">
+            <section>
+              <SectionHeader label="Your agent" />
+              <div className="space-y-4">
+                <AgentCard />
+                <QuickActions />
+                <AutomationCard />
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* 4 · The board: dashboards the person picks and arranges */}
+        <DashboardBoard />
+      </PageScroll>
+    </>
   );
 };
 

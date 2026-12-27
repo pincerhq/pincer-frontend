@@ -12,13 +12,14 @@ vi.mock('@/lib/pincerClient', async (importOriginal) => {
   return { ...actual, isConnected: () => false, getAuth: () => null };
 });
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Dashboard } = await import('@/pages/Dashboard');
 
 describe('dashboard page', () => {
   it('renders every section, board included', () => {
     render(
       <MemoryRouter>
-        <Dashboard />
+        <AppFrame><Dashboard /></AppFrame>
       </MemoryRouter>,
     );
 
@@ -34,7 +35,7 @@ describe('dashboard page', () => {
   it('offers no Deploy Agent entry points', () => {
     render(
       <MemoryRouter>
-        <Dashboard />
+        <AppFrame><Dashboard /></AppFrame>
       </MemoryRouter>,
     );
 
@@ -50,7 +51,7 @@ describe('dashboard page', () => {
     render(
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard" element={<AppFrame><Dashboard /></AppFrame>} />
           <Route path={path} element={<p>{landing}</p>} />
         </Routes>
       </MemoryRouter>,

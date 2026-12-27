@@ -23,6 +23,8 @@ import {
   LogOut,
   Globe,
   SunMoon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Phone,
   Settings,
   type LucideIcon,
@@ -76,7 +78,9 @@ const LOCALES: VoiceLocale[] = ['de', 'en'];
 
 export function AppSidebar() {
   const location = useLocation();
-  const { state, toggleSidebar } = useSidebar();
+  const { state, isMobile, toggleSidebar } = useSidebar();
+  // The phone drawer always shows the full menu, whatever the desktop state.
+  const expanded = isMobile || state === 'expanded';
   const navigate = useNavigate();
   const locale = useSession((s) => s.locale);
   const setLocale = useSession((s) => s.setLocale);
@@ -97,24 +101,30 @@ export function AppSidebar() {
     navigate('/login');
   };
 
-  const handleLogoClick = () => {
-    toggleSidebar();
-  };
+  const toggleLabel = tn(isMobile ? 'mainMenu.close' : expanded ? 'mainMenu.collapse' : 'mainMenu.expand');
+  const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen;
 
   return (
     <Sidebar className="border-r" collapsible="icon">
-      <SidebarHeader className="p-4">
-        <div 
-          className="flex items-center space-x-2 cursor-pointer hover:bg-accent rounded-lg p-2 -m-2 transition-colors"
-          onClick={handleLogoClick}
-        >
-          <div className="w-6 h-6 bg-[color:var(--ink)] rounded-[7px] flex items-center justify-center flex-shrink-0">
-            <Brain className="w-3 h-3 text-[color:var(--on-ink)]" />
+      <SidebarHeader className={expanded ? 'flex-row items-center justify-between py-3 pl-4 pr-2' : 'items-center py-3'}>
+        {expanded && (
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[color:var(--ink)]">
+              <Brain className="h-3 w-3 text-[color:var(--on-ink)]" aria-hidden="true" />
+            </div>
+            <span className="plat-display truncate text-[15px] text-[color:var(--ink)]">3Days.ai</span>
           </div>
-          {state === "expanded" && (
-            <span className="plat-display text-[15px] text-[color:var(--ink)] truncate">3Days.ai</span>
-          )}
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-expanded={expanded}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] text-[color:var(--text-4)] transition-colors hover:bg-accent hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] md:h-8 md:w-8"
+        >
+          <ToggleIcon className="h-4 w-4" aria-hidden="true" />
+        </button>
       </SidebarHeader>
       
       <SidebarContent>
@@ -127,7 +137,7 @@ export function AppSidebar() {
                   <SidebarMenuButton 
                     asChild 
                     isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={state === "collapsed" ? tn(`apps.${item.key}`) : undefined}
+                    tooltip={!expanded ? tn(`apps.${item.key}`) : undefined}
                   >
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
@@ -149,7 +159,7 @@ export function AppSidebar() {
                   <SidebarMenuButton
                     asChild
                     isActive={location.pathname === item.url || location.pathname.startsWith(item.url + '/')}
-                    tooltip={state === "collapsed" ? tn(`apps.${item.key}`) : undefined}
+                    tooltip={!expanded ? tn(`apps.${item.key}`) : undefined}
                   >
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />
@@ -168,18 +178,18 @@ export function AppSidebar() {
         <div className="flex items-center gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className={`flex items-center gap-2 hover:bg-accent px-2 ${state === "collapsed" ? "justify-center w-full" : ""}`}>
+              <Button variant="ghost" className={`flex items-center gap-2 hover:bg-accent px-2 ${!expanded ? "justify-center w-full" : ""}`}>
                 <Avatar className="h-7 w-7 flex-shrink-0">
                   <AvatarFallback className="bg-[color:var(--sand-deep)] text-[color:var(--ink)] text-xs font-semibold">
                     {getInitials(userLabel)}
                   </AvatarFallback>
                 </Avatar>
-                {state === "expanded" && (
+                {expanded && (
                   <span className="text-sm text-[color:var(--text-1)] truncate max-w-[120px]">{userLabel}</span>
                 )}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align={state === "expanded" ? "end" : "center"} className="w-64 bg-[color:var(--paper)] border shadow-lg">
+            <DropdownMenuContent side="top" align={expanded ? "end" : "center"} className="w-64 bg-[color:var(--paper)] border shadow-lg">
               {accountEntries.map(({ key, label, icon: Icon, open }) => (
                 <DropdownMenuItem key={key} onSelect={open} className="flex items-center space-x-2 cursor-pointer">
                   <Icon className="h-4 w-4" />

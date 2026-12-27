@@ -43,13 +43,14 @@ vi.mock('@/lib/chatTranscripts', () => ({
   saveMessages: async () => {},
 }));
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Chat } = await import('@/pages/Chat');
 
 // A fresh element each time: re-rendering the identical element object lets
 // React bail out, and the new health state would never be read.
 const ui = () => (
   <MemoryRouter initialEntries={['/chat']}>
-    <Chat />
+    <AppFrame><Chat /></AppFrame>
   </MemoryRouter>
 );
 

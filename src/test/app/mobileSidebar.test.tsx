@@ -38,9 +38,10 @@ afterEach(() => {
 
 async function renderPage(path: string, load: () => Promise<{ default: ComponentType }>) {
   const { default: Page } = await load();
+  const { AppFrame } = await import('@/components/layout/AppShell');
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Page />
+      <AppFrame><Page /></AppFrame>
     </MemoryRouter>,
   );
 }

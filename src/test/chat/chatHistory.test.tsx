@@ -98,6 +98,7 @@ vi.mock('@/lib/api/conversations', () => ({
   listConversations: async () => ({ conversations: pincerRecords, limit: 50, offset: 0 }),
 }));
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Chat } = await import('@/pages/Chat');
 const { getTranscript, listTranscripts, saveMessages } = await import('@/lib/chatTranscripts');
 const { sendChat, PincerError } = await import('@/lib/pincerClient');
@@ -114,7 +115,7 @@ const reply = (text: string): StreamEvent[] => {
 const renderChat = () =>
   render(
     <MemoryRouter initialEntries={['/chat']}>
-      <Chat />
+      <AppFrame><Chat /></AppFrame>
     </MemoryRouter>,
   );
 
