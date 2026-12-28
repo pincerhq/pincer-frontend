@@ -64,16 +64,13 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
 import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 
 type Mode = 'appointment' | 'now' | 'later';
 
 /** On a phone the form and the contact list take turns. */
 type Pane = 'call' | 'contacts';
-const PANES = [
-  { id: 'call', label: 'Details' },
-  { id: 'contacts', label: 'Contacts' },
-] as const;
 
 /**
  * The three things this modal can do, in menu order — dialling now first,
@@ -382,6 +379,11 @@ export default function StartCallModal({
   const [mode, setMode] = useState<Mode>(initialMode);
   const [contactQuery, setContactQuery] = useState('');
   const [pane, setPane] = useState<Pane>('call');
+  const tCalls = useVoiceT('voice-calls');
+  const panes: { id: Pane; label: string }[] = [
+    { id: 'call', label: tCalls('panes.details') },
+    { id: 'contacts', label: tCalls('panes.contacts') },
+  ];
   const formId = useId();
 
   // Shared form state
@@ -414,15 +416,16 @@ export default function StartCallModal({
   const purposeRef = useRef<HTMLTextAreaElement>(null);
   const { i18n } = useTranslation();
 
-  const failValidation = (err: PincerError) => {
-    if (err.status !== 422) return false;
-    // The field may be behind the phone's contact list: bring it out first, a hidden field takes no focus.
+  const showRefusal = (err: PincerError, title: string) => {
+    const aboutPurpose = err.status === 422;
+    // Every refusal shows in the form, which may be behind the phone's contact
+    // list. Bring it out first: a hidden field takes no focus.
     flushSync(() => {
-      setPurposeError(err.message);
       setPane('call');
+      if (aboutPurpose) setPurposeError(err.message);
     });
-    purposeRef.current?.focus();
-    return true;
+    if (aboutPurpose) purposeRef.current?.focus();
+    else toast({ title, description: err.message, variant: 'destructive' });
   };
 
   // Attach to the thread it was opened from, until the owner says otherwise.
@@ -493,10 +496,7 @@ export default function StartCallModal({
           // opt-out and validation are all different problems, and paraphrasing
           // them here would hide which guardrail actually fired. A 422 is about
           // the text in the field, so it goes to the field instead (§5).
-          onError: (err) => {
-            if (failValidation(err)) return;
-            toast({ title: 'Could not schedule', description: err.message, variant: 'destructive' });
-          },
+          onError: (err) => showRefusal(err, 'Could not schedule'),
         },
       );
       return;
@@ -519,10 +519,7 @@ export default function StartCallModal({
             });
             onClose();
           },
-          onError: (err) => {
-            if (failValidation(err)) return;
-            toast({ title: 'Call failed', description: err.message, variant: 'destructive' });
-          },
+          onError: (err) => showRefusal(err, 'Call failed'),
         },
       );
       return;
@@ -550,10 +547,7 @@ export default function StartCallModal({
           },
           // 422 covers both a purpose the agent could not open with and a
           // moment that has passed; the first belongs on the field.
-          onError: (err) => {
-            if (failValidation(err)) return;
-            toast({ title: 'Not scheduled', description: err.message, variant: 'destructive' });
-          },
+          onError: (err) => showRefusal(err, 'Not scheduled'),
         },
       );
     }
@@ -633,7 +627,7 @@ export default function StartCallModal({
           </div>
         </div>
 
-        <PaneSwitch label="Call form" panes={PANES} value={pane} onChange={setPane} />
+        <PaneSwitch label={tCalls('panes.form')} panes={panes} value={pane} onChange={setPane} />
 
         <div className="flex min-h-0 flex-1">
           {/* ── Contact picker column ── */}

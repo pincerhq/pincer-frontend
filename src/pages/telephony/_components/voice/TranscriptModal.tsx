@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCallDetail, type TranscriptLine } from '@/lib/api/voice';
 import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
-import { CALL_PANES, type CallPane } from '@/pages/telephony/_lib/callPanes';
+import { useCallPanes, type CallPane } from '@/pages/telephony/_lib/callPanes';
 import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import CallOutcomePanel, { parseOutcome } from '@/pages/telephony/_components/voice/CallOutcomePanel';
 import AppointmentPanel from '@/pages/telephony/_components/voice/AppointmentPanel';
@@ -130,6 +130,7 @@ export default function TranscriptModal({
   const [copiedLine, setCopiedLine] = useState<number | null>(null);
   // Phones only: which half is on screen, and whether the tools are unfolded.
   const [pane, setPane] = useState<CallPane>('transcript');
+  const callPanes = useCallPanes();
   const [toolsOpen, setToolsOpen] = useState(false);
 
   const lines = useMemo(() => {
@@ -288,7 +289,7 @@ export default function TranscriptModal({
           )}
         </div>
 
-        <PaneSwitch label="Call view" panes={CALL_PANES} value={pane} onChange={setPane} />
+        <PaneSwitch {...callPanes} value={pane} onChange={setPane} />
 
         {/* Toolbar */}
         <div

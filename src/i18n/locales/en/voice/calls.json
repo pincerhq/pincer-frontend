@@ -38,7 +38,17 @@
     "intent": "Request",
     "duration": "Duration",
     "appointment": "Appointment",
-    "attention": "Needs you"
+    "attention": "Needs you",
+    "status": "Status",
+    "latency": "Latency",
+    "cost": "Cost"
+  },
+  "panes": {
+    "call": "Call view",
+    "form": "Call form",
+    "transcript": "Transcript",
+    "details": "Details",
+    "contacts": "Contacts"
   },
   "direction": {
     "inbound": "Inbound",

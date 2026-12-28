@@ -3,10 +3,12 @@
  * name/number stay visible, and "call back" prefills rather than dials.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { InboundMessage } from '@/lib/api/voice';
+import { useSession } from '@/stores/session';
+import { testIdentity } from '@/test/identity';
 
 const markRead = vi.fn();
 
@@ -152,6 +154,24 @@ describe('messages inbox', () => {
       expect(screen.getByTestId('message-drawer')).toHaveTextContent('Anna Weber');
     } finally {
       MESSAGES.unshift(read);
+    }
+  });
+
+  it('closes the message and its call form when someone else is signed in', async () => {
+    useSession.setState({ identity: testIdentity() });
+    const user = userEvent.setup();
+    renderInbox();
+    await user.click(screen.getAllByTestId('message-row')[0]);
+    await user.click(await screen.findByTestId('message-call-back'));
+    // Another tab signed in as Bob: Alice's message is not in his answer.
+    const [hers] = MESSAGES.splice(0, 1);
+    try {
+      act(() => useSession.setState({ identity: testIdentity({ id: 'bob', displayName: 'Bob' }) }));
+      expect(screen.queryByTestId('message-drawer')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('start-call-modal')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Anna Weber/)).not.toBeInTheDocument();
+    } finally {
+      MESSAGES.unshift(hers);
     }
   });
 });

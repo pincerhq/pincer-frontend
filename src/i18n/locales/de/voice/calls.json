@@ -38,7 +38,17 @@
     "intent": "Anliegen",
     "duration": "Dauer",
     "appointment": "Termin",
-    "attention": "Braucht Sie"
+    "attention": "Braucht Sie",
+    "status": "Status",
+    "latency": "Latenz",
+    "cost": "Kosten"
+  },
+  "panes": {
+    "call": "Anrufansicht",
+    "form": "Anrufformular",
+    "transcript": "Verlauf",
+    "details": "Details",
+    "contacts": "Kontakte"
   },
   "direction": {
     "inbound": "Eingehend",

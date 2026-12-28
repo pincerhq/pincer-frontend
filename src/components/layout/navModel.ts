@@ -50,6 +50,14 @@ const MAIN_GROUPS: { key: 'workers' | 'apps'; items: MainItem[] }[] = [
   { key: 'apps', items: [{ key: 'telephony', url: '/telephony', icon: Phone, section: 'telephony' }] },
 ];
 
+/** Company Brain's submenu; Telephony's is in `telephonyNav`. */
+const COMPANY_ITEMS = [
+  { key: 'search', path: '/company-brain', icon: Search },
+  { key: 'memory', path: '/company-brain/memory', icon: Database },
+  { key: 'documents', path: '/company-brain/documents', icon: FileText },
+  { key: 'sync', path: '/company-brain/sync', icon: RefreshCw },
+] as const;
+
 const isUnder = (pathname: string, url: string) => pathname === url || pathname.startsWith(`${url}/`);
 
 export function useMainGroups() {
@@ -79,13 +87,6 @@ export interface SubMenuGroup {
   label?: string;
   items: SubMenuItem[];
 }
-
-const COMPANY_ITEMS = [
-  { key: 'search', path: '/company-brain', icon: Search },
-  { key: 'memory', path: '/company-brain/memory', icon: Database },
-  { key: 'documents', path: '/company-brain/documents', icon: FileText },
-  { key: 'sync', path: '/company-brain/sync', icon: RefreshCw },
-] as const;
 
 /** A section's submenu; on a page without one, `null` gives none. */
 export function useSubMenuGroups(section: SectionKey | null): SubMenuGroup[] {

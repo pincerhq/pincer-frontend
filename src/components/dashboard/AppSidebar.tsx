@@ -105,86 +105,89 @@ export function AppSidebar() {
   const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen;
 
   return (
-    <Sidebar className="border-r" collapsible="icon">
-      {isMobile ? (
-        <>
-          <MobileNavDrawer />
-          <MobileAccountMenu items={accountItems} userLabel={userLabel} avatar={avatar} />
-        </>
-      ) : (
-        <>
-          <SidebarHeader className={cn('items-center py-3', expanded && 'flex-row justify-between pl-4 pr-2')}>
-            {expanded && (
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[color:var(--ink)]">
-                  <Brain className="h-3 w-3 text-[color:var(--on-ink)]" aria-hidden="true" />
+    <>
+      <Sidebar className="border-r" collapsible="icon">
+        {isMobile ? (
+          <>
+            <MobileNavDrawer />
+            <MobileAccountMenu items={accountItems} userLabel={userLabel} avatar={avatar} />
+          </>
+        ) : (
+          <>
+            <SidebarHeader className={cn('items-center py-3', expanded && 'flex-row justify-between pl-4 pr-2')}>
+              {expanded && (
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-[color:var(--ink)]">
+                    <Brain className="h-3 w-3 text-[color:var(--on-ink)]" aria-hidden="true" />
+                  </div>
+                  <span className="plat-display truncate text-[15px] text-[color:var(--ink)]">3Days.ai</span>
                 </div>
-                <span className="plat-display truncate text-[15px] text-[color:var(--ink)]">3Days.ai</span>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-expanded={expanded}
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[color:var(--text-4)] transition-colors hover:bg-accent hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
-            >
-              <ToggleIcon className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </SidebarHeader>
-          <SidebarContent>
-            {groups.map((group) => (
-              <SidebarGroup key={group.key}>
-                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map(({ key, label, url, icon: Icon, active }) => (
-                      <SidebarMenuItem key={key}>
-                        <SidebarMenuButton asChild isActive={active} tooltip={expanded ? undefined : label}>
-                          <Link to={url}>
-                            <Icon className="h-4 w-4" />
-                            <span>{label}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
-          </SidebarContent>
-        </>
-      )}
-
-      {!isMobile && <SidebarFooter className={cn('border-t border-[color:var(--line-soft)] py-3', expanded ? 'px-3' : 'px-0')}>
-        <div className={cn('flex items-center gap-1', !expanded && 'justify-center')}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                // Collapsed, only the initials show: the button still carries the name.
-                aria-label={expanded ? undefined : userLabel}
-                title={expanded ? undefined : userLabel}
-                className={cn(
-                  'flex items-center hover:translate-y-0 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]',
-                  // A circle just around the avatar, so hover and focus follow its shape.
-                  expanded ? 'gap-2 px-2' : 'my-2 h-8 w-8 shrink-0 justify-center p-0',
-                )}
+              )}
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-expanded={expanded}
+                aria-label={toggleLabel}
+                title={toggleLabel}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[color:var(--text-4)] transition-colors hover:bg-accent hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
               >
-                {avatar}
-                {expanded && (
-                  <span className="text-sm text-[color:var(--text-1)] truncate max-w-[120px]">{userLabel}</span>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align={expanded ? "end" : "center"} className="w-64 bg-[color:var(--paper)] border shadow-lg">
-              {accountItems.map((item) => <AccountMenuItem key={item.key} item={item} />)}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </SidebarFooter>}
+                <ToggleIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </SidebarHeader>
+            <SidebarContent>
+              {groups.map((group) => (
+                <SidebarGroup key={group.key}>
+                  <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {group.items.map(({ key, label, url, icon: Icon, active }) => (
+                        <SidebarMenuItem key={key}>
+                          <SidebarMenuButton asChild isActive={active} tooltip={expanded ? undefined : label}>
+                            <Link to={url}>
+                              <Icon className="h-4 w-4" />
+                              <span>{label}</span>
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              ))}
+            </SidebarContent>
+          </>
+        )}
+
+        {!isMobile && <SidebarFooter className={cn('border-t border-[color:var(--line-soft)] py-3', expanded ? 'px-3' : 'px-0')}>
+          <div className={cn('flex items-center gap-1', !expanded && 'justify-center')}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  // Collapsed, only the initials show: the button still carries the name.
+                  aria-label={expanded ? undefined : userLabel}
+                  title={expanded ? undefined : userLabel}
+                  className={cn(
+                    'flex items-center hover:translate-y-0 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]',
+                    // A circle just around the avatar, so hover and focus follow its shape.
+                    expanded ? 'gap-2 px-2' : 'my-2 h-8 w-8 shrink-0 justify-center p-0',
+                  )}
+                >
+                  {avatar}
+                  {expanded && (
+                    <span className="text-sm text-[color:var(--text-1)] truncate max-w-[120px]">{userLabel}</span>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align={expanded ? "end" : "center"} className="w-64 bg-[color:var(--paper)] border shadow-lg">
+                {accountItems.map((item) => <AccountMenuItem key={item.key} item={item} />)}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </SidebarFooter>}
+      </Sidebar>
+      {/* Beside the sidebar: on a phone its content goes away with the drawer. */}
       {accountPanels}
-    </Sidebar>
+    </>
   );
 }

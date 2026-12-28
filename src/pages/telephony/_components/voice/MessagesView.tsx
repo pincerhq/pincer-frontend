@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/pages/telephony/_lib/routes';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useVoiceT } from '@/i18n/voice';
+import { useSessionKey } from '@/stores/session';
 import { cn } from '@/lib/utils';
 
 function fmtWhen(iso: string): string {
@@ -231,7 +232,15 @@ function MessageDrawer({
   );
 }
 
+/**
+ * Keyed by session: an opened message is a copy outside the query cache, so
+ * when another tab signs in as someone else it has to go with the cache.
+ */
 export default function MessagesView() {
+  return <MessagesInbox key={useSessionKey()} />;
+}
+
+function MessagesInbox() {
   const tNav = useVoiceT('voice-nav');
   const { i18n } = useTranslation();
   const connected = useVoiceConnected();

@@ -64,6 +64,14 @@ const offScreen = (page: Page) =>
       .map((el) => `${el.tagName} ${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}`),
   );
 
+/** Fields iOS would zoom the page into: their text is smaller than 16 px. */
+const zoomingFields = (page: Page) =>
+  page.locator("input:not([type=checkbox], [type=radio], [type=file]), select, textarea").evaluateAll((els) =>
+    els
+      .filter((el) => el.getClientRects().length > 0 && parseFloat(getComputedStyle(el).fontSize) < 16)
+      .map((el) => `${el.tagName} ${el.getAttribute("aria-label") ?? el.id}`),
+  );
+
 async function openFilled(page: Page, route: string, more: Record<string, unknown> = {}) {
   await mockBackend(page, { ...FILLED, ...more });
   await loginAsOwner(page);
@@ -72,11 +80,12 @@ async function openFilled(page: Page, route: string, more: Record<string, unknow
 }
 
 for (const route of [...CORE, ...COMPANY]) {
-  test(`phone: ${route} keeps every control on the screen`, async ({ page }) => {
+  test(`phone: ${route} keeps every control on the screen, and no field zooms`, async ({ page }) => {
     await openFilled(page, route);
     await page.waitForLoadState("networkidle").catch(() => {});
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     expect(await offScreen(page)).toEqual([]);
+    expect(await zoomingFields(page)).toEqual([]);
   });
 }
 
@@ -133,7 +142,7 @@ test("phone: the call form fills the screen and keeps its main action in view", 
   const dialog = page.getByRole("dialog");
   const submit = dialog.getByRole("button", { name: "Call", exact: true });
   await expect(submit).toBeInViewport({ ratio: 0.99 });
-  await dialog.getByRole("button", { name: "Contacts", exact: true }).tap();
+  await dialog.getByRole("button", { name: "Kontakte", exact: true }).tap();
   await dialog.getByRole("button", { name: /Erika Muster/ }).tap();
   // Picking a contact fills the form and goes back to it.
   await expect(dialog.getByLabel("Number *")).toHaveValue("+4917112344521");
@@ -181,6 +190,20 @@ test("phone: the memory editor has the width of the screen, below the keys", asy
   expect((await page.getByLabel("Content").boundingBox())!.width).toBeGreaterThan(340);
 });
 
+test("phone: the profile keeps what was typed when the drawer behind it goes", async ({ page }) => {
+  await openFilled(page, "/telephony");
+  await page.getByRole("button", { name: "Menü öffnen" }).tap();
+  await page.getByRole("button", { name: /Alice/ }).tap();
+  await page.getByRole("button", { name: "Profil", exact: true }).tap();
+  const field = page.locator("#profile-current-password");
+  await field.fill("getippt");
+  expect(await zoomingFields(page)).toEqual([]);
+  // Turned on its side the phone is wide enough for the desktop menu: the drawer is gone.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator("[data-account-block]")).toHaveCount(0);
+  await expect(field).toHaveValue("getippt");
+});
+
 test("phone: the thread's menu opens on the screen, and so does what it leads to", async ({ page }) => {
   await openFilled(page, "/telephony/threads/th-1");
   await page.getByRole("button", { name: "Manage thread" }).tap();
@@ -205,7 +228,7 @@ test("phone: the live transcript is at the newest line after a look at the detai
   // The server's next answers carry 20 more lines.
   call.transcript = Array.from({ length: 50 }, (_, i) => line(i));
   await expect(dialog.getByText(/^Zeile 49:/)).toBeAttached({ timeout: 15_000 });
-  await dialog.getByRole("button", { name: "Transcript", exact: true }).tap();
+  await dialog.getByRole("button", { name: "Verlauf", exact: true }).tap();
   await expect(dialog.getByText(/^Zeile 49:/)).toBeInViewport();
 
   // Someone reading further up stays where they are.
@@ -216,28 +239,31 @@ test("phone: the live transcript is at the newest line after a look at the detai
   await expect(dialog.getByText(/^Zeile 0:/)).toBeInViewport();
 });
 
-test("phone: a refused call shows its error, whichever tab is open", async ({ page }) => {
+for (const { status, detail, field } of [
+  { status: 422, detail: "Der Auftrag ist zu ungenau.", field: true },
+  { status: 403, detail: "Diese Nummer möchte nicht angerufen werden.", field: false },
+]) test(`phone: a call refused with ${status} shows its error, whichever tab is open`, async ({ page }) => {
   await openFilled(page, "/telephony/planned");
   let answer = () => {};
   const asked = new Promise<void>((resolve) => (answer = resolve));
   await page.route("**/api/voice/calls", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     await asked;
-    return route.fulfill({ status: 422, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ detail: "Der Auftrag ist zu ungenau." }) });
+    return route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ detail }) });
   });
   await page.getByRole("button", { name: "New call" }).tap();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Number *").fill("+4917112344521");
   await dialog.getByLabel("Purpose *").fill("Bitte einen Termin für die Besprechung des Jahresabschlusses in der nächsten Woche vereinbaren.");
-  await dialog.getByRole("button", { name: "Contacts", exact: true }).tap();
+  await dialog.getByRole("button", { name: "Kontakte", exact: true }).tap();
   // The main action is there beside the contacts, too; what comes of it shows in the form.
   await dialog.getByRole("button", { name: "Call", exact: true }).tap();
   await expect(dialog.getByLabel("Purpose *")).toBeVisible();
-  await dialog.getByRole("button", { name: "Contacts", exact: true }).tap();
+  await dialog.getByRole("button", { name: "Kontakte", exact: true }).tap();
   await expect(dialog.getByLabel("Purpose *")).toBeHidden();
   answer();
-  await expect(dialog.getByText("Der Auftrag ist zu ungenau.").first()).toBeVisible();
-  await expect(dialog.getByLabel("Purpose *")).toBeFocused();
+  await expect(dialog.getByText(detail).first()).toBeVisible();
+  if (field) await expect(dialog.getByLabel("Purpose *")).toBeFocused();
 });
 
 test("phone: the operations view sorts its cards and counts its filters", async ({ page }) => {
@@ -245,13 +271,13 @@ test("phone: the operations view sorts its cards and counts its filters", async 
   await page.getByRole("button", { name: "All calls", exact: true }).tap();
   const cards = page.getByTestId("call-card");
   await expect(cards).toHaveCount(3);
-  await page.getByLabel("Sort by").selectOption("duration");
+  await page.getByLabel("Sortieren nach").selectOption("duration");
   await expect(cards.first()).toContainText("5:00");
-  await page.getByRole("button", { name: "Descending" }).tap();
+  await page.getByRole("button", { name: "Absteigend" }).tap();
   await expect(cards.last()).toContainText("5:00");
-  await page.getByRole("button", { name: "Filters", exact: true }).tap();
+  await page.getByRole("button", { name: "Filter", exact: true }).tap();
   await page.getByRole("button", { name: "outbound", exact: true }).tap();
   await expect(cards).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Filters, 1 active" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filter, 1 aktiv" })).toBeVisible();
   expect(await offScreen(page)).toEqual([]);
 });

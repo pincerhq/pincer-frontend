@@ -67,7 +67,7 @@ import EndCallButton from '@/components/voice/EndCallButton';
 import ListenIn from '@/components/voice/listen/ListenIn';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
-import { CALL_PANES, type CallPane } from '@/pages/telephony/_lib/callPanes';
+import { useCallPanes, type CallPane } from '@/pages/telephony/_lib/callPanes';
 import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import { cn } from '@/lib/utils';
 
@@ -377,6 +377,7 @@ export default function LiveCallModal({
 
   const isMobile = useIsMobile();
   const [pane, setPane] = useState<CallPane>('transcript');
+  const callPanes = useCallPanes();
 
   /**
    * Follow the conversation, but only while the reader is already at the
@@ -494,7 +495,7 @@ export default function LiveCallModal({
             <LiveApprovals callSid={call.call_sid} />
           </div>
         )}
-        <PaneSwitch label="Call view" panes={CALL_PANES} value={pane} onChange={setPane} />
+        <PaneSwitch {...callPanes} value={pane} onChange={setPane} />
 
         {/* Body: transcript + the rail that matters while it is talking */}
         <div className="flex min-h-0 flex-1">

@@ -1162,10 +1162,13 @@ button.plat-item:hover {
     position: absolute;
     inset: -10px 0;
   }
-  /* iOS zooms the page into any field whose text is smaller than this. */
-  .owner-app-touch input:not([type="checkbox"]):not([type="radio"]),
-  .owner-app-touch select,
-  .owner-app-touch textarea {
+}
+
+/* iOS zooms the page into any field whose text is smaller than this. `.plat` is every signed-in page;
+   dialogs and sheets are outside it, and there `.plat-field` and `.owner-app-touch` find the fields. */
+@media (max-width: 767px) {
+  :is(.plat, .owner-app-touch) :is(input:not([type="checkbox"], [type="radio"]), select, textarea),
+  :is(input, select, textarea).plat-field {
     font-size: 16px;
   }
 }

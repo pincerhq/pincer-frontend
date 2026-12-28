@@ -635,6 +635,8 @@ function HistorySection({
   // click away and remembers which one was last used.
   const [view, setView] = useState<HistoryView>(initialHistoryView);
   const isMobile = useIsMobile();
+  const tCalls = useVoiceT('voice-calls');
+  const tc = useVoiceT('voice-common');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [q, setQ] = useState('');
   const [threadlessOnly, setThreadlessOnly] = useState(false);
@@ -791,6 +793,7 @@ function HistorySection({
     setMinDur(0);
     setResult('all');
     setLanguage('all');
+    setIntent('all');
     setApptOnly(false);
     setThreadlessOnly(false);
     setSentiments([]);
@@ -828,13 +831,13 @@ function HistorySection({
 
   /** The table's sortable columns, for the cards that stand in for it on a phone. */
   const sortOptions: { key: SortKey; label: string }[] = [
-    { key: 'when', label: 'When' },
-    { key: 'direction', label: 'Direction' },
-    { key: 'number', label: 'Contact' },
-    { key: 'status', label: 'Status' },
-    ...(options.hasLatency ? [{ key: 'latency' as const, label: 'Latency' }] : []),
-    ...(options.hasCost ? [{ key: 'cost' as const, label: 'Cost' }] : []),
-    { key: 'duration', label: 'Duration' },
+    { key: 'when', label: tCalls('columns.time') },
+    { key: 'direction', label: tCalls('filters.direction') },
+    { key: 'number', label: tCalls('columns.contact') },
+    { key: 'status', label: tCalls('columns.status') },
+    ...(options.hasLatency ? [{ key: 'latency' as const, label: tCalls('columns.latency') }] : []),
+    ...(options.hasCost ? [{ key: 'cost' as const, label: tCalls('columns.cost') }] : []),
+    { key: 'duration', label: tCalls('columns.duration') },
   ];
 
   const SortHead = ({
@@ -951,11 +954,11 @@ function HistorySection({
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
-            aria-label={activeFilters > 0 ? `Filters, ${activeFilters} active` : undefined}
+            aria-label={activeFilters > 0 ? tCalls('filters.buttonActive', { count: activeFilters }) : undefined}
             className="flex h-11 items-center gap-1.5 rounded-full border border-[var(--line)] px-3 text-xs font-medium text-[var(--text-2)] md:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Filters
+            {tCalls('filters.button')}
             {activeFilters > 0 && (
               <span className="rounded-full bg-[var(--ink)] px-1.5 text-xs text-[var(--paper)]">{activeFilters}</span>
             )}
@@ -1158,7 +1161,7 @@ function HistorySection({
                   setSortAsc(next.direction === 'asc');
                   setPage(1);
                 }}
-                labels={{ sort: 'Sort by', ascending: 'Ascending', descending: 'Descending' }}
+                labels={{ sort: tc('table.sort'), ascending: tc('table.ascending'), descending: tc('table.descending') }}
                 className="mb-3"
               />
               <ul className="space-y-2">
