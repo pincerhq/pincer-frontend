@@ -72,11 +72,12 @@ class FakeRecognition {
 }
 const last = () => FakeRecognition.instances.at(-1)!;
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Chat } = await import('@/pages/Chat');
 
 const ui = () => (
   <MemoryRouter initialEntries={['/chat']}>
-    <Chat />
+    <AppFrame><Chat /></AppFrame>
   </MemoryRouter>
 );
 const box = () => screen.getByRole('textbox') as HTMLTextAreaElement;

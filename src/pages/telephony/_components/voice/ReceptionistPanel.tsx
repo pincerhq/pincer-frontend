@@ -53,7 +53,7 @@ function ProfileCard({ profile }: { profile: BusinessProfile }) {
   const hours = todayHoursLabel(profile.hours ?? {}, profile.timezone);
 
   return (
-    <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-5">
+    <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-4 md:p-5">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="plat-eyebrow">Receptionist</p>
@@ -135,7 +135,7 @@ function StatsStrip() {
   const intentTotal = INBOUND_INTENTS.reduce((n, k) => n + (data?.intents?.[k] ?? 0), 0);
 
   return (
-    <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-5">
+    <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-4 md:p-5">
       <div className="mb-4 flex items-center gap-3">
         <p className="plat-eyebrow">Inbound</p>
         <div className="ml-auto flex rounded-full border border-[var(--line)] p-0.5">
@@ -276,7 +276,7 @@ function BlocklistSection() {
   const error = localError ?? (add.isError ? add.error?.message : null);
 
   return (
-    <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-5">
+    <div className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-4 md:p-5">
       <p className="plat-eyebrow mb-3 flex items-center gap-1.5">
         <ShieldBan className="h-3.5 w-3.5" /> Blocked callers
       </p>

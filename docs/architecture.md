@@ -30,6 +30,7 @@ src/
 ├── components/
 │   ├── ui/                  # shadcn/ui primitives (40+ components)
 │   ├── dashboard/           # Dashboard-only components
+│   ├── layout/              # Frame of the signed-in pages: menus, page header and body
 │   ├── Header.tsx           # Global marketing nav
 │   ├── Footer.tsx           # Global footer
 │   ├── ProtectedRoute.tsx   # Auth guard wrapper
@@ -74,7 +75,7 @@ The app is split into two distinct zones:
 ### 2. Dashboard (protected)
 
 - Requires a signed-in Pincer session (`useSession().connected`, see `docs/app/login.md`)
-- Uses `AppSidebar.tsx` layout
+- Share one frame, `components/layout/AppShell.tsx` (a layout route): `AppSidebar.tsx` stays mounted while pages change, and each page scrolls its own column
 - Covers core product features: AI Agents, Staff, Teams, Workflows, Integrations, Chat, Tasks, etc.
 - Purpose: product functionality
 

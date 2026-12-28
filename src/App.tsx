@@ -14,6 +14,9 @@ import { SIGNUP_ALLOWED } from './lib/signup';
 const Signup = SIGNUP_ALLOWED ? lazy(() => import('./pages/Signup')) : null;
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 
+// The frame of every signed-in page; lazy so the sign-in screens do without it.
+const AppShell = lazy(() => import('./components/layout/AppShell'));
+
 // Platform screens that read endpoints the backend actually serves:
 // /api/{status,costs,audit,skills,schedules,conversations,integrations,chat}.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -32,17 +35,6 @@ const TelephonyHome = lazy(() => import('./pages/telephony/TelephonyHome'));
 import VoiceApprovalHost from './components/voice/VoiceApprovalHost';
 import { ROUTES as VOICE_ROUTES, TELEPHONY_STATIC_PATHS } from './pages/telephony/_lib/routes';
 const OwnerLoginPage = lazy(() => import('./pages/telephony/OwnerLoginPage'));
-
-/** Wraps a lazy screen in the protected shell with a matching fallback line. */
-function Protected({ children, label }: { children: React.ReactNode; label?: string }) {
-  return (
-    <ProtectedRoute>
-      <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-gray-400">{label ?? ''}</div>}>
-        {children}
-      </Suspense>
-    </ProtectedRoute>
-  );
-}
 
 /** Call reports already sent link to LEGACY_THREAD; they land on the thread's page. */
 function OldThreadLink() {
@@ -64,36 +56,31 @@ function App() {
             {Signup && <Route path="/signup" element={<Signup />} />}
             <Route path="/forgot-password" element={<ForgotPassword />} />
 
-            {/* Protected routes — require authentication, use platform layout */}
-            <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
-            {/* Company Brain — driven by /api/integrations, /api/chat/message and /api/storage */}
-            {(['', '/memory', '/documents', '/sync'] as const).map((sub) => (
-              <Route key={sub} path={`/company-brain${sub}`} element={<Protected><CompanyHome /></Protected>} />
-            ))}
-            <Route path="/chat" element={<Protected><Chat /></Protected>} />
-            <Route path="/tasks" element={<Protected><Tasks /></Protected>} />
-            <Route path="/integrations" element={<Protected><IntegrationsPage /></Protected>} />
-            {/* Application settings: admins only; AdminRoute waits for the admin flag. */}
-            <Route path="/settings" element={<Protected><AdminRoute><AppSettingsPage /></AdminRoute></Protected>} />
-
             {/* Owner login (FE1): creates the session, so it lives outside ProtectedRoute */}
-            <Route
-              path={VOICE_ROUTES.LOGIN}
-              element={
-                <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-gray-400" />}>
-                  <OwnerLoginPage />
-                </Suspense>
-              }
-            />
+            <Route path={VOICE_ROUTES.LOGIN} element={<OwnerLoginPage />} />
             {/* The telephony "Assistant" entry used to re-mount Chat here; old links land on Chat itself. */}
             <Route path="/telephony/assistant" element={<Navigate to="/chat" replace />} />
-            {/* Telephony / owner app — static paths come from _lib/routes.ts (FE0) */}
-            {TELEPHONY_STATIC_PATHS.map((path) => (
-              <Route key={path} path={path} element={<Protected label="Loading Telephony…"><TelephonyHome /></Protected>} />
-            ))}
-            <Route path="/telephony/calls/:callSid" element={<Protected label="Loading call…"><TelephonyHome /></Protected>} />
-            <Route path="/telephony/threads/:threadId" element={<Protected label="Loading thread…"><TelephonyHome /></Protected>} />
             <Route path={VOICE_ROUTES.LEGACY_THREAD} element={<OldThreadLink />} />
+
+            {/* Signed-in pages: one gate and one frame around all of them */}
+            <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              {/* Company Brain — driven by /api/integrations, /api/chat/message and /api/storage */}
+              {(['', '/memory', '/documents', '/sync'] as const).map((sub) => (
+                <Route key={sub} path={`/company-brain${sub}`} element={<CompanyHome />} />
+              ))}
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/tasks" element={<Tasks />} />
+              <Route path="/integrations" element={<IntegrationsPage />} />
+              {/* Application settings: admins only; AdminRoute waits for the admin flag. */}
+              <Route path="/settings" element={<AdminRoute><AppSettingsPage /></AdminRoute>} />
+              {/* Telephony / owner app — static paths come from _lib/routes.ts (FE0) */}
+              {TELEPHONY_STATIC_PATHS.map((path) => (
+                <Route key={path} path={path} element={<TelephonyHome />} />
+              ))}
+              <Route path="/telephony/calls/:callSid" element={<TelephonyHome />} />
+              <Route path="/telephony/threads/:threadId" element={<TelephonyHome />} />
+            </Route>
 
             {/* 404 */}
             <Route path="*" element={<NotFound />} />

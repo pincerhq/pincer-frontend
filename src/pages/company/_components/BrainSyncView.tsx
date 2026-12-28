@@ -7,9 +7,13 @@ import { useState } from 'react';
 import { Loader2, RefreshCw, TerminalSquare } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { checkBrainSync } from '@/lib/api/company';
+import { PageBody } from '@/components/layout/PageBody';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { useToast } from '@/hooks/use-toast';
 
 export default function BrainSyncView() {
+  const tNav = useVoiceT('voice-nav');
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<string | null>(null);
@@ -34,14 +38,12 @@ export default function BrainSyncView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line-soft)] px-6 pb-5 pt-5">
-        <div>
-          <p className="plat-crumb mb-1.5 text-[12px] text-[var(--text-4)]">3days.company</p>
-          <h1 className="text-[26px] leading-tight text-[var(--ink)]">Sync</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-4)]">
-            The background loop that keeps the index in step with the documents folder
-          </p>
-        </div>
+      <PageHeader
+        band
+        crumb="3days.company"
+        title={tNav('company.sync')}
+        description={tNav('pages.sync')}
+        actions={
         <button
           type="button"
           onClick={run}
@@ -51,9 +53,10 @@ export default function BrainSyncView() {
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
           {busy ? 'Checking…' : 'Run health check'}
         </button>
-      </div>
+        }
+      />
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <PageBody>
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <Card className="rounded-[14px] border-[var(--line-soft)] bg-[color:var(--paper)] p-5 shadow-none lg:col-span-2">
             <p className="plat-eyebrow mb-2.5 flex items-center gap-1.5">
@@ -84,7 +87,7 @@ export default function BrainSyncView() {
             </div>
           </Card>
         </div>
-      </div>
+      </PageBody>
     </div>
   );
 }

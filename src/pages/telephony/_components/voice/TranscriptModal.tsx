@@ -20,11 +20,15 @@ import {
   FileJson,
   Inbox,
   Search,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCallDetail, type TranscriptLine } from '@/lib/api/voice';
+import { PaneSwitch } from '@/pages/telephony/_components/shared/PaneSwitch';
+import { useCallPanes, type CallPane } from '@/pages/telephony/_lib/callPanes';
+import { PHONE_DIALOG } from '@/pages/telephony/_lib/phoneDialog';
 import CallOutcomePanel, { parseOutcome } from '@/pages/telephony/_components/voice/CallOutcomePanel';
 import AppointmentPanel from '@/pages/telephony/_components/voice/AppointmentPanel';
 import LatencyPanel from '@/pages/telephony/_components/voice/LatencyPanel';
@@ -124,6 +128,10 @@ export default function TranscriptModal({
   const [showTimes, setShowTimes] = useState(true);
   const [showConfidence, setShowConfidence] = useState(false);
   const [copiedLine, setCopiedLine] = useState<number | null>(null);
+  // Phones only: which half is on screen, and whether the tools are unfolded.
+  const [pane, setPane] = useState<CallPane>('transcript');
+  const callPanes = useCallPanes();
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   const lines = useMemo(() => {
     if (!d) return [];
@@ -174,7 +182,7 @@ export default function TranscriptModal({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        className="flex h-[92vh] w-[94vw] max-w-[1500px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1500px]"
+        className={cn('flex h-[92vh] w-[94vw] max-w-[1500px] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1500px]', PHONE_DIALOG)}
         // ←/→ walk the thread while the panel has focus (§4.2). Typing in the
         // search box must still move the caret, not the call.
         onKeyDown={(e) => {
@@ -192,16 +200,16 @@ export default function TranscriptModal({
         }}
       >
         {/* Header */}
-        <div className="border-b border-[var(--line-soft)] px-6 py-4">
+        <div className="border-b border-[var(--line-soft)] px-4 py-3 md:px-6 md:py-4">
           {threadNav && (
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <div className="mb-1.5 flex flex-wrap items-center gap-2 pr-10">
               <Link
                 to={`/telephony/threads/${encodeURIComponent(threadNav.threadId)}`}
                 className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--text-3)] transition-colors hover:text-[var(--ink)]"
                 title={`Open thread: ${threadNav.subject}`}
               >
                 <span aria-hidden="true">🧵</span>
-                <span className="max-w-[420px] truncate underline decoration-dotted">{threadNav.subject}</span>
+                <span className="max-w-[min(420px,60vw)] truncate underline decoration-dotted">{threadNav.subject}</span>
               </Link>
               <span className="text-xs text-[var(--text-5)]">
                 · call {threadNav.index}/{threadNav.total}
@@ -211,7 +219,7 @@ export default function TranscriptModal({
                   type="button"
                   onClick={threadNav.onPrev}
                   disabled={!threadNav.onPrev}
-                  className="rounded-full border border-[var(--line)] p-1 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)] disabled:opacity-40"
+                  className="flex items-center justify-center rounded-full border border-[var(--line)] p-1 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)] disabled:opacity-40 max-md:w-11"
                   aria-label="Previous call in thread"
                   title="Previous call in thread (←)"
                 >
@@ -221,7 +229,7 @@ export default function TranscriptModal({
                   type="button"
                   onClick={threadNav.onNext}
                   disabled={!threadNav.onNext}
-                  className="rounded-full border border-[var(--line)] p-1 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)] disabled:opacity-40"
+                  className="flex items-center justify-center rounded-full border border-[var(--line)] p-1 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)] disabled:opacity-40 max-md:w-11"
                   aria-label="Next call in thread"
                   title="Next call in thread (→)"
                 >
@@ -230,7 +238,7 @@ export default function TranscriptModal({
               </span>
             </div>
           )}
-          <DialogTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-base font-semibold text-[var(--ink)]">
+          <DialogTitle className="flex flex-wrap items-baseline pr-10 gap-x-3 gap-y-1 text-base font-semibold text-[var(--ink)]">
             Transcript
             <span className="font-mono text-xs font-normal text-[var(--text-5)]">{callSid}</span>
           </DialogTitle>
@@ -281,15 +289,22 @@ export default function TranscriptModal({
           )}
         </div>
 
+        <PaneSwitch {...callPanes} value={pane} onChange={setPane} />
+
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_2%,transparent)] px-6 py-2.5">
-          <div className="relative">
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-2 border-b border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_2%,transparent)] px-4 py-2.5 md:px-6',
+            pane !== 'transcript' && 'max-md:hidden',
+          )}
+        >
+          <div className="relative max-md:min-w-0 max-md:flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-5)]" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search transcript…"
-              className="h-8 w-72 bg-[var(--paper)] pl-8 text-xs"
+              className="h-8 w-full bg-[var(--paper)] pl-8 text-xs max-md:h-11 md:w-72"
             />
             {query && (
               <button
@@ -302,12 +317,23 @@ export default function TranscriptModal({
               </button>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => setToolsOpen((v) => !v)}
+            aria-expanded={toolsOpen}
+            aria-label="Transcript tools"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper)] text-[var(--text-3)] md:hidden"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
           {matchCount !== null && (
             <span className="text-[11px] text-[var(--text-5)]">
               {matchCount} {matchCount === 1 ? 'match' : 'matches'}
             </span>
           )}
 
+          {/* Search is always at hand; on a phone the rest unfolds. */}
+          <div className={cn('contents', !toolsOpen && 'max-md:hidden')}>
           <div className="flex items-center rounded-full border border-[var(--line)] bg-[var(--paper)] p-0.5">
             {speakerPills.map((p) => (
               <button
@@ -343,7 +369,7 @@ export default function TranscriptModal({
             confidence
           </label>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 md:ml-auto">
             <button
               type="button"
               onClick={copyAll}
@@ -366,12 +392,13 @@ export default function TranscriptModal({
               <FileJson className="h-3 w-3" /> .json
             </button>
           </div>
+          </div>
         </div>
 
         {/* Body */}
         <div className="flex min-h-0 flex-1">
           {/* Transcript */}
-          <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-8 py-5">
+          <div className={cn('min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 md:px-8 md:py-5', pane !== 'transcript' && 'max-md:hidden')}>
             {isLoading && <div className="text-sm text-[var(--text-5)]">Loading…</div>}
             {d && lines.length === 0 && (
               <div className="text-sm text-[var(--text-5)]">
@@ -390,7 +417,7 @@ export default function TranscriptModal({
                 return (
                 <div
                   key={t.index}
-                  className="group -mx-2 flex items-start gap-3 rounded-[8px] px-2 py-0.5 transition-colors hover:bg-[var(--sand)]"
+                  className="group -mx-2 flex items-start gap-x-3 max-md:flex-wrap rounded-[8px] px-2 py-0.5 transition-colors hover:bg-[var(--sand)]"
                 >
                   {showTimes && (
                     <span className="w-[72px] shrink-0 pt-0.5 font-mono text-[10px] text-[var(--text-5)]">
@@ -409,7 +436,7 @@ export default function TranscriptModal({
                   >
                     {t.speaker}
                   </span>
-                  <div className="min-w-0 flex-1 break-words">
+                  <div className="min-w-0 flex-1 break-words max-md:basis-full">
                     <span
                       className={cn(
                         'text-sm leading-relaxed',
@@ -434,7 +461,7 @@ export default function TranscriptModal({
                     <button
                       type="button"
                       onClick={() => copyLine(t)}
-                      className="ml-1.5 inline-flex translate-y-0.5 rounded p-0.5 text-[var(--text-5)] opacity-0 transition-opacity hover:bg-[var(--sand-deep)] hover:text-[var(--text-3)] focus-visible:opacity-100 group-hover:opacity-100"
+                      className="ml-1.5 inline-flex max-md:hidden translate-y-0.5 rounded p-0.5 text-[var(--text-5)] opacity-0 transition-opacity hover:bg-[var(--sand-deep)] hover:text-[var(--text-3)] focus-visible:opacity-100 group-hover:opacity-100"
                       aria-label="Copy line"
                     >
                       {copiedLine === t.index ? (
@@ -454,7 +481,12 @@ export default function TranscriptModal({
               agent was told, how it went, what came of it, and what it cost.
               The transcript on the left is the evidence for all of it. */}
           {d && (
-            <aside className="plat-scroll-y w-[360px] shrink-0 overflow-y-auto overflow-x-hidden border-l border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_1.5%,transparent)] px-4 py-4">
+            <aside
+              className={cn(
+                'plat-scroll-y w-full overflow-y-auto overflow-x-hidden border-[var(--line-soft)] bg-[color:color-mix(in_srgb,var(--ink)_1.5%,transparent)] px-4 py-4 md:w-[360px] md:shrink-0 md:border-l',
+                pane !== 'details' && 'max-md:hidden',
+              )}
+            >
               <BriefingPanel call={d} />
               <AnalyticsPanel call={d} />
               <CallOutcomePanel detail={d} />

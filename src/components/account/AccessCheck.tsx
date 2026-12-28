@@ -12,8 +12,8 @@ export function AccessCheck({ failed }: { failed: boolean }) {
 
   if (state !== "waiting") return <AccessError retrying={state === "retrying"} onRetry={retry} />;
   return (
-    <main className="flex min-h-screen items-center justify-center text-sm text-[var(--text-4)]">
+    <div className="flex flex-1 items-center justify-center text-sm text-[var(--text-4)]">
       <p role="status">{t("page.checking")}</p>
-    </main>
+    </div>
   );
 }

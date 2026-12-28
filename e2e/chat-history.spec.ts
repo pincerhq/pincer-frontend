@@ -97,7 +97,7 @@ test.describe("desktop", () => {
     const menu = (await page.locator("[data-sidebar='sidebar']").boundingBox())!;
     expect((await aside.boundingBox())!.x).toBeGreaterThanOrEqual(Math.floor(menu.x + menu.width) - 1);
 
-    await page.getByText("3Days.ai").click();
+    await page.getByRole("button", { name: "Hauptmenü einklappen" }).click();
     await expect(page.locator("[data-state='collapsed']").first()).toBeAttached();
     await expect(aside).toBeVisible();
   });

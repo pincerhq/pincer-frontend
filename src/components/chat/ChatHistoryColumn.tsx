@@ -1,6 +1,6 @@
 /**
  * The chat page's History: a column of its own between the app sidebar and
- * the chat, like the Company Brain column (src/pages/company/CompanyHome.tsx).
+ * the chat, like the Company Brain column (src/components/layout/SectionLayout.tsx).
  * At phone width the column would leave the chat no room, so it is hidden and
  * the same panel opens as a slide-over from the top bar instead.
  *
@@ -12,6 +12,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { startOfTomorrow } from 'date-fns';
 import { MessageSquare, Pencil, X } from 'lucide-react';
+import { SubMenuColumn } from '@/components/layout/SectionLayout';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -75,12 +76,7 @@ export function ChatHistoryColumn({ mobileOpen, onMobileOpenChange, ...props }: 
 
   return (
     <>
-      <aside
-        aria-label={t('history.open')}
-        className="hidden h-full w-60 shrink-0 flex-col overflow-hidden border-r border-[color:var(--line-soft)] md:flex"
-      >
-        {panel()}
-      </aside>
+      <SubMenuColumn label={t('history.open')}>{panel()}</SubMenuColumn>
       {/* Only at phone width; `&& isMobile` also hides it on the render before the reset above. */}
       <Sheet open={mobileOpen && isMobile} onOpenChange={onMobileOpenChange}>
         <SheetContent

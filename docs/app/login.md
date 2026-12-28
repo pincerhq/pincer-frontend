@@ -72,7 +72,7 @@ Known limit: a **duplicated tab that is not remembered** copies `sessionStorage`
 
 ## Changing the password
 
-The **Profile** entry in the user menu (platform sidebar, owner-app rail and the phone "More" sheet) opens `src/components/account/ProfilePanel.tsx`: name and email read-only, and a form with current password, new password and confirmation.
+The **Profile** entry in the user menu (at the foot of the main menu) opens `src/components/account/ProfilePanel.tsx`: name and email read-only, and a form with current password, new password and confirmation.
 
 - `PUT /api/identity/me/password` (Bearer) takes `{current_password, new_password}`. The confirmation is compared in the browser only.
 - The only rule is length, 8 to 256 characters (`PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH` in `src/lib/api/auth.ts`, mirroring the API).

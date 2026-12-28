@@ -22,7 +22,6 @@
  * exact command instead of a Connect button that could not work.
  */
 import { useState } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
 import {
   ArrowUpRight,
   Blocks,
@@ -39,7 +38,6 @@ import {
 } from 'lucide-react';
 import { PlatformShell } from '@/components/dashboard/PlatformShell';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { queryClient } from '@/lib/queryClient';
 import { isConnected } from '@/lib/pincerClient';
 import {
   AUTHORIZABLE,
@@ -48,6 +46,7 @@ import {
   useIntegrations,
   type IntegrationEntry,
 } from '@/lib/api/integrations';
+import { useVoiceT } from '@/i18n/voice';
 import { useToast } from '@/hooks/use-toast';
 import '@/styles/platform.css';
 
@@ -375,7 +374,8 @@ function DetailModal({ slug, onClose }: { slug: string; onClose: () => void }) {
 
 // ── Page ─────────────────────────────────────────────────────────────
 
-const IntegrationsInner = () => {
+const IntegrationsPage = () => {
+  const tNav = useVoiceT('voice-nav');
   const connected = isConnected();
   const { data, isLoading, refetch, isFetching } = useIntegrations();
   const [detailSlug, setDetailSlug] = useState<string | null>(null);
@@ -387,8 +387,8 @@ const IntegrationsInner = () => {
   return (
     <PlatformShell
       crumb="3days.integrations"
-      title="Integrations"
-      description="Everything your agent can reach, and where each one stands"
+      title={tNav('apps.integrations')}
+      description={tNav('pages.integrations')}
       contentClassName="max-w-5xl"
       actions={
         <button
@@ -461,11 +461,5 @@ const IntegrationsInner = () => {
     </PlatformShell>
   );
 };
-
-const IntegrationsPage = () => (
-  <QueryClientProvider client={queryClient}>
-    <IntegrationsInner />
-  </QueryClientProvider>
-);
 
 export default IntegrationsPage;

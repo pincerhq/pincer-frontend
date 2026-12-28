@@ -66,7 +66,7 @@ describe('Language picker in the platform sidebar', () => {
     await user.keyboard('{ArrowRight}');
     expect(await screen.findByRole('menuitemradio', { name: 'Deutsch' })).toBeChecked();
     // Only what the app is translated into.
-    expect(screen.getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual(['Deutsch', 'Englisch']);
+    expect(screen.getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual(['Englisch', 'Deutsch']);
 
     screen.getByRole('menuitemradio', { name: 'Englisch' }).focus();
     await user.keyboard('{Enter}');

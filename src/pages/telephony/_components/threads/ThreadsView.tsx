@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { useThreads, type Thread, type ThreadStatus } from '@/lib/api/voice';
 import { ExpiredDot, ThreadGlyph, ThreadStatusChip } from './ThreadBits';
@@ -83,8 +84,40 @@ function ThreadRow({ thread, onOpen }: { thread: Thread; onOpen: () => void }) {
   );
 }
 
+/** The same row on a phone, where a 720 px table does not fit. */
+function ThreadCard({ thread, onOpen }: { thread: Thread; onOpen: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        data-testid="thread-card"
+        className="block w-full rounded-[12px] border border-[var(--line)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+      >
+        <span className="flex items-start gap-1.5">
+          <ThreadGlyph className="mt-0.5 shrink-0 text-[11px]" />
+          <span className="min-w-0 flex-1 break-words text-sm font-medium text-[var(--ink)]">{thread.subject}</span>
+          <ExpiredDot count={expiredCount(thread)} className="mt-1.5 shrink-0" />
+          <ThreadStatusChip status={thread.status} />
+        </span>
+        {thread.state_line && (
+          <span className="mt-1 line-clamp-2 text-xs text-[var(--text-3)]">{thread.state_line}</span>
+        )}
+        <span className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--text-3)]">
+          <span>{thread.contact_name || thread.contact_number || '—'}</span>
+          <span>
+            {thread.call_count} call{thread.call_count === 1 ? '' : 's'}
+          </span>
+          <span>{fmtRelative(thread.updated_at)}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
 export default function ThreadsView({ onShowAllCalls }: { onShowAllCalls?: () => void }) {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [filterId, setFilterId] = useState('active');
   const [q, setQ] = useState('');
   const [expiredOnly, setExpiredOnly] = useState(false);
@@ -112,18 +145,18 @@ export default function ThreadsView({ onShowAllCalls }: { onShowAllCalls?: () =>
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
+        <div className="relative max-md:w-full">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-5)]" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search subject or contact"
-            className="h-8 w-56 bg-[var(--paper)] pl-8 text-xs"
+            className="h-8 w-full bg-[var(--paper)] pl-8 md:w-56 text-xs"
             aria-label="Search threads"
           />
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.id}
@@ -154,7 +187,7 @@ export default function ThreadsView({ onShowAllCalls }: { onShowAllCalls?: () =>
         <button
           type="button"
           onClick={() => void refetch()}
-          className="ml-auto rounded-full border border-[var(--line)] p-1.5 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)]"
+          className="ml-auto rounded-full border border-[var(--line)] p-1.5 text-[var(--text-4)] transition-colors hover:bg-[var(--sand)] hover:text-[var(--ink)] max-md:flex max-md:w-11 max-md:items-center max-md:justify-center"
           aria-label="Refresh threads"
           title="Refresh"
         >
@@ -196,6 +229,12 @@ export default function ThreadsView({ onShowAllCalls }: { onShowAllCalls?: () =>
             promised, in one place. Threads appear as soon as the agent places or answers a call.
           </p>
         </div>
+      ) : isMobile ? (
+        <ul className="mt-3 space-y-2">
+          {threads.map((t) => (
+            <ThreadCard key={t.id} thread={t} onOpen={() => navigate(threadHref(t.id))} />
+          ))}
+        </ul>
       ) : (
         <div className="plat-scroll-x -mx-1 mt-3">
           <table className="w-full min-w-[720px] text-sm">

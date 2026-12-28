@@ -1141,8 +1141,8 @@ button.plat-item:hover {
 
 /* FE10 §1 mobile — ≥ 44 px touch targets for every actionable control in the owner app on phones.
    Scoped to the owner app's content column; desktop keeps the compact controls. */
-@media (max-width: 639px) {
-  .owner-app-touch button,
+@media (max-width: 767px) {
+  .owner-app-touch button:not([role="switch"]),
   .owner-app-touch [role="button"],
   .owner-app-touch [role="tab"],
   .owner-app-touch a[class*="rounded-"] {
@@ -1152,5 +1152,23 @@ button.plat-item:hover {
   .owner-app-touch input[type="radio"] {
     width: 22px;
     height: 22px;
+  }
+  /* A switch keeps its shape; the area around it takes the touch. */
+  .owner-app-touch [role="switch"] {
+    position: relative;
+  }
+  .owner-app-touch [role="switch"]::after {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+  }
+}
+
+/* iOS zooms the page into any field whose text is smaller than this. `.plat` is every signed-in page;
+   dialogs and sheets are outside it, and there `.plat-field` and `.owner-app-touch` find the fields. */
+@media (max-width: 767px) {
+  :is(.plat, .owner-app-touch) :is(input:not([type="checkbox"], [type="radio"]), select, textarea),
+  :is(input, select, textarea).plat-field {
+    font-size: 16px;
   }
 }

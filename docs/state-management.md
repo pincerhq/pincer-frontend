@@ -35,12 +35,13 @@ The context persists the theme choice to `localStorage` under the key `theme`.
 
 ### 4. Persisted State — `localStorage`
 
-Used for the session and theme preference. Keys:
+Used for the session, theme and menu preferences. Keys:
 
 | Key | Values | Description |
 |-----|--------|-------------|
 | `pincer.web.auth` | `{apiUrl, token, refreshToken, expiresAt, userId}` | The signed-in session. In `sessionStorage` by default, in `localStorage` only with "remember this device" |
 | `theme` | `"light"` / `"dark"` / `"system"` | Active theme |
+| `sidebar.collapsed` | `"1"` / `"0"` | Whether the main menu is collapsed on windows from 1024 px (`src/hooks/use-sidebar-open.ts`) |
 
 Never read or write `pincer.web.auth` directly: `src/lib/pincerClient.ts` owns the record and `useSession` (`src/stores/session.ts`) is the single source of truth for "is someone signed in".
 

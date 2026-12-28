@@ -21,7 +21,7 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     return <Navigate to={here ? `${login}?returnTo=${encodeURIComponent(here)}` : login} replace />;
   }
 
-  return <div className="platform min-h-screen">{children}</div>;
+  return <div className="platform min-h-dvh">{children}</div>;
 };
 
 export default ProtectedRoute;

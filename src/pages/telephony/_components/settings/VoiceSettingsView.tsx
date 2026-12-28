@@ -10,6 +10,9 @@
  */
 import { useTranslation } from 'react-i18next';
 import { Check, Cpu, Loader2, Plug, Radio, X } from 'lucide-react';
+import { PageBody } from '@/components/layout/PageBody';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -33,7 +36,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-5">
+    <section className="rounded-[14px] border border-[var(--line-soft)] bg-[var(--paper)] p-4 md:p-5">
       <div className="mb-3 flex flex-wrap items-baseline gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
           <Icon className="h-4 w-4 text-[var(--text-5)]" />
@@ -132,6 +135,7 @@ function TurnModelSetting() {
 }
 
 export default function VoiceSettingsView() {
+  const tNav = useVoiceT('voice-nav');
   const connected = useVoiceConnected();
   const { data: status } = useVoiceStatus();
   const { i18n } = useTranslation();
@@ -139,15 +143,14 @@ export default function VoiceSettingsView() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="border-b border-[var(--line-soft)] px-6 pb-4 pt-5">
-        <p className="plat-crumb" style={{ color: 'var(--text-4)' }}>
-          3days.telephony
-        </p>
-        <h1 className="mt-1 text-[26px] text-[var(--ink)]">Settings</h1>
-        <p className="mt-1 text-xs text-[var(--text-4)]">How this backend's voice stack is configured</p>
-      </div>
+      <PageHeader
+        band
+        crumb="3days.telephony"
+        title={tNav('items.advancedSettings')}
+        description={tNav('pages.advancedSettings')}
+      />
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-6" tabIndex={0}>
+      <PageBody className="space-y-4" tabIndex={0}>
         {!connected ? (
           <p className="text-sm text-[var(--text-4)]">
             Connect this browser to a Pincer backend to see its voice settings.
@@ -190,7 +193,7 @@ export default function VoiceSettingsView() {
             </Section>
           </>
         )}
-      </div>
+      </PageBody>
     </div>
   );
 }

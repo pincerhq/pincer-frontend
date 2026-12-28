@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useS
  * pre-paint script accepts the same values (it can't import this); the
  * themePreference parity test runs it against each one.
  */
-export const THEMES = ['light', 'dark', 'system'] as const;
+export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
 type ResolvedTheme = 'light' | 'dark';
 

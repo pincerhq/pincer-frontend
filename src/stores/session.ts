@@ -42,6 +42,9 @@ import { env } from "@/lib/env";
 
 export type VoiceLocale = "de" | "en";
 
+/** The languages the app is translated into, as every language picker offers them. */
+export const LOCALES: VoiceLocale[] = ["en", "de"];
+
 /** Phase 1: everyone is the owner. Phase 2 (C3) adds `staff`. */
 /** C3 roles: `owner`, `staff` (wire `viewer`), `admin` (operator acting as owner, impersonation audited). */
 export type Role = "owner" | "staff" | "admin";

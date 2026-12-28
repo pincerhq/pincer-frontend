@@ -1,6 +1,7 @@
 /**
  * DataTable (T-FE0.5): sortable columns, an optional filter bar slot, a
- * sticky header, and a card layout under `md` so lists stay usable at 390 px
+ * sticky header, and a card layout under `xl` (the page column
+ * beside two menus is narrow well past the phone) so lists stay usable at 390 px
  * (Block I rule 4). Server state stays outside — the table sorts what it is
  * given, and says nothing about what the server has not sent.
  *
@@ -12,6 +13,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SortControl, type SortControlLabels, type SortState } from "./sort-control";
 
 export interface DataTableColumn<Row> {
   key: string;
@@ -21,8 +23,8 @@ export interface DataTableColumn<Row> {
   /** Alignment for numbers. */
   align?: "left" | "right";
   className?: string;
-  /** Hide the column in the mobile card layout. */
-  hideOnMobile?: boolean;
+  /** Marks: in the card layout they sit at the title's right, without a label. */
+  marks?: boolean;
   /** Use as the card title on mobile. */
   primary?: boolean;
 }
@@ -30,6 +32,8 @@ export interface DataTableColumn<Row> {
 export interface DataTableLabels {
   empty: string;
   sortBy: (column: string) => string;
+  /** The card layout's sort control. */
+  cardSort: SortControlLabels;
 }
 
 export interface DataTableProps<Row> {
@@ -40,19 +44,21 @@ export interface DataTableProps<Row> {
   filterBar?: ReactNode;
   onRowClick?: (row: Row) => void;
   isRowActive?: (row: Row) => boolean;
-  defaultSort?: { key: string; direction: "asc" | "desc" };
+  defaultSort?: SortState;
   className?: string;
   /** Rendered instead of the empty label (e.g. an <EmptyState/>). */
   emptyState?: ReactNode;
 }
 
-type Direction = "asc" | "desc";
+type Direction = SortState["direction"];
 
 // Technical tokens, not copy — kept out of JSX so the i18n lint sees them as data.
 const ARIA_SORT: Record<Direction, "ascending" | "descending"> = { asc: "ascending", desc: "descending" };
 const ariaSortFor = (d: Direction | null): "ascending" | "descending" | "none" => (d ? ARIA_SORT[d] : "none");
 const BUTTON_TAG = "button" as const;
 const DIV_TAG = "div" as const;
+
+const headerText = <Row,>(col: DataTableColumn<Row>) => (typeof col.header === "string" ? col.header : col.key);
 
 export function DataTable<Row>({
   rows,
@@ -66,7 +72,7 @@ export function DataTable<Row>({
   className,
   emptyState,
 }: DataTableProps<Row>) {
-  const [sort, setSort] = useState<{ key: string; direction: Direction } | null>(defaultSort ?? null);
+  const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
 
   const sorted = useMemo(() => {
     if (!sort) return rows;
@@ -85,6 +91,8 @@ export function DataTable<Row>({
   };
 
   const primary = columns.find((c) => c.primary) ?? columns[0];
+  const marks = columns.filter((c) => c.marks);
+  const sortable = columns.filter((c) => c.sort).map((c) => ({ key: c.key, label: headerText(c) }));
   const clickable = Boolean(onRowClick);
 
   return (
@@ -96,7 +104,7 @@ export function DataTable<Row>({
       ) : (
         <>
           {/* Desktop: table with sticky header */}
-          <div className="hidden min-h-0 overflow-auto rounded-[14px] border border-[var(--line)] md:block">
+          <div className="hidden min-h-0 overflow-auto rounded-[14px] border border-[var(--line)] xl:block">
             <table className="w-full border-collapse text-sm">
               <thead className="sticky top-0 z-10 bg-[var(--paper)]">
                 <tr className="border-b border-[var(--line)]">
@@ -118,7 +126,7 @@ export function DataTable<Row>({
                           <button
                             type="button"
                             onClick={() => toggle(col.key)}
-                            aria-label={labels.sortBy(typeof col.header === "string" ? col.header : col.key)}
+                            aria-label={labels.sortBy(headerText(col))}
                             className={cn(
                               "inline-flex items-center gap-1 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]",
                               col.align === "right" && "flex-row-reverse",
@@ -184,7 +192,10 @@ export function DataTable<Row>({
           </div>
 
           {/* Mobile: one card per row */}
-          <ul className="space-y-2 md:hidden">
+          {sortable.length > 0 && (
+            <SortControl options={sortable} value={sort} onChange={setSort} labels={labels.cardSort} className="mb-3 xl:hidden" />
+          )}
+          <ul className="space-y-2 xl:hidden">
             {sorted.map((row) => {
               const active = isRowActive?.(row) ?? false;
               const Tag = clickable ? BUTTON_TAG : DIV_TAG;
@@ -200,10 +211,15 @@ export function DataTable<Row>({
                       active && "border-[var(--brand-200)] bg-[var(--brand-100)]/40",
                     )}
                   >
-                    <div className="text-sm font-semibold text-[var(--ink)]">{primary.cell(row)}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 text-sm font-semibold text-[var(--ink)]">{primary.cell(row)}</div>
+                      {marks.map((col) => (
+                        <div key={col.key} className="shrink-0">{col.cell(row)}</div>
+                      ))}
+                    </div>
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                       {columns
-                        .filter((c) => c !== primary && !c.hideOnMobile)
+                        .filter((c) => c !== primary && !c.marks)
                         .map((col) => (
                           <div key={col.key} className="min-w-0">
                             <dt className="truncate text-[var(--text-3)]">{col.header}</dt>

@@ -323,14 +323,19 @@ client in `src/lib/api/client.ts` (same behaviour, plus 422 field mapping,
 a 204 that no longer reads as "no endpoint", and a 401 that logs the session
 out and returns you to the view you were in). Types are generated from the
 backend's OpenAPI document and pinned to a backend commit in
-`api-contract.lock`; `npm run check:api` fails on drift. The rail is German by
-default and translated (`voice-nav`), hides items the backend reports off, and
-is joined by bottom tabs under `md`. Every owner surface from the ownership
+`api-contract.lock`; `npm run check:api` fails on drift. The submenu is German
+by default and translated (`voice-nav`) and hides items the backend reports off;
+on a phone it is a level of the menu drawer ("Layout shell" in
+`docs/app/FE-BINDING.md`). Every owner surface from the ownership
 matrix that does not exist yet is mounted as a badged placeholder naming its
 sprint — sixteen `data-mock` usages, pinned in `mock-count.lock`, and that
 number may only go down.
 
 ## v10 — owner login, shell & Übersicht (FE1)
+
+> The rail, the bottom tabs and the telephony user menu described here have
+> since been replaced by the app-wide layout: see "Layout shell" in
+> `docs/app/FE-BINDING.md`.
 
 The home screen a pilot looks at every morning. `/telephony` is now the
 **Übersicht**: Heute (counts), Jetzt (live calls with a ticking duration and

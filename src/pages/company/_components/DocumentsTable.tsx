@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useVoiceT } from '@/i18n/voice';
 import type { StorageFile } from '@/lib/api/storage';
 import { useDocumentsT } from '@/pages/company/_lib/i18n';
 import { formatSize } from '@/pages/company/_lib/storageFiles';
@@ -47,6 +48,7 @@ export default function DocumentsTable({
   onDelete,
 }: DocumentsTableProps) {
   const t = useDocumentsT();
+  const tc = useVoiceT('voice-common');
 
   const lock = (row: DocumentRow) =>
     row.protected ? (
@@ -156,7 +158,12 @@ export default function DocumentsTable({
       rows={rows}
       columns={columns}
       rowKey={(row) => `${row.kind}:${row.key}`}
-      labels={{ empty: t('empty.folder'), sortBy: (column) => t('sortBy', { column }) }}
+      labels={{ empty: t('empty.folder'), sortBy: (column) => t('sortBy', { column }), cardSort: {
+        sort: tc('table.sort'),
+        ascending: tc('table.ascending'),
+        descending: tc('table.descending'),
+        unsorted: tc('table.unsorted'),
+      } }}
       emptyState={emptyState}
     />
   );

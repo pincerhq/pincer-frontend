@@ -6,6 +6,7 @@
 src/components/
 ├── ui/               # shadcn/ui primitives
 ├── dashboard/        # Dashboard-specific components
+├── layout/           # The frame of every signed-in page: menus, page header and body
 └── *.tsx             # Shared app-level components
 ```
 

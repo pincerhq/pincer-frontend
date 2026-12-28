@@ -34,7 +34,9 @@ test.describe("Anrufe (FE2)", () => {
     await expect(page.getByText("+49 151 ••• 5678").locator("visible=true").first()).toBeVisible();
     await expect(page.getByText("+4915112345678")).toHaveCount(0);
 
+    if (isMobile) await page.getByRole("button", { name: "Filter", exact: true }).click();
     await page.getByLabel("Ergebnis", { exact: true }).selectOption("booked");
+    if (isMobile) await page.getByRole("button", { name: "Anrufe anzeigen" }).click();
     await expect(page).toHaveURL(/result=booked/);
     await expect(page.locator("[data-result=failed]")).toHaveCount(0);
 

@@ -138,12 +138,12 @@ test.describe("session lifecycle", () => {
   });
 
   test("logout ends the session on the server and the guard keeps the person out", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the account menu is the desktop rail's; the phone sheet has its own test");
+    test.skip(isMobile, "on a phone the account menu is in the drawer, which has its own test");
     await mockBackend(page);
     await loginAsOwner(page);
     await page.goto("/telephony");
     const logout = page.waitForRequest((r) => r.url().endsWith("/api/auth/logout") && r.method() === "POST");
-    await page.getByRole("button", { name: "Konto und Sprache" }).click();
+    await page.getByRole("button", { name: /Alice/ }).click();
     await page.getByRole("menuitem", { name: "Abmelden" }).click();
     expect((await logout).headers().authorization).toBe("Bearer e2e-access-0");
     await expect(page).toHaveURL(/\/telephony\/login$/);
@@ -203,35 +203,60 @@ test.describe("owner app shell", () => {
 
   test("navigates between primary areas", async ({ page, isMobile }) => {
     await page.goto("/telephony");
-    const nav = isMobile ? page.getByRole("navigation", { name: "Ihr Empfang" }) : page.getByRole("complementary", { name: "Telefonie" });
-    await expect(nav).toBeVisible();
-    await nav.getByRole("button", { name: "Nachrichten" }).click();
+    const go = async (name: string) => {
+      if (isMobile) await page.getByRole("button", { name: "Menü öffnen" }).click();
+      const menu = isMobile ? page.getByRole("dialog") : page.getByRole("complementary", { name: "Telefonie" });
+      await menu.getByRole("link", { name }).click();
+    };
+    await go("Nachrichten");
     await expect(page).toHaveURL(/\/telephony\/messages$/);
-    await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible();
-    await nav.getByRole("button", { name: "Übersicht" }).click();
+    await expect(page.getByRole("heading", { name: "Nachrichten", level: 1 })).toBeVisible();
+    await go("Übersicht");
     await expect(page).toHaveURL(/\/telephony$/);
   });
 
-  test("the 'Mehr' sheet reaches the other areas and logout on a phone", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "bottom tabs only exist under md");
+  test("the phone menu drills down and back, and reaches logout", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "the drawer only exists under md");
     await page.goto("/telephony");
-    await page.getByRole("button", { name: "Mehr" }).click();
-    const sheet = page.getByRole("dialog");
-    await expect(sheet.getByText("Alle Bereiche")).toBeVisible();
-    await sheet.getByRole("button", { name: "Richtlinien" }).click();
+    await page.getByRole("button", { name: "Menü öffnen" }).click();
+    const drawer = page.getByRole("dialog");
+    const box = async (name: string) => (await drawer.getByRole("navigation", { name, includeHidden: true }).boundingBox())!;
+
+    // In the section the submenu fills the drawer; the arrow brings the main menu in from the left.
+    await expect(drawer.getByRole("link", { name: "Richtlinien" })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Dashboard" })).toBeHidden();
+    expect((await box("Hauptmenü")).x).toBeLessThan(0);
+    await drawer.getByRole("button", { name: "Zurück zum Hauptmenü" }).click();
+    await expect(drawer.getByRole("button", { name: "Telefonie" })).toBeFocused();
+    await expect(drawer.getByRole("link", { name: "Dashboard" })).toBeVisible();
+    await expect.poll(async () => (await box("Hauptmenü")).x).toBe(0);
+    await expect(page).toHaveURL(/\/telephony$/);
+
+    await drawer.getByRole("button", { name: "Telefonie" }).click();
+    await expect(drawer.getByRole("button", { name: "Zurück zum Hauptmenü" })).toBeFocused();
+    await expect.poll(async () => (await box("Telefonie")).x).toBe(0);
+    await drawer.getByRole("link", { name: "Richtlinien" }).click();
     await expect(page).toHaveURL(/\/telephony\/policies$/);
-    await page.getByRole("button", { name: "Mehr" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Abmelden" }).click();
+    await expect(drawer).toBeHidden();
+
+    await page.getByRole("button", { name: "Menü öffnen" }).click();
+    await drawer.getByRole("button", { name: /Alice/ }).click();
+    await drawer.getByRole("button", { name: "Abmelden" }).click();
     await expect(page).toHaveURL(/\/telephony\/login$/);
   });
 
-  test("desktop rail collapses and keeps its areas reachable", async ({ page, isMobile }) => {
-    test.skip(isMobile);
+  test("a menu longer than the screen scrolls between its header and the account", async ({ page, isMobile }) => {
+    test.skip(!isMobile);
+    await page.setViewportSize({ width: 390, height: 420 });
     await page.goto("/telephony");
-    const rail = page.getByRole("complementary", { name: "Telefonie" });
-    await rail.getByRole("button", { name: "Navigation einklappen" }).click();
-    await expect(rail).toHaveAttribute("data-collapsed", "true");
-    await expect(rail.getByRole("button", { name: "Anrufe", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Menü öffnen" }).click();
+    const drawer = page.getByRole("dialog");
+    const last = drawer.getByRole("link", { name: "Erweiterte Einstellungen" });
+    await expect(last).not.toBeInViewport();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(drawer.getByRole("button", { name: "Zurück zum Hauptmenü" })).toBeInViewport({ ratio: 1 });
+    await expect(drawer.getByRole("button", { name: /Alice/ })).toBeInViewport({ ratio: 1 });
   });
 
   test("status banner reports a lost connection after two failed health polls", async ({ page, isMobile }) => {
@@ -246,7 +271,8 @@ test.describe("owner app shell", () => {
   test("language switch to English is persisted", async ({ page, isMobile }) => {
     test.skip(isMobile);
     await page.goto("/telephony");
-    await page.getByRole("button", { name: "Konto und Sprache" }).click();
+    await page.getByRole("button", { name: /Alice/ }).click();
+    await page.getByRole("menuitem", { name: /Sprache/ }).click();
     await page.getByRole("menuitemradio", { name: "Englisch" }).click();
     await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
     await page.reload();

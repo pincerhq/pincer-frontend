@@ -80,6 +80,7 @@ vi.mock('@/lib/api/conversations', () => ({
   listConversations: async () => ({ conversations: [], limit: 50, offset: 0 }),
 }));
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Chat } = await import('@/pages/Chat');
 const { getTranscript, listTranscripts, updateTranscript } = await import('@/lib/chatTranscripts');
 const { callReportId, isCallReport, withReports } = await import('@/lib/callReports');
@@ -104,7 +105,7 @@ const dialTurn = (callSid: string | undefined, text = 'Calling the dentist now.'
 const renderChat = () =>
   render(
     <MemoryRouter initialEntries={['/chat']}>
-      <Chat />
+      <AppFrame><Chat /></AppFrame>
     </MemoryRouter>,
   );
 

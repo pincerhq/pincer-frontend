@@ -90,10 +90,11 @@ const flushFrame = () => act(() => {
   due.forEach((cb) => cb(performance.now()));
 });
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Chat } = await import('@/pages/Chat');
 const ui = () => (
   <MemoryRouter initialEntries={['/chat']}>
-    <Chat />
+    <AppFrame><Chat /></AppFrame>
   </MemoryRouter>
 );
 const mic = () => screen.getByRole('button', { name: 'Voice input' });

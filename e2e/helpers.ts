@@ -182,5 +182,5 @@ export function expectNoBlockingViolations(results: AxeResults) {
  */
 export async function openPlatformPage(page: Page) {
   await page.goto("/integrations");
-  await page.getByRole("heading", { level: 1, name: "Integrations" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Integrationen" }).waitFor();
 }

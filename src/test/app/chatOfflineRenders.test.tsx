@@ -40,6 +40,7 @@ vi.mock('@/lib/chatTranscripts', () => ({
   saveMessages: async () => {},
 }));
 
+const { AppFrame } = await import('@/components/layout/AppShell');
 const { default: Chat } = await import('@/pages/Chat');
 
 describe('offline countdown render cost', () => {
@@ -49,7 +50,7 @@ describe('offline countdown render cost', () => {
     vi.useFakeTimers({ now: T0 + 1_000 });
     render(
       <MemoryRouter initialEntries={['/chat']}>
-        <Chat />
+        <AppFrame><Chat /></AppFrame>
       </MemoryRouter>,
     );
     await act(async () => { await Promise.resolve(); });

@@ -14,7 +14,6 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { PlatformShell } from '@/components/dashboard/PlatformShell';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,8 +27,8 @@ import { Clock, Bot, Activity, BookMarked, Search, Filter, ArrowUpDown,
   ChevronDown, ChevronLeft, ChevronRight, CalendarClock, MessageSquare, Plug,
   Download, Copy, Check,
 } from 'lucide-react';
+import { useVoiceT } from '@/i18n/voice';
 import { cn } from '@/lib/utils';
-import { queryClient } from '@/lib/queryClient';
 import { isConnected } from '@/lib/pincerClient';
 import {
   useRecentAudit,
@@ -761,7 +760,8 @@ function JournalTable() {
 
 // ── Page ─────────────────────────────────────────────────────────────
 
-const TasksInner = () => {
+const Tasks = () => {
+  const tNav = useVoiceT('voice-nav');
   const [activeTab, setActiveTab] = useState<TabKey>('scheduled');
   const connected = isConnected();
 
@@ -776,8 +776,8 @@ const TasksInner = () => {
   return (
     <PlatformShell
       crumb="3days.tasks"
-      title="Tasks"
-      description="What your agent has scheduled, and everything it has done"
+      title={tNav('apps.tasks')}
+      description={tNav('pages.tasks')}
       contentClassName="max-w-6xl pb-20 lg:pb-8"
     >
       {!connected && <ConnectStrip />}
@@ -806,11 +806,5 @@ const TasksInner = () => {
     </PlatformShell>
   );
 };
-
-const Tasks = () => (
-  <QueryClientProvider client={queryClient}>
-    <TasksInner />
-  </QueryClientProvider>
-);
 
 export default Tasks;
