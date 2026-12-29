@@ -192,6 +192,20 @@
     "schemaError": "Ihre Einstellungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
     "loadError": "„Meine Einstellungen“ konnte nicht geladen werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
   },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "description": "Das WhatsApp-Konto, über das Pincer Nachrichten liest und beantwortet. Wer den Code scannt, verknüpft sein Konto mit Pincer.",
+    "notLinked": "Noch kein Konto verknüpft.",
+    "connecting": "Verknüpft, Verbindung wird hergestellt …",
+    "linked": "Verknüpft",
+    "qrAlt": "WhatsApp-QR-Code",
+    "newCodeIn": "Neuer Code in {{seconds}} s",
+    "gettingCode": "Neuer Code wird geladen …",
+    "step1": "Öffnen Sie WhatsApp auf dem Telefon, das Pincer verwenden soll",
+    "step2": "Gehen Sie zu Einstellungen → Verknüpfte Geräte → Gerät hinzufügen",
+    "step3": "Scannen Sie diesen Code",
+    "needsAdmin": "Um WhatsApp zu verknüpfen, muss ein Admin angemeldet sein."
+  },
   "page": {
     "title": "Einstellungen",
     "description": "Anwendungseinstellungen für alle Identitäten dieser Instanz. Nur Admins sehen diese Seite.",

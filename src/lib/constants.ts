@@ -8,4 +8,8 @@
 export const REFETCH_INTERVALS = {
   /** Voice status / call history — near-live is enough. */
   VOICE: 5_000,
+  /** WhatsApp, while a scan or the login is awaited: it should show up right away. */
+  WHATSAPP_PAIRING: 3_000,
+  /** WhatsApp, once linked: the phone may still unlink Pincer. */
+  WHATSAPP_LINKED: 15_000,
 } as const;

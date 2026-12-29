@@ -177,6 +177,48 @@ test("an admin opens Settings right after Integrations and changes the applicati
   expect(patches["tools.email"]).toEqual([{ use_system_mailbox: true }]);
 });
 
+const WHATSAPP = "/api/settings/channels/whatsapp";
+const QR_CODE = {
+  status: 404,
+  message: "Not authorized",
+  code: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  ttl: 57,
+};
+
+test("an admin links WhatsApp above the email settings", async ({ page, isMobile }) => {
+  await mockBackend(page, { "/api/identity/me": ADMIN_ME });
+  await appSettingsBackend(page);
+  let scanned = false;
+  await page.route(
+    (url) => url.pathname === WHATSAPP,
+    (route) => {
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      const body = scanned ? { status: 200, message: "ok", code: null, ttl: null } : QR_CODE;
+      return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
+    },
+  );
+  await loginAsOwner(page);
+  await page.goto("/settings");
+
+  const card = page.getByRole("region", { name: "WhatsApp" });
+  const code = card.getByRole("img", { name: "WhatsApp-QR-Code" });
+  await expect(code).toBeVisible();
+  await expect(card.getByText(/^Neuer Code in \d+ s$/)).toBeVisible();
+  const mail = page.locator('[data-namespace="system.mail"]');
+  await expect(mail).toBeVisible();
+  expect((await card.boundingBox())!.y).toBeLessThan((await mail.boundingBox())!.y);
+
+  // Beside the code, or below it on a phone.
+  const codeBox = (await code.boundingBox())!;
+  const steps = (await card.getByRole("list").boundingBox())!;
+  if (isMobile) expect(steps.y).toBeGreaterThan(codeBox.y + codeBox.height);
+  else expect(steps.x).toBeGreaterThan(codeBox.x + codeBox.width);
+
+  scanned = true;
+  await expect(card.getByText("Verknüpft", { exact: true })).toBeVisible();
+  await expect(code).toBeHidden();
+});
+
 test("a non-admin has no Settings link and is sent from /settings to the dashboard", async ({ page, isMobile }) => {
   await mockBackend(page);
   await loginAsOwner(page);
@@ -218,11 +260,12 @@ test("the retry button looks disabled while the admin check runs again", async (
 });
 
 test("axe: no serious or critical violations on /settings", async ({ page }) => {
-  await mockBackend(page, { "/api/identity/me": ADMIN_ME });
+  await mockBackend(page, { "/api/identity/me": ADMIN_ME, [WHATSAPP]: QR_CODE });
   await appSettingsBackend(page);
   await loginAsOwner(page);
   await page.goto("/settings");
   await page.locator('[data-namespace="tools.email"]').getByRole("switch").first().waitFor();
+  await page.getByRole("img", { name: "WhatsApp-QR-Code" }).waitFor();
   // The platform sidebar is excluded as in a11y.spec.ts (its unlabeled bell is a known ask).
   expectNoBlockingViolations(await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude('[data-sidebar="sidebar"]').analyze());
 });

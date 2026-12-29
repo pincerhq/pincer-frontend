@@ -4,6 +4,7 @@ The owner-facing version of this file is the "Was ist neu" page in the app (`src
 
 ## Unreleased
 
+- Application settings: a WhatsApp block above the email settings links the account Pincer uses. It shows the QR code to scan and follows the scan until the account is connected.
 - Lists shown as cards (calls, company documents; on phones the operations view) can be sorted, and a call's card shows its appointment and "needs you" marks.
 - On phones the live transcript goes on following the call after a look at the details; the call form's button stays in view beside the contact list, and an answer from the server that belongs to the form brings the form back; the operations view counts its active filters.
 - The content of Telephony and Company Brain pages has one greatest width. Messages, Memory and the operations view keep using the whole page.
