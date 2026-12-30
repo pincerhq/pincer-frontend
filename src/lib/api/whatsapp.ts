@@ -37,13 +37,24 @@ function linkOf(wire: Schema<"WhatsAppAuthorizationOut">): WhatsAppLink {
   return { state: "unlinked", code: wire.code ?? null, expiresAt: Date.now() + (wire.ttl ?? 0) * 1000 };
 }
 
-/** No answer from the backend itself: a dropped connection, a proxy error, a rate limit. */
-function isTransient(error: ApiError): boolean {
-  return [0, 429, 500, 502, 504].includes(error.status);
+/**
+ * No answer from the backend itself: a dropped connection, a timeout, a rate
+ * limit, a proxy's error (Cloudflare has its own, 520 and up). Not 503: that
+ * is the backend saying why the account cannot be linked now.
+ */
+function isTransient({ status }: ApiError): boolean {
+  return [0, 408, 429].includes(status) || (status >= 500 && status !== 503);
+}
+
+/** A refusal that asking again does not change: not an admin, no such route, WhatsApp does not run. */
+export function isFinal({ status }: ApiError): boolean {
+  return [401, 403, 404, 409].includes(status);
 }
 
 /** A miss says nothing new, so the last link stands for a while. A refusal ends it for good. */
 function afterFailure(last: PollResult | undefined, error: ApiError): PollResult {
+  // The page asks again when it gets the focus back: a miss then does not undo the refusal.
+  if (last?.error && isFinal(last.error) && isTransient(error)) return last;
   const missed = (last?.missed ?? 0) + 1;
   const link = last?.link ?? null;
   const expired = link?.state === "unlinked" && Date.now() >= link.expiresAt;
@@ -67,8 +78,9 @@ export function useWhatsAppLink(enabled: boolean) {
         const link = linkOf(await request<Schema<"WhatsAppAuthorizationOut">>("/api/settings/channels/whatsapp"));
         return { link, error: null, missed: 0 };
       } catch (err) {
-        if (!(err instanceof ApiError)) throw err;
-        return afterFailure(qc.getQueryData<PollResult>(queryKey), err);
+        // Not an `ApiError`: the connection dropped in the middle of the body.
+        const error = err instanceof ApiError ? err : new ApiError(err instanceof Error ? err.message : String(err), 0);
+        return afterFailure(qc.getQueryData<PollResult>(queryKey), error);
       }
     },
     enabled: enabled && isConnected(),

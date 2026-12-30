@@ -19,8 +19,8 @@ const waiting = { status: 404, message: "Not authorized", code: CODE, ttl: 57 };
 const connecting = { status: 202, message: "Connecting", code: null, ttl: null };
 const linked = { status: 200, message: "ok", code: null, ttl: null };
 
-/** An HTTP status and a body; "dropped" is a lost connection, "hangs" never answers. */
-type Answer = [status: number, body: unknown] | "dropped" | "hangs";
+/** An HTTP status and a body; "dropped" is a lost connection, "cut off" one lost in the middle of the body, "hangs" never answers. */
+type Answer = [status: number, body: unknown] | "dropped" | "cut off" | "hangs";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -30,6 +30,7 @@ function answers(...list: Answer[]) {
   fetchMock.mockImplementation(async () => {
     const answer = list[Math.min(n++, list.length - 1)];
     if (answer === "dropped") throw new TypeError("Failed to fetch");
+    if (answer === "cut off") return new Response('{"status": 2', { headers: { "content-type": "application/json" } });
     if (answer === "hangs") return new Promise<Response>(() => {});
     return json(answer[1], answer[0]);
   });
@@ -149,6 +150,56 @@ describe("WhatsAppCard", () => {
     expect(retry()).toBeInTheDocument();
   });
 
+  it("counts an answer that is cut off as a missed poll", async () => {
+    answers([200, linked], "cut off");
+    show();
+    await pass(100);
+    await pass(30_100);
+    expect(screen.getByText("Linked")).toBeInTheDocument();
+    await pass(15_100);
+    expect(screen.queryByText("Linked")).toBeNull();
+    expect(retry()).toBeInTheDocument();
+  });
+
+  it("offers a retry when the first answer is cut off", async () => {
+    answers("cut off");
+    show();
+    await pass(100);
+    expect(screen.getByRole("alert")).not.toBeEmptyDOMElement();
+    expect(retry()).toBeInTheDocument();
+  });
+
+  it.each([408, 429, 500, 502, 504, 520, 524])("keeps the code through one %i on the way to the backend", async (status) => {
+    answers([200, waiting], [status, null], [200, { ...waiting, code: NEXT }]);
+    show();
+    await pass(100);
+    await pass(3_100);
+    expect(code()).toHaveAttribute("src", CODE);
+    await pass(3_100);
+    expect(code()).toHaveAttribute("src", NEXT);
+  });
+
+  it("shows that a code is on its way when there is none yet", async () => {
+    answers([200, { ...waiting, code: null, ttl: null }], [200, { ...waiting, code: null }], [200, waiting]);
+    show();
+    await pass(100);
+    expect(screen.getByText("Getting a new code …")).toBeInTheDocument();
+    await pass(3_100);
+    expect(screen.getByText("Getting a new code …")).toBeInTheDocument();
+    await pass(3_100);
+    expect(code()).toHaveAttribute("src", CODE);
+  });
+
+  it("takes the code away the moment it expires, between two ticks", async () => {
+    answers([200, { ...waiting, ttl: 2.5 }], "hangs");
+    show();
+    await pass(0);
+    await pass(2_450);
+    expect(code()).toBeInTheDocument();
+    await pass(100);
+    expect(code()).toBeNull();
+  });
+
   it("asks for nothing in a hidden tab, and keeps the code through one failure on return", async () => {
     answers([200, waiting], "dropped", [200, { ...waiting, code: NEXT }]);
     show();
@@ -240,6 +291,34 @@ describe("WhatsAppCard", () => {
     expect(retry()).toBeNull();
     await pass(30_000);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [404, "Not Found"],
+    [409, "WhatsApp is not enabled"],
+  ])("keeps to a %i when the request on return to the tab is dropped", async (status, detail) => {
+    answers([status, { detail }], "dropped");
+    const { container } = show();
+    await pass(3_000);
+    const before = container.innerHTML;
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    await pass(30_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.innerHTML).toBe(before);
+  });
+
+  it.each([
+    [403, /needs an admin/],
+    [409, /WhatsApp is not enabled/],
+  ])("announces a change from Linked to a %i", async (status, text) => {
+    answers([200, linked], [status, { detail: "WhatsApp is not enabled" }]);
+    show();
+    await pass(100);
+    const region = screen.getByRole("status");
+    await pass(15_100);
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region).toHaveTextContent(text);
   });
 
   it("shows why there is no code, and asks again on request, keeping the focus", async () => {

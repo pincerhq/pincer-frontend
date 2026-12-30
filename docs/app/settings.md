@@ -20,7 +20,7 @@ Both screens build on the same groundwork: the admin flag, the API layer and the
 | Access | When | Shows |
 |---|---|---|
 | `pending` | `/me` has not answered for this identity yet | "Checking your access …"; nothing is requested |
-| `unavailable` | `/me` failed and has never answered for this identity (or took longer than 10 s, a limit of the route) | an error with Try again and a link to the dashboard (`AccessCheck`, `useAccessCheck` and `AccessError` in `src/components/account/`); it stays up, with focus on the button, while a retry runs |
+| `unavailable` | `/me` failed and has never answered for this identity (or took longer than 10 s, a limit of the route) | an error with Try again and a link to the dashboard (`AccessCheck`, `useAccessCheck` and `AccessError` in `src/components/account/`, `RetryNotice` in `src/components/settings/`); it stays up, with focus on the button, while a retry runs |
 | `denied` | `/me` answered: not an admin | redirect to `/dashboard` |
 | `admin` | `/me` answered: an admin | the page |
 
@@ -38,7 +38,7 @@ An admin who opens `/settings` directly is never bounced before `/me` answers. I
 | 503 and other errors | the server's sentence and Try again |
 | 404: a backend without the route | no card (it appears only once there is an answer, or after half a second) |
 
-It asks every 3 s while a scan or the login is awaited, every 15 s once connected (the phone may unlink Pincer), and stops when the backend refuses. A dropped request, or being offline, keeps what is shown until three in a row fail; after a refusal the earlier state never comes back. An expired code is taken away even when no new one arrives. Without an account, asking starts a pairing, so only an admin's open page asks.
+It asks every 3 s while a scan or the login is awaited, every 15 s once connected (the phone may unlink Pincer), and stops when the backend refuses. A request that never got the backend's own answer (dropped, cut off, offline, a proxy's error) keeps what is shown until three in a row fail; after a refusal the earlier state never comes back. An expired code is taken away even when no new one arrives. Without an account, asking starts a pairing, so only an admin's open page asks.
 
 **Sections.** One accordion item per namespace in `GET /api/settings/schema?scope=app`, all open:
 - **System mail** (`system.mail`): the instance's own sender for invitations and alerts: SMTP host and port, "Allow insecure connection (SMTP)", username, password (write-only), from address.

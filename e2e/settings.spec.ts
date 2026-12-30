@@ -11,6 +11,13 @@ import { APP_FALLBACK, appViewOf, applyAppPatch, emptyAppStore } from "../src/te
 import { ADMIN_ME, expectNoBlockingViolations, loginAsOwner, mockBackend, openPlatformPage } from "./helpers";
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+const WHATSAPP = "/api/settings/channels/whatsapp";
+const QR_CODE = {
+  status: 404,
+  message: "Not authorized",
+  code: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  ttl: 57,
+};
 
 /**
  * A stateful `tools.email` for the user scope: it starts with a mailbox that
@@ -176,14 +183,6 @@ test("an admin opens Settings right after Integrations and changes the applicati
   expect(patches["system.mail"]).toEqual([{ smtp_host: "smtp.example.com" }, { smtp_host: null }]);
   expect(patches["tools.email"]).toEqual([{ use_system_mailbox: true }]);
 });
-
-const WHATSAPP = "/api/settings/channels/whatsapp";
-const QR_CODE = {
-  status: 404,
-  message: "Not authorized",
-  code: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  ttl: 57,
-};
 
 test("an admin links WhatsApp above the email settings", async ({ page, isMobile }) => {
   await mockBackend(page, { "/api/identity/me": ADMIN_ME });
