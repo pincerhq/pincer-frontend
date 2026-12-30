@@ -3253,6 +3253,51 @@
     },
     "title": "VoiceStatus",
     "type": "object"
+   },
+   "WhatsAppAuthorizationOut": {
+    "description": "The HTTP status is 200 in every state: `status` is about the WhatsApp account.",
+    "properties": {
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The QR code as a PNG data URI, for an `<img src>`",
+      "title": "Code"
+     },
+     "message": {
+      "description": "\"ok\", \"Connecting\" or \"Not authorized\"",
+      "title": "Message",
+      "type": "string"
+     },
+     "status": {
+      "description": "200 when WhatsApp is connected, 202 while it connects, 404 with no account",
+      "title": "Status",
+      "type": "integer"
+     },
+     "ttl": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Seconds until the QR code expires and a new one follows",
+      "title": "Ttl"
+     }
+    },
+    "required": [
+     "status",
+     "message"
+    ],
+    "title": "WhatsAppAuthorizationOut",
+    "type": "object"
    }
   },
   "securitySchemes": {
@@ -5397,6 +5442,28 @@
      }
     },
     "summary": "Patch App Settings",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/channels/whatsapp": {
+   "get": {
+    "description": "The state of the WhatsApp account link. Without one, starts a pairing\n(or joins the running one) and returns its current QR code.",
+    "operationId": "whatsapp_authorization_api_settings_channels_whatsapp_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WhatsAppAuthorizationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Whatsapp Authorization",
     "tags": [
      "settings"
     ]

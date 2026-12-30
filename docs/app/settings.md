@@ -20,11 +20,25 @@ Both screens build on the same groundwork: the admin flag, the API layer and the
 | Access | When | Shows |
 |---|---|---|
 | `pending` | `/me` has not answered for this identity yet | "Checking your access …"; nothing is requested |
-| `unavailable` | `/me` failed and has never answered for this identity (or took longer than 10 s, a limit of the route) | an error with Try again and a link to the dashboard (`AccessCheck`, `useAccessCheck` and `AccessError` in `src/components/account/`); it stays up, with focus on the button, while a retry runs |
+| `unavailable` | `/me` failed and has never answered for this identity (or took longer than 10 s, a limit of the route) | an error with Try again and a link to the dashboard (`AccessCheck`, `useAccessCheck` and `AccessError` in `src/components/account/`, `RetryNotice` in `src/components/settings/`); it stays up, with focus on the button, while a retry runs |
 | `denied` | `/me` answered: not an admin | redirect to `/dashboard` |
 | `admin` | `/me` answered: an admin | the page |
 
 An admin who opens `/settings` directly is never bounced before `/me` answers. If the flag is withdrawn while the page is open (the refocus reload), the page redirects.
+
+**WhatsApp.** On top of the sections, `WhatsAppCard` links the WhatsApp account Pincer uses. It does not wait for the settings schema and shows even if that cannot be loaded.
+
+| Backend | Shows |
+|---|---|
+| no account linked | the QR code, a countdown to the next one, the steps to scan it |
+| scanned, not connected yet | "Linked, connecting …" |
+| connected | "Linked" |
+| 409: WhatsApp is not enabled, or this process does not run it | the server's sentence, no retry |
+| 401 / 403 | that a signed-in admin is needed |
+| 503 and other errors | the server's sentence and Try again |
+| 404: a backend without the route | no card (it appears only once there is an answer, or after half a second) |
+
+It asks every 3 s while a scan or the login is awaited, every 15 s once connected (the phone may unlink Pincer), and stops when the backend refuses. A request that never got the backend's own answer (dropped, cut off, offline, a proxy's error) keeps what is shown until three in a row fail; after a refusal the earlier state never comes back. An expired code is taken away even when no new one arrives. Without an account, asking starts a pairing, so only an admin's open page asks.
 
 **Sections.** One accordion item per namespace in `GET /api/settings/schema?scope=app`, all open:
 - **System mail** (`system.mail`): the instance's own sender for invitations and alerts: SMTP host and port, "Allow insecure connection (SMTP)", username, password (write-only), from address.
@@ -87,6 +101,8 @@ The view's rules:
 - `null` resets a field; `{accounts: {primary: null}}` removes the entry.
 
 The responses are untyped in the contract, so these types are hand-written.
+
+The WhatsApp link has its own module, `src/lib/api/whatsapp.ts`: `useWhatsAppLink(enabled)` polls `GET /api/settings/channels/whatsapp`, whose type comes from the contract. It returns the `link` to show (`linked`, `connecting`, or `unlinked` with the code and when it expires) or the `error`, and decides what a failed poll changes. The poll intervals are in `src/lib/constants.ts`.
 
 **Backend dependency.** `inherited` needs a backend whose settings views send it. Without it the form still works: a field not set in the view's scope shows what it inherits (its value in the view is exactly that). What is lost is the placeholder of a field set in the view's scope (what Reset brings back), and, before a collection entry exists, the server it would inherit: the schema default is shown instead.
 

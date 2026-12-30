@@ -211,6 +211,34 @@ describe("AdminRoute", () => {
 });
 
 describe("AppSettingsPage", () => {
+  describe("with a WhatsApp route", () => {
+    const withWhatsApp = () => {
+      const rest = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (url, init) =>
+        new URL(String(url)).pathname === "/api/settings/channels/whatsapp" ? json({ status: 200, message: "ok", code: null, ttl: null }) : rest(url, init),
+      );
+    };
+
+    it("shows WhatsApp above the email settings", async () => {
+      backend();
+      withWhatsApp();
+      renderAt("/settings");
+      const card = await screen.findByRole("region", { name: "WhatsApp" });
+      expect(await within(card).findByText("Linked")).toBeInTheDocument();
+      await waitFor(() => expect(section("system.mail")).not.toBeNull());
+      expect(card.compareDocumentPosition(section("system.mail")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows WhatsApp even if the settings cannot be loaded", async () => {
+      fetchMock.mockImplementation(async () => json({ detail: "boom" }, 403));
+      withWhatsApp();
+      renderAt("/settings");
+      // The schema is asked for twice, a second apart.
+      expect(await screen.findByText("You are not allowed to change these settings.", {}, { timeout: 3_000 })).toBeInTheDocument();
+      expect(await screen.findByText("Linked")).toBeInTheDocument();
+    });
+  });
+
   it("shows one open section per namespace of the app schema, with sources and env vars", async () => {
     backend();
     renderAt("/settings");

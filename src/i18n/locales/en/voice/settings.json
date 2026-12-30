@@ -192,6 +192,20 @@
     "schemaError": "Your settings could not be loaded. Please try again.",
     "loadError": "My settings could not be loaded. Please reload the page and try again."
   },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "description": "The WhatsApp account Pincer reads and answers messages with. Whoever scans the code links their account to Pincer.",
+    "notLinked": "No account linked yet.",
+    "connecting": "Linked, connecting …",
+    "linked": "Linked",
+    "qrAlt": "WhatsApp QR code",
+    "newCodeIn": "New code in {{seconds}} s",
+    "gettingCode": "Getting a new code …",
+    "step1": "Open WhatsApp on the phone Pincer should use",
+    "step2": "Go to Settings → Linked devices → Link a device",
+    "step3": "Scan this code",
+    "needsAdmin": "Linking WhatsApp needs an admin who is signed in."
+  },
   "page": {
     "title": "Settings",
     "description": "Application settings for every identity on this instance. Only admins see this page.",
