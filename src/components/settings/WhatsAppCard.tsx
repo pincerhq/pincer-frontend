@@ -91,7 +91,7 @@ export function WhatsAppCard({ enabled }: { enabled: boolean }) {
         {link?.state === "unlinked" && t("whatsapp.notLinked")}
         {final && <span className="break-words text-[var(--text-3)]">{error.status === 409 ? error.detail : t("whatsapp.needsAdmin")}</span>}
       </div>
-      {error && !final && <RetryNotice message={error.detail} progress={t("loading")} retrying={retrying} onRetry={retry} className="items-start gap-3" />}
+      {error && !final && <RetryNotice message={error.detail} progress={t("loading")} retrying={retrying} onRetry={retry} className="gap-3" />}
       {link?.state === "unlinked" && (
         <div className="flex flex-col gap-5 sm:flex-row sm:gap-6">
           <QrCode code={link.code} expiresAt={link.expiresAt} />

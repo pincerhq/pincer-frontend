@@ -218,6 +218,29 @@ test("an admin links WhatsApp above the email settings", async ({ page, isMobile
   await expect(code).toBeHidden();
 });
 
+test("a long word in the WhatsApp error wraps inside the card", async ({ page }) => {
+  await mockBackend(page, { "/api/identity/me": ADMIN_ME });
+  await appSettingsBackend(page);
+  const detail = `Could not reach https://${"longhostname".repeat(12)}.example.com`;
+  await page.route(
+    (url) => url.pathname === WHATSAPP,
+    (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 204, headers: cors })
+        : route.fulfill({ status: 503, contentType: "application/json", headers: cors, body: JSON.stringify({ detail }) }),
+  );
+  await loginAsOwner(page);
+  await page.goto("/settings");
+
+  const card = page.getByRole("region", { name: "WhatsApp" });
+  const alert = card.getByRole("alert");
+  await expect(alert).toHaveText(detail);
+  const cardBox = (await card.boundingBox())!;
+  const alertBox = (await alert.boundingBox())!;
+  expect(alertBox.x + alertBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+  expect(await alert.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
 test("a non-admin has no Settings link and is sent from /settings to the dashboard", async ({ page, isMobile }) => {
   await mockBackend(page);
   await loginAsOwner(page);
